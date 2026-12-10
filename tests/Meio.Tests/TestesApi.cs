@@ -175,9 +175,9 @@ public sealed class TestesApi
     }
 
     [TestMethod]
-    public async Task DesenvolvimentoSemAuth0ExpoeSimulacoesEPreservaRotasProtegidasFechadas()
+    public async Task DesenvolvimentoSemMySqlExpoeSimulacoesEPreservaRotasProtegidasFechadas()
     {
-        using var fabrica = CriarApi("Development", ConfigurarAuth0Ausente());
+        using var fabrica = CriarApi("Development");
         using var cliente = fabrica.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
 
         using var saude = await cliente.GetAsync("/health/live");
@@ -192,14 +192,13 @@ public sealed class TestesApi
     }
 
     [TestMethod]
-    [DataRow("Production", "")]
-    [DataRow("Development", "https://tenant.example.test/")]
-    public void ConfiguracaoDeAuth0IncompletaContinuaBloqueandoAInicializacao(string ambiente, string emissor)
+    public void ProducaoComBancoExigeConfiguracaoDeIdentidade()
     {
-        using var fabrica = CriarApi(ambiente, ConfigurarAuth0Ausente(emissor));
+        using var fabrica = CriarApi("Production",
+            ("ConnectionStrings:DefaultConnection", "Server=localhost;Database=meio"));
 
         var falha = Assert.ThrowsExactly<OptionsValidationException>(() => fabrica.CreateClient());
-        StringAssert.Contains(falha.Message, "Configure o emissor, a audiência e o cliente Auth0.");
+        StringAssert.Contains(falha.Message, "Configure a origem HTTPS e a chave de assinatura JWT do Meio.");
     }
 
     [TestMethod]
@@ -212,13 +211,13 @@ public sealed class TestesApi
         using var preflight = new HttpRequestMessage(HttpMethod.Options, "/api/mei/empresas");
         preflight.Headers.Add("Origin", "https://cliente.example.test");
         preflight.Headers.Add("Access-Control-Request-Method", "POST");
-        preflight.Headers.Add("Access-Control-Request-Headers", "content-type,x-csrf-token");
+        preflight.Headers.Add("Access-Control-Request-Headers", "content-type,authorization");
         using var permitido = await cliente.SendAsync(preflight);
         Assert.AreEqual(HttpStatusCode.NoContent, permitido.StatusCode);
         Assert.AreEqual("https://cliente.example.test",
             permitido.Headers.GetValues("Access-Control-Allow-Origin").Single());
         Assert.IsFalse(permitido.Headers.Contains("Access-Control-Allow-Credentials"));
-        StringAssert.Contains(permitido.Headers.GetValues("Access-Control-Allow-Headers").Single(), "X-CSRF-TOKEN",
+        StringAssert.Contains(permitido.Headers.GetValues("Access-Control-Allow-Headers").Single(), "Authorization",
             StringComparison.OrdinalIgnoreCase);
 
         using var alheio = new HttpRequestMessage(HttpMethod.Get, "/api/mei/empresas");
@@ -249,7 +248,7 @@ public sealed class TestesApi
     {
         using var fabrica = CriarApi("Development",
             ("Testes:Loopback", "false"),
-            ("Auth0:ProxyConfiavel", proxyConfiavel ? "192.0.2.10" : ""),
+            ("SegurancaApi:ProxyConfiavel", proxyConfiavel ? "192.0.2.10" : ""),
             ("SegurancaApi:RequisicoesLoginPorMinuto", "1"));
         using var cliente = fabrica.CreateClient();
 
@@ -305,20 +304,6 @@ public sealed class TestesApi
         requisicao.Headers.Add("X-Forwarded-For", ip);
         requisicao.Headers.Add("X-Forwarded-Proto", "https");
         return await cliente.SendAsync(requisicao);
-    }
-
-    private static (string Chave, string Valor)[] ConfigurarAuth0Ausente(string emissor = "")
-    {
-        return
-        [
-            ("ConnectionStrings:DefaultConnection", "Server=localhost;Database=meio"),
-            ("Auth0:PermitirAusenciaEmDesenvolvimento", "true"),
-            ("Auth0:Emissor", emissor),
-            ("Auth0:Audiencia", ""),
-            ("Auth0:ClienteId", ""),
-            ("Auth0:SegredoCliente", ""),
-            ("Auth0:OrigemPublica", "")
-        ];
     }
 
     private static WebApplicationFactory<Program> CriarApi(

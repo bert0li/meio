@@ -69,6 +69,7 @@ internal static class SwaggerMeio
     private static IResult ExibirPagina(bool acessoHabilitado)
     {
         var acesso = acessoHabilitado ? """<a href="/acesso">Entrar no Meio</a>""" : "";
+        var sessao = acessoHabilitado ? """<script src="/acesso/sessao.js" defer></script>""" : "";
         return TypedResults.Content($"""
             <!doctype html>
             <html lang="pt-BR">
@@ -79,6 +80,7 @@ internal static class SwaggerMeio
                     <link rel="stylesheet" href="/swagger/swagger-ui.css">
                     <link rel="stylesheet" href="/swagger/meio.css">
                     <script src="/swagger/swagger-ui-bundle.js" defer></script>
+                    {sessao}
                     <script src="/swagger/inicializar.js" defer></script>
                 </head>
                 <body>

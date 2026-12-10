@@ -1,8 +1,9 @@
 using AutoMapper;
-using Meio.Api.Mei;
-using Meio.Application.Mei;
+using Meio.Application.Dtos.Mei;
+using Meio.Application.Mapeamentos;
+using Meio.Application.Validacoes.Mei;
 using Meio.Domain.Entidade;
-using Meio.Infrastructure.Persistencia;
+using Meio.Infrastructure.Dados;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -46,6 +47,7 @@ public sealed class TestesPersistenciaMei
         CollectionAssert.AreEqual(
             new[] { nameof(PedidoNotaFiscal.EmpresaId), nameof(PedidoNotaFiscal.TomadorId) },
             tomador.Properties.Select(propriedade => propriedade.Name).ToArray());
-        Assert.AreEqual(24, contexto.Model.GetEntityTypes().Count());
+        Assert.AreEqual(24, contexto.Model.GetEntityTypes().Count(entidade =>
+            entidade.ClrType.Namespace == typeof(Usuario).Namespace));
     }
 }

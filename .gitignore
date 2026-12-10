@@ -10,3 +10,5 @@ TestResults/
 *.p12
 
 .estado-publicacao/
+
+.certificados/

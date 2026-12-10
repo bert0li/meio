@@ -7,17 +7,18 @@
     <ProjectReference Include="../Meio.Application/Meio.Application.csproj" />
     <ProjectReference Include="../Meio.Domain/Meio.Domain.csproj" />
     <ProjectReference Include="../Meio.Infrastructure/Meio.Infrastructure.csproj" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.12" />
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.12" />
-    <PackageReference Include="AutoMapper" Version="17.0.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.12">
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Documentacao/Recursos/*.js;Documentacao/Recursos/*.css">
       <LogicalName>Meio.Swagger.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Seguranca/Recursos/*.js">
+      <LogicalName>Meio.Acesso.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
     <Content Include="Documentacao/Recursos/LICENSE;Documentacao/Recursos/NOTICE"
         CopyToPublishDirectory="PreserveNewest" />

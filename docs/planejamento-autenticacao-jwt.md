@@ -1,5 +1,7 @@
 # Meio — autenticação e autorização com JWT Bearer
 
+Documento histórico. O plano vigente está em [Meio — JWT Bearer sem Auth0](avaliacao-jwt-sem-auth0.md).
+
 Planejar como a API do Meio validará tokens JWT Bearer e aplicará permissões por usuário, empresa e operação. O acesso deve funcionar com o frontend web responsivo previsto para desktop e celular.
 
 ## Escopo
@@ -12,7 +14,7 @@ Planejar como a API do Meio validará tokens JWT Bearer e aplicará permissões 
 ## Situação atual
 
 - A API usa `AddBearerToken` e emite um token opaco no login local, com validade de 30 minutos. [Configuração da API](../src/backend/Meio.Api/Program.cs) · [Rotas de acesso](../src/backend/Meio.Api/Seguranca/RotasAcesso.cs)
-- As rotas MEI exigem autenticação e usam um filtro de empresa. As rotas de operação têm uma política própria. [Rotas MEI](../src/backend/Meio.Api/Mei/RotasMei.cs)
+- As rotas MEI exigem autenticação e usam um filtro de empresa. As rotas de operação têm uma política própria. [Rotas MEI](../src/backend/Meio.Api/Rotas/Mei/RotasMei.cs)
 - O frontend previsto usa sessão web com cookie seguro e proteção contra requisições forjadas nas ações de escrita. A relação entre essa sessão e o JWT da API faz parte do desenho. [Planejamento do frontend](planejamento-frontend-web.md)
 
 ## Decisões confirmadas
@@ -61,7 +63,7 @@ flowchart LR
 
 ## Autorização
 
-- Consultar o estado da conta, o vínculo com a empresa e a permissão de operador a cada requisição aplicável. Um bloqueio deve impedir a abertura de novas sessões enquanto a conta estiver desativada. A revogação de um vínculo afeta apenas a empresa correspondente. O filtro de empresa já checa vínculo ativo e responde com `404` para evitar revelar o cadastro de outra empresa. [Filtro de empresa](../src/backend/Meio.Api/Mei/FiltroEmpresaMei.cs) · [Repositório de cadastro](../src/backend/Meio.Infrastructure/Persistencia/Repositorios/RepositorioCadastro.cs)
+- Consultar o estado da conta, o vínculo com a empresa e a permissão de operador a cada requisição aplicável. Um bloqueio deve impedir a abertura de novas sessões enquanto a conta estiver desativada. A revogação de um vínculo afeta apenas a empresa correspondente. O filtro de empresa já checa vínculo ativo e responde com `404` para evitar revelar o cadastro de outra empresa. [Filtro de empresa](../src/backend/Meio.Api/Middleware/FiltroEmpresaMei.cs) · [Repositório de cadastro](../src/backend/Meio.Infrastructure/Repositorios/RepositorioCadastro.cs)
 
 ## Sequência de implementação
 

@@ -1,7 +1,6 @@
 @endereco = https://localhost:5080
-@sessao = preencha-com-o-cookie-da-sessao-de-teste
-@csrfCookie = preencha-com-o-cookie-csrf-de-teste
-@csrfToken = preencha-com-o-token-csrf-de-teste
+@token = preencha-com-o-jwt-de-uma-conta-de-teste
+@refreshToken = preencha-com-a-credencial-de-renovacao
 @simulacoes = {{endereco}}/api/development/rule-previews
 
 ### Processo em execução
@@ -101,30 +100,48 @@ Content-Type: application/json
   "unpaidDueDate": "2027-03-01"
 }
 
-### Página de acesso. Conclua o Universal Login e o MFA em um navegador.
-GET {{endereco}}/acesso
+### Login com uma conta confirmada de teste
+POST {{endereco}}/api/acesso/entrar
+Content-Type: application/json
 
-### Consultar conta. Use valores efêmeros em arquivo local fora do Git.
+{
+  "email": "titular@example.test",
+  "senha": "preencha-a-senha-de-teste"
+}
+
+### Renovar e substituir os tokens pelas credenciais recém-emitidas
+POST {{endereco}}/api/acesso/renovar
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Consultar conta
 GET {{endereco}}/api/acesso/conta
-Cookie: __Host-Meio.Sessao={{sessao}}
-
-### Obter token de proteção e o cookie correspondente
-GET {{endereco}}/api/acesso/csrf
-Cookie: __Host-Meio.Sessao={{sessao}}
+Authorization: Bearer {{token}}
 
 ### Aceitar termos no ambiente de teste
 POST {{endereco}}/api/acesso/termos
-Cookie: __Host-Meio.Sessao={{sessao}}; __Host-Meio.Csrf={{csrfCookie}}
-X-CSRF-TOKEN: {{csrfToken}}
+Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
-versao=teste&aceitou=sim
+versao=desenvolvimento-1&aceitou=sim
 
 ### Consultar empresas após o aceite
 GET {{endereco}}/api/mei/empresas
-Cookie: __Host-Meio.Sessao={{sessao}}
+Authorization: Bearer {{token}}
 
 ### Encerrar todas as sessões
 POST {{endereco}}/api/acesso/sair
-Cookie: __Host-Meio.Sessao={{sessao}}; __Host-Meio.Csrf={{csrfCookie}}
-X-CSRF-TOKEN: {{csrfToken}}
+Authorization: Bearer {{token}}
+
+### Alterar senha e encerrar as sessões
+POST {{endereco}}/api/acesso/alterar-senha
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "senhaAtual": "preencha-a-senha-atual",
+  "novaSenha": "preencha-a-nova-senha"
+}

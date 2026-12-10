@@ -6,7 +6,7 @@ O backend usa .NET 10 e EF Core com o provider oficial da Oracle. As migrações
 
 | Área | Disponível no código | Pendências antes do lançamento |
 | --- | --- | --- |
-| Cadastro e acesso | Login OIDC com Auth0, validação JWT Bearer, aceite dos termos, sessão revogável, triagem e convites | Configurar e homologar tenant Auth0, MFA, recuperação, HTTPS, termos e operadores. Validar consulta oficial de enquadramento |
+| Cadastro e acesso | Login com e-mail e senha e validação JWT Bearer, aceite dos termos, sessão revogável, triagem e convites | Homologar SMTP, chave JWT, recuperação, HTTPS, termos e operadores. Validar consulta oficial de enquadramento |
 | NFS-e | Tomadores CNPJ, serviços, rascunho com chave de idempotência, agendamento, pausa, retomada e consulta de registros | Procuração verificada, assinatura da DPS, fila durável, envio, reconciliação, eventos fiscais e PDF/XML do emissor |
 | DAS e faturamento | Consulta à competência e cálculo da situação a partir de guia e pagamentos persistidos, leitura de receitas e declaração anual | Integra Contador, geração agendada e atualização de guia, conciliação de pagamentos, lembretes, apuração de receita externa e transmissão da declaração |
 | Assinatura | Consultas de assinaturas e cobranças registradas | Checkout, renovação, cancelamento e webhooks autenticados do Asaas. Definir plano, valor e política de atraso |
@@ -14,18 +14,11 @@ O backend usa .NET 10 e EF Core com o provider oficial da Oracle. As migrações
 
 ## Organização do backend
 
-| Projeto | Responsabilidade |
-| --- | --- |
-| `Meio.Domain` | Entidades de negócio em `Entidade/`, dados e resultados das avaliações, regras fiscais e operacionais. Usa apenas a biblioteca padrão do .NET. |
-| `Meio.Application` | Casos de uso. As simulações atuais chamam o domínio e acrescentam a revisão dos parâmetros ao resultado. Contratos de persistência, envio e integrações entram aqui quando um caso de uso precisar deles. |
-| `Meio.Infrastructure` | Implementações ligadas a banco de dados e integrações externas. Contém o contexto EF Core. |
-| `Meio.Api` | Contratos HTTP, validação de entrada, configuração, injeção de dependência e execução dos casos de uso. Carrega os valores de `RegrasDeNegocio` e fornece a mesma revisão às avaliações. |
-
-`Application` depende de `Domain`. `Infrastructure` referencia `Application` e a API compõe essas camadas. Os mapeamentos Fluent API e as migrações ficam na infraestrutura. As simulações avaliam fatos em memória. Os casos de uso MEI ficam em `Meio.Application/Mei`, com rotas em `/api/mei` e seleção pelo regime da empresa. As interfaces de repositório ficam em `Meio.Application/Persistencia`. Os DTOs de leitura usam AutoMapper em perfis de mapeamento da API. Introduzir interfaces quando houver um contrato usado por uma regra ou caso de uso.
+A API compõe `Application`, `Infrastructure` e `Domain`. Os casos de uso MEI ficam em `Meio.Application/Servicos/Mei`, com rotas em `/api/mei` e seleção pelo regime da empresa. Os DTOs e os perfis AutoMapper ficam em `Application`. Consulte a [estrutura do backend](estrutura-backend.md) para localizar os arquivos e entender as dependências.
 
 ### Mapeamento Fluent API
 
-Cada entidade persistível tem uma classe `IEntityTypeConfiguration<T>` em [Persistencia/Mapeamentos](../src/backend/Meio.Infrastructure/Persistencia/Mapeamentos). O `ContextoBancoMeio` registra as configurações do assembly e centraliza as convenções de datas, valores monetários e textos. O domínio permanece sem dependência do EF Core.
+Cada entidade persistível tem uma classe `IEntityTypeConfiguration<T>` em [Mapeamentos](../src/backend/Meio.Infrastructure/Mapeamentos). O `ContextoBancoMeio` registra as configurações do assembly e centraliza as convenções de datas, valores monetários e textos. O domínio permanece sem dependência do EF Core.
 
 Declare as relações e os índices no mapeamento da entidade que os utiliza. Para relações internas de uma empresa, mantenha `EmpresaId` na chave estrangeira e na chave referenciada. A configuração mantém a coluna histórica `SenhaProtegida` para compatibilidade do esquema com a versão anterior.
 
@@ -43,7 +36,7 @@ Os tipos abaixo ficam em [Meio.Domain/Entidade](../src/backend/Meio.Domain/Entid
 
 Cada entidade tem identidade própria. Os registros da empresa incluem seu identificador, e as consultas da API usam o vínculo com a empresa para restringir o acesso. Uma competência do DAS pode ter várias guias. O pedido de NFS-e guarda os dados da emissão e pode existir antes da nota autorizada.
 
-O modelo usa chaves compostas nas relações internas entre empresas. As tabelas, as restrições e a migração inicial estão em `Meio.Infrastructure/Persistencia`. Datas civis usam colunas `DATE` com conversão para `DateOnly` no domínio. Instantes são gravados em UTC, em colunas `datetime(6)`. Tipos de simulação continuam em `Regras/`. Tabelas técnicas, como histórico de migrations e estado da fila de processamento, pertencem à infraestrutura.
+O modelo usa chaves compostas nas relações internas entre empresas. Os mapeamentos estão em `Meio.Infrastructure/Mapeamentos` e a migração inicial está em `Meio.Api/Migracoes/MySql`. Datas civis usam colunas `DATE` com conversão para `DateOnly` no domínio. Instantes são gravados em UTC, em colunas `datetime(6)`. Tipos de simulação continuam em `Regras/`. Tabelas técnicas, como histórico de migrations e estado da fila de processamento, pertencem à infraestrutura.
 
 | Área | Implementado | Ainda precisa de validação ou implementação |
 | --- | --- | --- |
@@ -72,7 +65,7 @@ dotnet test Meio.slnx
 dotnet run --project src/backend/Meio.Api --launch-profile "Meio Desenvolvimento"
 ```
 
-Para usar hot reload, execute `dotnet watch run` na pasta `src/backend/Meio.Api`. Sem Auth0 configurado, o perfil local disponibiliza health checks, OpenAPI e simulações. As rotas autenticadas exigem Auth0 e termos configurados.
+Para usar hot reload, execute `dotnet watch run` na pasta `src/backend/Meio.Api`. As rotas autenticadas usam MySQL e o emissor local.
 
 O perfil **Meio Desenvolvimento**, disponível também no IDE, aplica as migrações pendentes antes de iniciar a API. Use o banco `meio` em `localhost`, `127.0.0.1` ou `::1`. A API lê `ConnectionStrings:DefaultConnection` dos **User Secrets** do perfil local em `Development`. Em outra máquina, grave a conexão local por entrada padrão de `dotnet user-secrets set --project src/backend/Meio.Api`, usando um JSON com a chave `ConnectionStrings:DefaultConnection`. O arquivo compartilhado de configuração não contém credenciais.
 
@@ -82,14 +75,14 @@ O perfil **Meio Desenvolvimento**, disponível também no IDE, aplica as migraç
 | `/health/ready` | A conexão autenticada com o MySQL funciona. Retorna `503` enquanto a conexão estiver ausente, indisponível ou com migrações pendentes |
 | `/` ou `/swagger` | Swagger UI, em HTTPS local e somente em Development. [Guia](swagger-api.md) |
 | `/openapi/v1.json` | Contrato OpenAPI disponível nas mesmas condições |
-| `/acesso` | Entrada pelo Auth0, aceite de termos e encerramento das sessões |
+| `/acesso` | Entrada pelo Meio, aceite de termos e encerramento das sessões |
 | `/api/development/rule-previews/*` | Simulação local com dados fictícios. Use [Meio.Api.http](../src/backend/Meio.Api/Meio.Api.http) para exercitar as rotas |
 
 Se preferir um MySQL separado para testes locais, prepare um arquivo `.env` a partir de `.env.example` e defina senhas diferentes para usuário e root. Execute `docker compose -f compose.yaml -f compose.dev.yaml up -d mysql`. Configure o User Secret para apontar para `127.0.0.1` na porta padrão local `3307`, com o usuário `meio` do contêiner. O MySQL local informado para o Mac usa a porta padrão `3306`.
 
 ## Cadastro e sessão
 
-O login começa em `/acesso` e usa o Auth0. A página permite aceitar os termos vigentes e sair de todos os dispositivos. O navegador usa HTTPS e cookie de sessão. Configure o tenant, o proxy e as permissões com o [guia de operação da autenticação](autenticacao-auth0-operacao.md). Em Development, `Cadastro__PermitirEmpresaDeTeste=true` habilita o cadastro de uma empresa fictícia por usuário autenticado.
+O login próprio começa em `/acesso`. A página permite aceitar os termos vigentes e sair de todos os dispositivos. O navegador usa HTTPS e guarda os tokens no armazenamento local. Configure a chave JWT, o proxy e as permissões com o [guia de operação da autenticação](autenticacao-meio-operacao.md). Em Development, `Cadastro__PermitirEmpresaDeTeste=true` habilita o cadastro de uma empresa fictícia por usuário autenticado.
 
 O cadastro de empresa em produção depende de verificação externa de titularidade. Um operador pode registrar o cadastro em `/api/operacao/mei/empresas` com a referência da verificação. Isso não confirma enquadramento fiscal nem habilita integrações automaticamente. Para a gratuidade, o operador cria um convite para a empresa e seu titular autenticado efetua o aceite.
 
@@ -109,7 +102,7 @@ Antes de habilitar clientes reais, homologue as integrações fiscal e comercial
 
 ## Verificações realizadas
 
-- 30 testes passaram, incluindo regras de negócio, mapeamentos e integração HTTP com MySQL 8.4 temporário e um provedor OIDC simulado.
-- As migrações iniciais e de autenticação foram aplicadas no MySQL temporário. Os testes HTTP cobrem JWT inválido, aceite local dos termos, renovação concorrente, logout em dois navegadores, reentrada e revogação de papel, vínculo e conta. O MFA e a recuperação ainda precisam ser homologados no tenant real do Auth0.
+- A suíte verifica regras de negócio, mapeamentos e integração HTTP com MySQL 8.4 temporário.
+- As migrações iniciais e de autenticação foram aplicadas no MySQL temporário. Os testes HTTP cobrem JWT inválido, aceite local dos termos, renovação concorrente, logout em dois navegadores, reentrada e revogação de papel, vínculo e conta. Consulte o guia de autenticação para a homologação vigente.
 
 [Microsoft — User Secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets?view=aspnetcore-10.0) · [Oracle — suporte a EF Core](https://dev.mysql.com/doc/connector-net/en/connector-net-entityframework-core.html) · [Docker — imagem oficial do MySQL](https://hub.docker.com/_/mysql)

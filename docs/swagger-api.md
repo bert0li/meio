@@ -2,9 +2,11 @@
 
 Inicie a API com o perfil **Meio Desenvolvimento** e abra [o Swagger UI](https://localhost:5080/swagger). A raiz HTTPS local abre a mesma documentação. O contrato JSON está em [OpenAPI v1](https://localhost:5080/openapi/v1.json).
 
+Para preparar o login, siga o [roteiro de autenticação do Meio](autenticacao-meio-operacao.md).
+
 ## Testar operações localmente
 
-As simulações ficam disponíveis sem login no perfil de desenvolvimento. Quando MySQL, Auth0 e os termos estiverem configurados, use **Entrar no Meio** e mantenha o Swagger aberto no mesmo navegador. O Swagger usa o cookie da sessão e solicita o token de proteção CSRF para escritas. As regras de acesso por empresa e operação continuam sendo aplicadas pela API. Use dados fictícios ou banco de testes ao experimentar operações de escrita.
+As simulações ficam disponíveis sem login no perfil de desenvolvimento. Quando o MySQL e os termos estiverem configurados, use **Entrar no Meio** e mantenha o Swagger aberto no mesmo navegador. O Swagger envia o JWT da sessão local no cabeçalho `Authorization`. Para usar outro JWT de teste, informe-o no botão **Authorize**. As regras de acesso por empresa e operação continuam sendo aplicadas pela API. Use dados fictícios ou banco de testes ao experimentar operações de escrita.
 
 ## HTTPS no Mac
 

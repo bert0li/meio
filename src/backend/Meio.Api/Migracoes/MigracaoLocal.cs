@@ -1,4 +1,4 @@
-using Meio.Infrastructure.Persistencia;
+using Meio.Infrastructure.Dados;
 using Microsoft.EntityFrameworkCore;
 using MySql.Data.MySqlClient;
 

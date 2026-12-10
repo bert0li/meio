@@ -5,8 +5,7 @@
       "applicationUrl": "https://localhost:5080",
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "Migracoes__AplicarNoInicio": "true",
-        "Auth0__PermitirAusenciaEmDesenvolvimento": "true"
+        "Migracoes__AplicarNoInicio": "true"
       }
     }
   }

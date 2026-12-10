@@ -16,14 +16,27 @@ Para usar hot reload, execute na raiz do repositório.
 dotnet watch --project src/backend/Meio.Api/Meio.Api.csproj run --launch-profile "Meio Desenvolvimento"
 ```
 
-Na pasta `src/backend/Meio.Api`, `dotnet watch run` seleciona esse perfil automaticamente. Sem configuração do Auth0, o perfil local sobe com health checks, OpenAPI e simulações. As rotas de login e de dados MEI só ficam disponíveis quando o Auth0 e os termos estiverem configurados. Se você informar parte da configuração do Auth0, o Meio exige que ela seja completada. Em produção, a validação continua obrigatória para a API com MySQL configurado.
+Na pasta `src/backend/Meio.Api`, `dotnet watch run` seleciona esse perfil automaticamente. Com MySQL configurado, o perfil disponibiliza também o login próprio. Em produção, configure a origem HTTPS, a chave JWT e o SMTP.
 
-O perfil usa `Development` e `Migracoes:AplicarNoInicio=true`. Use `ConnectionStrings:DefaultConnection` nos User Secrets para o banco `meio` em `localhost`, `127.0.0.1` ou `::1`. A porta pode ser a do MySQL instalado no Mac ou a porta publicada pelo Docker no loopback. Mantenha a conexão local exclusiva para desenvolvimento. Use a configuração do [guia do Auth0](autenticacao-auth0-operacao.md) para habilitar os endpoints de acesso. A API encerra a inicialização se o destino estiver incorreto ou a migração falhar. Testes e outros perfis não habilitam esse comportamento automaticamente.
+O perfil usa `Development` e `Migracoes:AplicarNoInicio=true`. Use `ConnectionStrings:DefaultConnection` nos User Secrets para o banco `meio` em `localhost`, `127.0.0.1` ou `::1`. A porta pode ser a do MySQL instalado no Mac ou a porta publicada pelo Docker no loopback. Mantenha a conexão local exclusiva para desenvolvimento. Use a configuração do [guia de autenticação](autenticacao-meio-operacao.md) para habilitar os endpoints de acesso. A API encerra a inicialização se o destino estiver incorreto ou a migração falhar. Testes e outros perfis não habilitam esse comportamento automaticamente.
+
+## Criar uma migração
+
+Use a API como projeto de destino e inicialização. A pasta de saída é relativa ao projeto da API.
+
+```sh
+ASPNETCORE_ENVIRONMENT=Development dotnet ef migrations add NomeDaMigracao \
+  --project src/backend/Meio.Api \
+  --startup-project src/backend/Meio.Api \
+  --output-dir Migracoes/MySql
+```
+
+A fábrica lê a conexão de desenvolvimento dos User Secrets ou de `ConnectionStrings__DefaultConnection`. Classifique a nova migração no arquivo de riscos antes de publicar.
 
 ## Publicar na VPS
 
 1. Use um checkout limpo da revisão aprovada. Para atualizar uma instalação existente, preserve o nome do projeto Compose e o volume atual.
-2. Configure `.env` com `MEIO_DB_ROOT_PASSWORD`, `MEIO_DB_PASSWORD` e a nova `MEIO_DB_API_PASSWORD`. Gere um valor hexadecimal de pelo menos 32 caracteres para a nova credencial. Preserve as senhas de root e do migrador já configuradas no volume existente. Use `.env.runtime` para Auth0 e demais configurações da API.
+2. Configure `.env` com `MEIO_DB_ROOT_PASSWORD`, `MEIO_DB_PASSWORD` e a nova `MEIO_DB_API_PASSWORD`. Gere um valor hexadecimal de pelo menos 32 caracteres para a nova credencial. Preserve as senhas de root e do migrador já configuradas no volume existente. Use `.env.runtime` para o emissor do Meio e demais configurações da API.
 3. Execute `./deploy/publicar.sh`. O script aguarda o banco existente, gera a imagem da revisão, consulta as migrações pendentes e provisiona a conta `meio_api` se necessário. A conta `meio` provisionada pelo Compose continua sendo usada pelo migrador.
 4. O migrador usa o bundle EF Core contido na mesma imagem da API. O script libera a nova API após o sucesso do migrador e confirma `/health/ready`. Use `MEIO_AMBIENTE` para nomear o destino da aprovação. O padrão é `producao`.
 
@@ -39,7 +52,7 @@ Classifique cada nova migração em [riscos-migracoes.json](../src/backend/Meio.
 | `risco` | Mudança compatível com risco operacional, por exemplo um índice com volume relevante | Exige aprovação vinculada à revisão e ao ambiente |
 | `manutencao` | Mudança incompatível ou que exige pausa nas escritas | Exige aprovação e autorização da janela |
 
-O deploy identifica o valor exigido para aprovação na saída. A migração inicial é comum. A migração do Auth0 está classificada para manutenção porque altera a tabela de usuários existente. Uma instalação nova com essa migração ainda pendente segue a mesma classificação.
+O deploy identifica o valor exigido para aprovação na saída. A migração inicial é comum. As migrações que alteram a autenticação estão classificadas para manutenção. Uma instalação nova com essa migração ainda pendente segue a mesma classificação.
 
 ```sh
 revisao=$(git rev-parse HEAD)

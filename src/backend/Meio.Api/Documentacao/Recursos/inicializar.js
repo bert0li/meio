@@ -14,20 +14,17 @@ window.SwaggerUIBundle({
             throw new Error("A documentação só pode executar requisições neste servidor.");
         }
 
-        requisicao.credentials = "same-origin";
-        const metodo = (requisicao.method || "GET").toUpperCase();
-        const escritaProtegida = !["GET", "HEAD", "OPTIONS"].includes(metodo)
-            && destino.pathname.startsWith("/api/")
-            && !destino.pathname.startsWith("/api/development/rule-previews/");
+        requisicao.credentials = "omit";
+        const cabecalhos = requisicao.headers ??= {};
+        const rotaProtegida = destino.pathname.startsWith("/api/")
+            && !destino.pathname.startsWith("/api/development/rule-previews/")
+            && !["/api/acesso/entrar", "/api/acesso/renovar"].includes(destino.pathname);
 
-        if (escritaProtegida) {
-            const resposta = await fetch("/api/acesso/csrf", { credentials: "same-origin", cache: "no-store" });
-            if (!resposta.ok) {
-                throw new Error("Entre no Meio antes de executar esta operação.");
+        if (rotaProtegida && !Object.keys(cabecalhos).some(nome => nome.toLowerCase() === "authorization")) {
+            const token = await window.MeioSessao?.tokenAtual();
+            if (token) {
+                cabecalhos.Authorization = "Bearer " + token;
             }
-
-            const { token } = await resposta.json();
-            requisicao.headers["X-CSRF-TOKEN"] = token;
         }
 
         return requisicao;
