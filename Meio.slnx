@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/backend/">
+    <Project Path="src/backend/Meio.Api/Meio.Api.csproj" />
+    <Project Path="src/backend/Meio.Application/Meio.Application.csproj" />
+    <Project Path="src/backend/Meio.Infrastructure/Meio.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Meio.Tests/Meio.Tests.csproj" />
+  </Folder>
+</Solution>

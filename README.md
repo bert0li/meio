@@ -1,0 +1,8 @@
+# Meio
+
+Backend em .NET 10 para prestadores de serviço MEI.
+
+- [Desenvolvimento no Mac e execução em VPS](docs/backend-desenvolvimento-e-vps.md)
+- [Regras de negócio para revisão contábil](docs/regras-de-negocio.md)
+- [Proposta de frontend web](docs/planejamento-frontend-web.md)
+- [Exemplos de requisições locais](src/backend/Meio.Api/Meio.Api.http)

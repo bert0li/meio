@@ -1,0 +1,96 @@
+@base = http://localhost:5080
+@previews = {{base}}/api/development/rule-previews
+
+### Processo em execução
+GET {{base}}/health/live
+
+### Conexão com o banco de dados
+GET {{base}}/health/ready
+
+### OpenAPI em Development
+GET {{base}}/openapi/v1.json
+
+### Triagem
+POST {{previews}}/eligibility
+Content-Type: application/json
+
+{
+  "asOf": "2027-07-15",
+  "openingDate": "2027-07-01",
+  "activeCnpj": true,
+  "isEnrolledAsMei": true,
+  "isIndividualEntrepreneur": true,
+  "occupationIsAllowed": true,
+  "hasNonBusinessCustomers": false,
+  "participatesInAnotherCompany": false,
+  "establishments": 1,
+  "employees": 0,
+  "projectedRevenue": 28000
+}
+
+### Faturamento
+POST {{previews}}/revenue
+Content-Type: application/json
+
+{
+  "year": 2027,
+  "openingDate": "2026-02-01",
+  "authorizedRevenue": 85000,
+  "otherNonOverlappingRevenue": 3000,
+  "completeCoverage": true
+}
+
+### DAS com vencimento oficial diferente da data nominal
+POST {{previews}}/das
+Content-Type: application/json
+
+{
+  "competence": "2027-01-01",
+  "asOf": "2027-02-20",
+  "officialDueDate": "2027-02-22"
+}
+
+### NFS-e no último dia em fevereiro bissexto
+POST {{previews}}/recurring-invoice
+Content-Type: application/json
+
+{
+  "month": "2028-02-01",
+  "asOf": "2028-02-29",
+  "serviceDate": "2028-02-29",
+  "paused": false,
+  "authorizationConfirmed": true,
+  "accountAllowsIssuance": true
+}
+
+### Dia fixo inválido
+POST {{previews}}/recurring-invoice
+Content-Type: application/json
+
+{
+  "month": "2027-02-01",
+  "asOf": "2027-02-28",
+  "paused": false,
+  "authorizationConfirmed": true,
+  "accountAllowsIssuance": true,
+  "dayOfMonth": 31
+}
+
+### DASN-SIMEI
+POST {{previews}}/annual-declaration
+Content-Type: application/json
+
+{
+  "referenceYear": 2027
+}
+
+### Mensalidade em atraso
+POST {{previews}}/subscription
+Content-Type: application/json
+
+{
+  "activeInvitation": false,
+  "paymentStatus": "Unpaid",
+  "asOf": "2027-03-16",
+  "unpaidDueDate": "2027-03-01"
+}

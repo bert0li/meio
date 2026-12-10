@@ -1,0 +1,32 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: meio
+      MYSQL_USER: meio
+      MYSQL_PASSWORD: ${MEIO_DB_PASSWORD:?Defina MEIO_DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MEIO_DB_ROOT_PASSWORD:?Defina MEIO_DB_ROOT_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql --protocol=TCP -h 127.0.0.1 -u \"$$MYSQL_USER\" \"$$MYSQL_DATABASE\" -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+      start_period: 45s
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: "Server=mysql;Port=3306;Database=meio;User ID=meio;Password=${MEIO_DB_PASSWORD:?Defina MEIO_DB_PASSWORD}"
+    ports:
+      - "127.0.0.1:${MEIO_HTTP_PORT:-8080}:8080"
+
+volumes:
+  mysql-data:

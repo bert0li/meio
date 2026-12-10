@@ -1,0 +1,54 @@
+{
+  "skills": {
+    "dotnet-best-practices": {
+      "commit": "a79765242d31b158ce279f11a88f7eb155a52aea",
+      "computedHash": "2e386d6bb04d6e0c706faa8755059d961c57d9319dab2ce19c41d28198cc7be9",
+      "skillPath": "skills/dotnet-best-practices/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
+    "dotnet-core-expert": {
+      "commit": "a9c76ea7dd65cf16ab1f035273a96baecd784a32",
+      "computedHash": "e0009870ba4c140f098f0192687839063cf5efd9a6f8f783ae385b1fe5beadf3",
+      "skillPath": "plugin/skills/dotnet-core-expert/SKILL.md",
+      "source": "Jeffallan/claude-skills",
+      "sourceType": "github"
+    },
+    "dotnet-patterns": {
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "computedHash": "1612ae15a03cb3f153dd7581fe8a8e2df0ff094a6b6c81b65a4a4e7c688c778e",
+      "skillPath": "skills/dotnet-patterns/SKILL.md",
+      "source": "affaan-m/ECC",
+      "sourceType": "github"
+    },
+    "dotnet-webapi": {
+      "commit": "be664fd4c036057473bf46a31023b243a45e00d4",
+      "computedHash": "2aedc615b14b3027800a556a4bf0c28f28f21b09ffc7a546c3865f08a26b79b0",
+      "skillPath": "plugins/dotnet-aspnetcore/skills/dotnet-webapi/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    },
+    "grill-me": {
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "computedHash": "ab1acb9fbd9eaee03da254abb8a8de228d1e7a07475fe959da4a5eefa34ea4b9",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "grilling": {
+      "commit": "1fffdf0c54d934d4cde43044cdf7477ec5284dfd",
+      "computedHash": "d5a97de4772ce8bd340be2870235fe94a0c97ec19cfb33f1d9459d59a9dbbd40",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
+    "run-tests": {
+      "commit": "be664fd4c036057473bf46a31023b243a45e00d4",
+      "computedHash": "ab01fa6046a0775be218f04fa73ccb5309bc437020ecda52941df41f50c04c83",
+      "skillPath": "plugins/dotnet-test/skills/run-tests/SKILL.md",
+      "source": "dotnet/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

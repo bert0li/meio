@@ -1,0 +1,10 @@
+.DS_Store
+bin/
+obj/
+TestResults/
+.env
+.env.*
+!.env.example
+*.user
+*.pfx
+*.p12

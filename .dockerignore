@@ -1,0 +1,11 @@
+**
+!global.json
+!Directory.Build.props
+!src/
+!src/backend/
+!src/backend/**
+src/backend/**/bin
+src/backend/**/obj
+src/backend/**/*.http
+src/backend/**/*.pfx
+src/backend/**/*.p12
