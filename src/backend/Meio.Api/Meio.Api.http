@@ -1,17 +1,17 @@
-@base = http://localhost:5080
-@previews = {{base}}/api/development/rule-previews
+@endereco = http://localhost:5080
+@simulacoes = {{endereco}}/api/development/rule-previews
 
 ### Processo em execução
-GET {{base}}/health/live
+GET {{endereco}}/health/live
 
 ### Conexão com o banco de dados
-GET {{base}}/health/ready
+GET {{endereco}}/health/ready
 
 ### OpenAPI em Development
-GET {{base}}/openapi/v1.json
+GET {{endereco}}/openapi/v1.json
 
 ### Triagem
-POST {{previews}}/eligibility
+POST {{simulacoes}}/eligibility
 Content-Type: application/json
 
 {
@@ -29,7 +29,7 @@ Content-Type: application/json
 }
 
 ### Faturamento
-POST {{previews}}/revenue
+POST {{simulacoes}}/revenue
 Content-Type: application/json
 
 {
@@ -41,7 +41,7 @@ Content-Type: application/json
 }
 
 ### DAS com vencimento oficial diferente da data nominal
-POST {{previews}}/das
+POST {{simulacoes}}/das
 Content-Type: application/json
 
 {
@@ -51,7 +51,7 @@ Content-Type: application/json
 }
 
 ### NFS-e no último dia em fevereiro bissexto
-POST {{previews}}/recurring-invoice
+POST {{simulacoes}}/recurring-invoice
 Content-Type: application/json
 
 {
@@ -64,7 +64,7 @@ Content-Type: application/json
 }
 
 ### Dia fixo inválido
-POST {{previews}}/recurring-invoice
+POST {{simulacoes}}/recurring-invoice
 Content-Type: application/json
 
 {
@@ -77,7 +77,7 @@ Content-Type: application/json
 }
 
 ### DASN-SIMEI
-POST {{previews}}/annual-declaration
+POST {{simulacoes}}/annual-declaration
 Content-Type: application/json
 
 {
@@ -85,7 +85,7 @@ Content-Type: application/json
 }
 
 ### Mensalidade em atraso
-POST {{previews}}/subscription
+POST {{simulacoes}}/subscription
 Content-Type: application/json
 
 {
@@ -93,4 +93,51 @@ Content-Type: application/json
   "paymentStatus": "Unpaid",
   "asOf": "2027-03-16",
   "unpaidDueDate": "2027-03-01"
+}
+
+### Cadastro local com confirmação habilitada pelas opções de desenvolvimento
+POST {{endereco}}/api/acesso/cadastrar
+Content-Type: application/json
+
+{
+  "nome": "Pessoa Teste",
+  "email": "mei@example.test",
+  "senha": "senha-teste-123",
+  "versaoTermos": "teste",
+  "aceitouTermos": true
+}
+
+### Confirmar cadastro com o código recebido
+POST {{endereco}}/api/acesso/confirmar-email
+Content-Type: application/json
+
+{
+  "codigo": "{{codigoConfirmacao}}",
+  "senha": "senha-teste-123"
+}
+
+### Entrar
+POST {{endereco}}/api/acesso/entrar
+Content-Type: application/json
+
+{
+  "email": "mei@example.test",
+  "senha": "senha-teste-123"
+}
+
+### Consultar empresas da conta
+GET {{endereco}}/api/mei/empresas
+Authorization: Bearer {{token}}
+
+### Consultar o DAS de uma competência
+GET {{endereco}}/api/mei/empresas/{{empresaId}}/das/2026-11-01
+Authorization: Bearer {{token}}
+
+### Pausar o agendamento de uma nota
+PATCH {{endereco}}/api/mei/empresas/{{empresaId}}/agendamentos-nota/{{agendamentoId}}/pausa
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "pausar": true
 }

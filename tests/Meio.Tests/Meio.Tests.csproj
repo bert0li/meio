@@ -5,7 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/backend/Meio.Api/Meio.Api.csproj" />
-    <ProjectReference Include="../../src/backend/Meio.Application/Meio.Application.csproj" />
+    <ProjectReference Include="../../src/backend/Meio.Domain/Meio.Domain.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.12" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="MSTest.TestAdapter" Version="3.10.5" />

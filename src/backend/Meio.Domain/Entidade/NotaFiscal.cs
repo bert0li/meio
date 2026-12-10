@@ -1,0 +1,53 @@
+namespace Meio.Domain.Entidade;
+
+/// <summary>NFS-e autorizada pelo emissor oficial.</summary>
+public sealed class NotaFiscal : IEntidadeDaEmpresa
+{
+    public required Guid Id
+    {
+        get;
+        init;
+    }
+
+    public required Guid EmpresaId
+    {
+        get;
+        init;
+    }
+
+    public required Guid PedidoNotaFiscalId
+    {
+        get;
+        init;
+    }
+
+    public required string Numero
+    {
+        get;
+        init;
+    }
+
+    public required string ChaveAcesso
+    {
+        get;
+        init;
+    }
+
+    public required DateTimeOffset AutorizadaEm
+    {
+        get;
+        init;
+    }
+
+    public Guid? DocumentoXmlId
+    {
+        get;
+        init;
+    }
+
+    public Guid? DocumentoPdfId
+    {
+        get;
+        init;
+    }
+}

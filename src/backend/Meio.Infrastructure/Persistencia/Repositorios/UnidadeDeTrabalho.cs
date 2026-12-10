@@ -1,0 +1,28 @@
+using Meio.Application.Persistencia;
+using Meio.Domain.Entidade;
+using Microsoft.EntityFrameworkCore;
+using MySql.Data.MySqlClient;
+
+namespace Meio.Infrastructure.Persistencia.Repositorios;
+
+public sealed class UnidadeDeTrabalho(ContextoBancoMeio contexto) : IUnidadeDeTrabalho
+{
+    public void RegistrarAuditoria(RegistroAuditoria registro)
+    {
+        contexto.Set<RegistroAuditoria>().Add(registro);
+    }
+
+    public async Task<bool> SalvarAsync(CancellationToken cancelamento)
+    {
+        try
+        {
+            await contexto.SaveChangesAsync(cancelamento);
+            return true;
+        }
+        catch (DbUpdateException excecao) when (excecao.InnerException is MySqlException { Number: 1062 })
+        {
+            contexto.ChangeTracker.Clear();
+            return false;
+        }
+    }
+}

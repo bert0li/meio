@@ -6,3 +6,4 @@ Backend em .NET 10 para prestadores de serviço MEI.
 - [Regras de negócio para revisão contábil](docs/regras-de-negocio.md)
 - [Proposta de frontend web](docs/planejamento-frontend-web.md)
 - [Exemplos de requisições locais](src/backend/Meio.Api/Meio.Api.http)
+- [Regras de desenvolvimento](AGENTS.md)
