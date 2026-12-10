@@ -4,6 +4,7 @@ Backend em .NET 10 para prestadores de serviço MEI.
 
 - [Desenvolvimento no Mac e execução em VPS](docs/backend-desenvolvimento-e-vps.md)
 - [Migrações automáticas e publicação](docs/migracoes-automaticas-operacao.md)
+- [Segurança e configuração da API](docs/seguranca-api.md)
 - [Autenticação com Auth0](docs/autenticacao-auth0-operacao.md)
 - [Regras de negócio para revisão contábil](docs/regras-de-negocio.md)
 - [Proposta de frontend web](docs/planejamento-frontend-web.md)

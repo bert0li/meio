@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.Net;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.DataProtection;
-using System.Threading.RateLimiting;
 using Meio.Api.Mei;
 using Meio.Api.Seguranca;
 using Meio.Application.Mei;
@@ -97,18 +96,7 @@ if (!string.IsNullOrWhiteSpace(diretorioChaves))
 }
 
 construtor.ConfigurarAutenticacao();
-construtor.Services.AddRateLimiter(opcoes =>
-{
-    opcoes.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    opcoes.AddPolicy("acesso", contexto =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            contexto.Connection.RemoteIpAddress?.ToString() ?? "local",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                Window = TimeSpan.FromMinutes(1),
-                PermitLimit = 10
-            }));
-});
+construtor.ConfigurarProtecaoApi();
 construtor.Services.AddAutoMapper(_ => { }, typeof(PerfilMapeamentoMei));
 construtor.Services.AddSingleton(TimeProvider.System);
 construtor.Services.AddScoped<IRepositorioCadastro, RepositorioCadastro>();
@@ -128,37 +116,53 @@ construtor.Services.AddDbContext<ContextoBancoMeio>((servicos, opcoes) =>
 construtor.Services.AddHealthChecks()
     .AddCheck<VerificacaoProntidaoBanco>("mysql", tags: ["ready"], timeout: TimeSpan.FromSeconds(5));
 
-var proxyConfiavel = construtor.Configuration["Auth0:ProxyConfiavel"];
-if (!string.IsNullOrWhiteSpace(proxyConfiavel))
+if (construtor.Configuration.GetValue<bool>("FORWARDEDHEADERS_ENABLED"))
 {
+    throw new InvalidOperationException("Use Auth0:ProxyConfiavel para indicar o proxy reverso explicitamente.");
+}
+
+construtor.Services.AddOptions<ForwardedHeadersOptions>().Configure<IConfiguration>((opcoes, configuracao) =>
+{
+    var proxyConfiavel = configuracao["Auth0:ProxyConfiavel"];
+    if (string.IsNullOrWhiteSpace(proxyConfiavel))
+    {
+        return;
+    }
+
     if (!IPAddress.TryParse(proxyConfiavel, out var enderecoProxy))
     {
         throw new InvalidOperationException("Auth0:ProxyConfiavel deve conter o IP do proxy reverso.");
     }
 
-    construtor.Services.Configure<ForwardedHeadersOptions>(opcoes =>
-    {
-        opcoes.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-        opcoes.KnownProxies.Add(enderecoProxy);
-    });
-}
+    opcoes.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    opcoes.ForwardLimit = 1;
+    opcoes.RequireHeaderSymmetry = true;
+    opcoes.KnownIPNetworks.Clear();
+    opcoes.KnownProxies.Clear();
+    opcoes.KnownProxies.Add(enderecoProxy);
+});
 
 var aplicacao = construtor.Build();
-if (!string.IsNullOrWhiteSpace(proxyConfiavel))
-{
-    aplicacao.UseForwardedHeaders();
-}
-
+aplicacao.UseForwardedHeaders();
 
 aplicacao.UseExceptionHandler();
 aplicacao.UseStatusCodePages();
 aplicacao.Use(SwaggerMeio.ProtegerAsync);
+if (aplicacao.Environment.IsProduction())
+{
+    aplicacao.UseHsts();
+}
+
+aplicacao.Use(ProtecaoApi.AplicarAsync);
+aplicacao.UseRouting();
+aplicacao.UseWhen(contexto => contexto.Request.Path.StartsWithSegments("/api"),
+    ramo => ramo.UseCors(ProtecaoApi.PoliticaCors));
+aplicacao.UseRateLimiter();
 
 if (AutenticacaoMeio.EstaHabilitada(aplicacao.Configuration, aplicacao.Environment))
 {
     aplicacao.UseAuthentication();
     aplicacao.UseAuthorization();
-    aplicacao.UseRateLimiter();
     aplicacao.Use(AutenticacaoMeio.ProtegerEscritasAsync);
     aplicacao.MapearAcesso();
     aplicacao.MapearMei();

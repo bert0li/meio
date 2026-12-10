@@ -23,6 +23,8 @@ services:
       args:
         MEIO_REVISAO: ${MEIO_REVISAO:-local}
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
     env_file:
       - path: .env.runtime
         required: false
@@ -42,6 +44,8 @@ services:
     image: meio:${MEIO_REVISAO:-local}
     profiles: [publicacao]
     restart: "no"
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
     command: ["--aplicar-migracoes"]
     depends_on:
       mysql:

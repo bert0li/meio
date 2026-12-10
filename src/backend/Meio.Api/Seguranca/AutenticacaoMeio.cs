@@ -187,8 +187,13 @@ internal static class AutenticacaoMeio
 
     private static async Task PrepararTokenAsync(MensagemJwt contexto)
     {
+        var endpoint = contexto.HttpContext.GetEndpoint();
+        var paginaAcesso = contexto.Request.Path.Equals("/acesso", StringComparison.OrdinalIgnoreCase)
+            || contexto.Request.Path.Equals("/acesso/", StringComparison.OrdinalIgnoreCase);
+
         // A camada web só encaminha o token associado à sessão deste navegador.
-        if (contexto.Request.Path.Equals("/api/acesso/sair", StringComparison.OrdinalIgnoreCase)
+        if (endpoint is null || endpoint.Metadata.GetMetadata<IAllowAnonymous>() is not null && !paginaAcesso
+            || contexto.Request.Path.Equals("/api/acesso/sair", StringComparison.OrdinalIgnoreCase)
             || contexto.Request.Headers.ContainsKey("Authorization")
             || !Guid.TryParseExact(contexto.Request.Cookies[CookieSessao], "N", out var id))
         {

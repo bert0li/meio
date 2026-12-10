@@ -18,7 +18,6 @@ internal static class RotasAcesso
         aplicacao.MapGet("/acesso/entrar", (TimeProvider relogio) => TypedResults.Challenge(
             AutenticacaoMeio.IniciarFluxo(relogio), [OpenIdConnectDefaults.AuthenticationScheme]))
             .AllowAnonymous()
-            .RequireRateLimiting("acesso")
             .ExcludeFromDescription();
 
         var grupo = aplicacao.MapGroup("/api/acesso").WithTags("Acesso");
@@ -59,12 +58,23 @@ internal static class RotasAcesso
         HttpContext contexto, IConfiguration configuracao, IRepositorioAcesso acesso, TimeProvider relogio,
         CancellationToken cancelamento)
     {
-        if (!contexto.Request.HasFormContentType)
+        if (contexto.Request.ContentType is not { } tipo
+            || !Microsoft.Net.Http.Headers.MediaTypeHeaderValue.TryParse(tipo, out var formato)
+            || !formato.MediaType.Equals("application/x-www-form-urlencoded", StringComparison.OrdinalIgnoreCase))
         {
             return TypedResults.Problem("Envie o aceite em um formulário.", statusCode: 400);
         }
 
-        var formulario = await contexto.Request.ReadFormAsync(cancelamento);
+        IFormCollection formulario;
+        try
+        {
+            formulario = await contexto.Request.ReadFormAsync(cancelamento);
+        }
+        catch (InvalidDataException)
+        {
+            return TypedResults.Problem("Formulário inválido.", statusCode: 400);
+        }
+
         var versao = configuracao["Cadastro:VersaoTermos"]!;
         if (formulario["versao"] != versao || formulario["aceitou"] != "sim")
         {
@@ -89,7 +99,7 @@ internal static class RotasAcesso
         HttpContext contexto, IAntiforgery antifalsificacao, IConfiguration configuracao)
     {
         contexto.Response.Headers.CacheControl = "no-store";
-        contexto.Response.Headers.ContentSecurityPolicy = "default-src 'none'; form-action 'self'; frame-ancestors 'none'";
+        contexto.Response.Headers.ContentSecurityPolicy = "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
         var usuario = contexto.Items[typeof(Usuario)] as Usuario;
         var conteudo = usuario is null
             ? """

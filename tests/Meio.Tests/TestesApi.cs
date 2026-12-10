@@ -122,7 +122,8 @@ public sealed class TestesApi
     [DataRow("http://localhost", true)]
     public async Task SwaggerEOpenApiRecusamAcessoForaDoHttpsLocal(string endereco, bool loopback)
     {
-        using var fabrica = CriarApi("Development", ("Testes:Loopback", loopback.ToString()));
+        using var fabrica = CriarApi("Development", ("Testes:Loopback", loopback.ToString()),
+            ("AllowedHosts", "localhost;externo.example.test"));
         using var cliente = fabrica.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri(endereco),
@@ -199,6 +200,111 @@ public sealed class TestesApi
 
         var falha = Assert.ThrowsExactly<OptionsValidationException>(() => fabrica.CreateClient());
         StringAssert.Contains(falha.Message, "Configure o emissor, a audiência e o cliente Auth0.");
+    }
+
+    [TestMethod]
+    public async Task CorsAutorizaSomenteOrigemExataSemCredenciais()
+    {
+        using var fabrica = CriarApi("Development",
+            ("SegurancaApi:OrigensCorsPermitidas:0", "https://cliente.example.test"));
+        using var cliente = fabrica.CreateClient();
+
+        using var preflight = new HttpRequestMessage(HttpMethod.Options, "/api/mei/empresas");
+        preflight.Headers.Add("Origin", "https://cliente.example.test");
+        preflight.Headers.Add("Access-Control-Request-Method", "POST");
+        preflight.Headers.Add("Access-Control-Request-Headers", "content-type,x-csrf-token");
+        using var permitido = await cliente.SendAsync(preflight);
+        Assert.AreEqual(HttpStatusCode.NoContent, permitido.StatusCode);
+        Assert.AreEqual("https://cliente.example.test",
+            permitido.Headers.GetValues("Access-Control-Allow-Origin").Single());
+        Assert.IsFalse(permitido.Headers.Contains("Access-Control-Allow-Credentials"));
+        StringAssert.Contains(permitido.Headers.GetValues("Access-Control-Allow-Headers").Single(), "X-CSRF-TOKEN",
+            StringComparison.OrdinalIgnoreCase);
+
+        using var alheio = new HttpRequestMessage(HttpMethod.Get, "/api/mei/empresas");
+        alheio.Headers.Add("Origin", "https://outro.cliente.example.test");
+        using var recusado = await cliente.SendAsync(alheio);
+        Assert.IsFalse(recusado.Headers.Contains("Access-Control-Allow-Origin"));
+
+        using var saude = new HttpRequestMessage(HttpMethod.Get, "/health/live");
+        saude.Headers.Add("Origin", "https://cliente.example.test");
+        using var respostaSaude = await cliente.SendAsync(saude);
+        Assert.IsFalse(respostaSaude.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
+    [TestMethod]
+    [DataRow("*")]
+    [DataRow("https://cliente.example.test/caminho")]
+    [DataRow("http://cliente.example.test")]
+    public void CorsRejeitaConfiguracaoInvalida(string origem)
+    {
+        using var fabrica = CriarApi("Development", ("SegurancaApi:OrigensCorsPermitidas:0", origem));
+        Assert.ThrowsExactly<OptionsValidationException>(() => fabrica.CreateClient());
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task LimiteDeLoginSoUsaIpEncaminhadoPorProxyConfiavel(bool proxyConfiavel)
+    {
+        using var fabrica = CriarApi("Development",
+            ("Testes:Loopback", "false"),
+            ("Auth0:ProxyConfiavel", proxyConfiavel ? "192.0.2.10" : ""),
+            ("SegurancaApi:RequisicoesLoginPorMinuto", "1"));
+        using var cliente = fabrica.CreateClient();
+
+        using var primeiro = await AcessarLoginAsync(cliente, "192.0.2.15");
+        Assert.AreEqual(HttpStatusCode.NotFound, primeiro.StatusCode);
+        using var segundo = await AcessarLoginAsync(cliente, "192.0.2.16");
+        Assert.AreEqual(proxyConfiavel ? HttpStatusCode.NotFound : HttpStatusCode.TooManyRequests, segundo.StatusCode);
+        using var repeticao = await AcessarLoginAsync(cliente, "192.0.2.15");
+        Assert.AreEqual(HttpStatusCode.TooManyRequests, repeticao.StatusCode);
+        Assert.IsNotNull(repeticao.Headers.RetryAfter?.Delta);
+        Assert.AreEqual("application/problem+json", repeticao.Content.Headers.ContentType?.MediaType);
+
+        using var respostaSaude = await cliente.GetAsync("/health/live");
+        Assert.AreEqual(HttpStatusCode.OK, respostaSaude.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task ProducaoRestringeHttpsECabecalhosDeHost()
+    {
+        using var fabrica = CriarApi("Production", ("AllowedHosts", "localhost;servico.example.test"));
+        using var cliente = fabrica.CreateClient();
+
+        using var semTls = await cliente.GetAsync("http://servico.example.test/api/mei/empresas");
+        Assert.AreEqual(HttpStatusCode.BadRequest, semTls.StatusCode);
+
+        using var hostExterno = await cliente.GetAsync("https://nao-autorizado.example.test/health/live");
+        Assert.AreEqual(HttpStatusCode.BadRequest, hostExterno.StatusCode);
+
+        using var tls = await cliente.GetAsync("https://servico.example.test/health/live");
+        Assert.AreEqual(HttpStatusCode.OK, tls.StatusCode);
+        Assert.IsTrue(tls.Headers.Contains("Strict-Transport-Security"));
+        Assert.AreEqual("nosniff", tls.Headers.GetValues("X-Content-Type-Options").Single());
+
+        using var prontidao = await cliente.GetAsync("http://localhost/health/ready");
+        Assert.AreEqual(HttpStatusCode.ServiceUnavailable, prontidao.StatusCode);
+    }
+
+    [TestMethod]
+    public async Task ApiRejeitaCorpoExcessivoAntesDeProcessarEntrada()
+    {
+        using var fabrica = CriarApi("Development");
+        using var cliente = fabrica.CreateClient();
+        using var conteudo = new StringContent(new string('x', 256 * 1024 + 1));
+        using var resposta = await cliente.PostAsync("/api/development/rule-previews/eligibility", conteudo);
+
+        Assert.AreEqual(HttpStatusCode.RequestEntityTooLarge, resposta.StatusCode);
+        Assert.AreEqual("application/problem+json", resposta.Content.Headers.ContentType?.MediaType);
+    }
+
+    private static async Task<HttpResponseMessage> AcessarLoginAsync(HttpClient cliente, string ip)
+    {
+        using var requisicao = new HttpRequestMessage(HttpMethod.Get, "/acesso/entrar");
+        requisicao.Headers.Add("X-Forwarded-For", ip);
+        requisicao.Headers.Add("X-Forwarded-Proto", "https");
+        return await cliente.SendAsync(requisicao);
     }
 
     private static (string Chave, string Valor)[] ConfigurarAuth0Ausente(string emissor = "")

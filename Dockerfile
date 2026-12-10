@@ -23,7 +23,7 @@ COPY --from=build /artefatos/migrar-meio .
 COPY --from=build /source/src/backend/Meio.Api/Migracoes/riscos-migracoes.json .
 ARG MEIO_REVISAO=local
 ENV MEIO_REVISAO_IMAGEM=$MEIO_REVISAO
-RUN mkdir /chaves && chown "$APP_UID" /chaves
+RUN install -d -m 700 -o "$APP_UID" /chaves
 USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "Meio.Api.dll"]

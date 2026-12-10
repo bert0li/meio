@@ -152,6 +152,7 @@ public sealed class TestesAutenticacaoAuth0
                     ["Auth0:Audiencia"] = ProvedorTeste.Audiencia,
                     ["Auth0:ClienteId"] = ProvedorTeste.Cliente,
                     ["Auth0:SegredoCliente"] = "segredo-ficticio",
+                    ["AllowedHosts"] = "localhost;meio.example.test",
                     ["Auth0:OrigemPublica"] = "https://meio.example.test",
                     ["Cadastro:VersaoTermos"] = "teste",
                     ["Cadastro:EnderecoTermos"] = "https://meio.example.test/termos"
