@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Meio.Domain.Entidade;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -6,37 +7,24 @@ namespace Meio.Infrastructure.Persistencia.Mapeamentos;
 
 internal static class MapeamentoEntidade
 {
-    public static EntityTypeBuilder<T> Tabela<T>(this ModelBuilder modelo, string tabela, bool porEmpresa = false)
-        where T : class
+    public static void MapearTabela<T>(
+        this EntityTypeBuilder<T> entidade,
+        string nome,
+        Expression<Func<T, Guid>> identificador) where T : class
     {
-        var entidade = modelo.Entity<T>();
-        entidade.ToTable(tabela);
-        entidade.HasKey(nameof(Empresa.Id));
-        entidade.Property<Guid>(nameof(Empresa.Id)).ValueGeneratedNever();
-
-        if (porEmpresa)
-        {
-            entidade.HasAlternateKey(nameof(VinculoEmpresa.EmpresaId), nameof(Empresa.Id));
-            entidade.Referencia<Empresa>(nameof(VinculoEmpresa.EmpresaId));
-        }
-
-        return entidade;
+        entidade.ToTable(nome);
+        var chave = entidade.Property(identificador).ValueGeneratedNever();
+        entidade.HasKey(chave.Metadata.Name);
     }
 
-    public static void Referencia<TDestino>(this EntityTypeBuilder origem, string coluna)
-        where TDestino : class
+    public static void MapearTabelaDaEmpresa<T>(this EntityTypeBuilder<T> entidade, string nome)
+        where T : class, IEntidadeDaEmpresa
     {
-        origem.HasOne(typeof(TDestino)).WithMany()
-            .HasForeignKey(coluna)
-            .OnDelete(DeleteBehavior.Restrict);
-    }
-
-    public static void ReferenciaDaEmpresa<TDestino>(this EntityTypeBuilder origem, string coluna)
-        where TDestino : class
-    {
-        origem.HasOne(typeof(TDestino)).WithMany()
-            .HasForeignKey(nameof(VinculoEmpresa.EmpresaId), coluna)
-            .HasPrincipalKey(nameof(VinculoEmpresa.EmpresaId), nameof(Empresa.Id))
+        entidade.MapearTabela(nome, item => item.Id);
+        entidade.HasAlternateKey(item => new { item.EmpresaId, item.Id });
+        entidade.HasOne<Empresa>()
+            .WithMany()
+            .HasForeignKey(item => item.EmpresaId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

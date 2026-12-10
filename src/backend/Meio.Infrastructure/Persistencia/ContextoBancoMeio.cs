@@ -22,9 +22,6 @@ public sealed class ContextoBancoMeio(DbContextOptions<ContextoBancoMeio> opcoes
     protected override void OnModelCreating(ModelBuilder modelo)
     {
         modelo.HasCharSet("utf8mb4");
-        MapeamentoCadastro.Configurar(modelo);
-        MapeamentoNotas.Configurar(modelo);
-        MapeamentoFinanceiro.Configurar(modelo);
-        MapeamentoOperacao.Configurar(modelo);
+        modelo.ApplyConfigurationsFromAssembly(typeof(ContextoBancoMeio).Assembly);
     }
 }

@@ -23,6 +23,12 @@ O backend usa .NET 10 e EF Core com o provider oficial da Oracle. As migrações
 
 `Application` depende de `Domain`. `Infrastructure` referencia `Application` e a API compõe essas camadas. Os mapeamentos Fluent API e as migrações ficam na infraestrutura. As simulações avaliam fatos em memória. Os casos de uso MEI ficam em `Meio.Application/Mei`, com rotas em `/api/mei` e seleção pelo regime da empresa. As interfaces de repositório ficam em `Meio.Application/Persistencia`. Os DTOs de leitura usam AutoMapper em perfis de mapeamento da API. Introduzir interfaces quando houver um contrato usado por uma regra ou caso de uso.
 
+### Mapeamento Fluent API
+
+Cada entidade persistível tem uma classe `IEntityTypeConfiguration<T>` em [Persistencia/Mapeamentos](../src/backend/Meio.Infrastructure/Persistencia/Mapeamentos). O `ContextoBancoMeio` registra as configurações do assembly e centraliza as convenções de datas, valores monetários e textos. O domínio permanece sem dependência do EF Core.
+
+Declare as relações e os índices no mapeamento da entidade que os utiliza. Para relações internas de uma empresa, mantenha `EmpresaId` na chave estrangeira e na chave referenciada. A configuração mantém a coluna histórica `SenhaProtegida` para compatibilidade do esquema com a versão anterior.
+
 ### Entidades persistíveis
 
 Os tipos abaixo ficam em [Meio.Domain/Entidade](../src/backend/Meio.Domain/Entidade), no namespace `Meio.Domain.Entidade`.
