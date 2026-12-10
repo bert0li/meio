@@ -26,8 +26,13 @@ public sealed class ContextoBancoMeio(DbContextOptions<ContextoBancoMeio> opcoes
     {
         base.OnModelCreating(modelo);
         modelo.UseOpenIddict();
-        modelo.Entity<ContaIdentidade>().ToTable("identidades_usuario");
-        modelo.Entity<ContaIdentidade>().Property(conta => conta.PasswordHash).HasMaxLength(512);
+        var identidades = modelo.Entity<ContaIdentidade>();
+        identidades.ToTable("identidades_usuario");
+        identidades.Property(conta => conta.PasswordHash).HasMaxLength(512);
+        identidades.HasOne(conta => conta.Perfil)
+            .WithOne()
+            .HasForeignKey<ContaIdentidade>(conta => conta.Id)
+            .OnDelete(DeleteBehavior.Restrict);
         ConfigurarTextosIdentidade(modelo);
         modelo.HasCharSet("utf8mb4");
         modelo.ApplyConfigurationsFromAssembly(typeof(ContextoBancoMeio).Assembly);

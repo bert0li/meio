@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Threading.RateLimiting;
 using Meio.Api.Configuracoes;
 using Meio.Api.Servicos.Acesso;
 using Meio.Application.Interfaces.Persistencia;
@@ -41,11 +42,12 @@ internal static class AutenticacaoMeio
                     && Uri.TryCreate(configuracao["Cadastro:EnderecoTermos"], UriKind.Absolute, out var endereco)
                     && endereco.Scheme == Uri.UriSchemeHttps,
                 "Configure a versão e o endereço HTTPS dos termos vigentes.")
-            .Validate<IConfiguration, IHostEnvironment>((_, configuracao, ambiente) =>
-                !EstaHabilitada(configuracao, ambiente) || ambiente.IsDevelopment()
-                || !string.IsNullOrWhiteSpace(configuracao["Correio:Servidor"])
-                    && System.Net.Mail.MailAddress.TryCreate(configuracao["Correio:Remetente"], out var remetente),
-                "Configure o servidor SMTP e o endereço remetente.")
+            .ValidateOnStart();
+        construtor.Services.AddOptions<ConfiguracaoCorreio>()
+            .BindConfiguration("Correio")
+            .Validate<IConfiguration, IHostEnvironment>((opcoes, configuracao, ambiente) =>
+                !EstaHabilitada(configuracao, ambiente) || opcoes.Valida(ambiente.IsDevelopment()),
+                "Confira Correio:Servidor, Correio:Porta, Correio:Remetente, as credenciais e o STARTTLS.")
             .ValidateOnStart();
 
         construtor.Services.AddIdentityCore<ContaIdentidade>(opcoes =>
@@ -61,6 +63,14 @@ internal static class AutenticacaoMeio
             opcoes.TokenLifespan = TimeSpan.FromHours(1));
         construtor.Services.AddScoped<ServicoContas>();
         construtor.Services.AddScoped<CorreioIdentidade>();
+        construtor.Services.AddSingleton(_ => PartitionedRateLimiter.Create<Guid, Guid>(id =>
+            RateLimitPartition.GetFixedWindowLimiter(id, _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 1,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            })));
         construtor.Services.AddAntiforgery(opcoes =>
         {
             opcoes.Cookie.Name = "__Host-Meio.Csrf";

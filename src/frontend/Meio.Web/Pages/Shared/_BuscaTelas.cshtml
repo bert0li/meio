@@ -1,0 +1,21 @@
+<button id="abrir-busca-telas" class="meio-busca-atalho" type="button" aria-haspopup="dialog"
+        aria-controls="busca-telas" aria-keyshortcuts="Meta+K Control+K">
+    <span class="meio-lupa" aria-hidden="true"></span>
+    <span>Buscar telas</span>
+    <kbd id="tecla-busca-telas" aria-hidden="true">Ctrl K</kbd>
+</button>
+<dialog id="busca-telas" class="meio-busca-dialogo" aria-labelledby="titulo-busca-telas">
+    <div class="meio-busca-cabecalho">
+        <span class="meio-lupa" aria-hidden="true"></span>
+        <label id="titulo-busca-telas" class="visually-hidden" for="consulta-busca-telas">Buscar telas</label>
+        <input id="consulta-busca-telas" type="text" role="combobox" aria-expanded="false"
+               aria-controls="resultados-busca-telas" aria-autocomplete="list" autocomplete="off"
+               placeholder="Digite o nome de uma tela" autofocus>
+        <form method="dialog"><button class="botao botao-contorno" type="submit">Fechar</button></form>
+    </div>
+    <div class="meio-busca-corpo">
+        <ul id="resultados-busca-telas" class="meio-busca-resultados" role="listbox" aria-label="Telas disponíveis"></ul>
+        <p id="estado-busca-telas" class="meio-busca-estado" aria-live="polite"></p>
+    </div>
+    <footer class="meio-busca-rodape"><kbd>↑</kbd> <kbd>↓</kbd> navegar <kbd>Enter</kbd> abrir <kbd>Esc</kbd> fechar</footer>
+</dialog>

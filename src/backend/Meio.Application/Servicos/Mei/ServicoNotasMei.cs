@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Meio.Application.Interfaces.Persistencia;
 using Meio.Application.Validacoes.Mei;
 using Meio.Domain.Entidade;
@@ -12,17 +13,20 @@ public sealed class ServicoNotasMei(
     IUnidadeDeTrabalho unidade,
     TimeProvider relogio)
 {
+    private static readonly TimeZoneInfo FusoBrasil = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+
     public async Task<ResultadoOperacao<Tomador>> CadastrarTomadorAsync(
         Guid empresaId,
         Guid usuarioId,
         string cnpj,
         string nome,
         string? codigoMunicipio,
-        CancellationToken cancelamento)
+        CancellationToken cancelamento,
+        string? email = null, string? telefone = null, string? endereco = null, string? observacao = null)
     {
         cnpj = ValidadorCnpj.Normalizar(cnpj);
-        if (!ValidadorCnpj.EhValido(cnpj) || string.IsNullOrWhiteSpace(nome)
-            || (codigoMunicipio is not null && !ValidadorNotaMei.MunicipioValido(codigoMunicipio)))
+        if (!ValidadorCnpj.EhValido(cnpj) || !DadosTomadorValidos(nome, codigoMunicipio)
+            || !ContatoValido(email, telefone, endereco, observacao))
         {
             return ResultadoOperacao<Tomador>.Erro(FalhaOperacao.Invalido, "Confira os dados do tomador.");
         }
@@ -33,7 +37,11 @@ public sealed class ServicoNotasMei(
             EmpresaId = empresaId,
             Cnpj = cnpj,
             Nome = nome.Trim(),
-            CodigoMunicipio = codigoMunicipio
+            CodigoMunicipio = codigoMunicipio,
+            Email = Normalizar(email),
+            Telefone = Normalizar(telefone),
+            Endereco = Normalizar(endereco),
+            Observacao = Normalizar(observacao)
         };
 
         return await IncluirAsync(usuarioId, tomador, tomadores, cancelamento);
@@ -46,11 +54,9 @@ public sealed class ServicoNotasMei(
         string codigoTributacao,
         string codigoMunicipio,
         decimal? valorPadrao,
-        CancellationToken cancelamento)
+        CancellationToken cancelamento, string? descricao = null)
     {
-        if (string.IsNullOrWhiteSpace(nome) || !ValidadorNotaMei.TributacaoValida(codigoTributacao)
-            || !ValidadorNotaMei.MunicipioValido(codigoMunicipio)
-            || (valorPadrao is { } valor && !ValidadorNotaMei.ValorValido(valor)))
+        if (!DadosServicoValidos(nome, codigoTributacao, codigoMunicipio, valorPadrao) || descricao?.Length > 1000)
         {
             return ResultadoOperacao<ServicoPrestado>.Erro(FalhaOperacao.Invalido, "Confira os dados do serviço.");
         }
@@ -62,10 +68,81 @@ public sealed class ServicoNotasMei(
             Nome = nome.Trim(),
             CodigoTributacaoNacional = codigoTributacao,
             CodigoMunicipio = codigoMunicipio,
-            ValorPadrao = valorPadrao
+            ValorPadrao = valorPadrao,
+            Descricao = Normalizar(descricao)
         };
 
         return await IncluirAsync(usuarioId, servico, servicos, cancelamento);
+    }
+
+    public async Task<ResultadoOperacao<Tomador>> EditarTomadorAsync(
+        Guid empresaId, Guid usuarioId, Guid id, string nome, string? codigoMunicipio,
+        CancellationToken cancelamento,
+        string? email = null, string? telefone = null, string? endereco = null, string? observacao = null)
+    {
+        if (!DadosTomadorValidos(nome, codigoMunicipio)
+            || !ContatoValido(email, telefone, endereco, observacao))
+        {
+            return ResultadoOperacao<Tomador>.Erro(FalhaOperacao.Invalido, "Confira os dados do tomador.");
+        }
+
+        var tomador = await tomadores.BuscarParaAlterarAsync(empresaId, id, cancelamento);
+        if (tomador is null || tomador.ArquivadoEm is not null)
+        {
+            return ResultadoOperacao<Tomador>.Erro(FalhaOperacao.NaoEncontrado, "Tomador não encontrado.");
+        }
+
+        tomador.Nome = nome.Trim();
+        tomador.CodigoMunicipio = codigoMunicipio;
+        tomador.Email = email is null ? tomador.Email : Normalizar(email);
+        tomador.Telefone = telefone is null ? tomador.Telefone : Normalizar(telefone);
+        tomador.Endereco = endereco is null ? tomador.Endereco : Normalizar(endereco);
+        tomador.Observacao = observacao is null ? tomador.Observacao : Normalizar(observacao);
+        return await SalvarCadastroAsync(usuarioId, tomador, "editar", cancelamento);
+    }
+
+    public async Task<ResultadoOperacao<ServicoPrestado>> EditarServicoAsync(
+        Guid empresaId, Guid usuarioId, Guid id, string nome, string codigoTributacao, string codigoMunicipio,
+        decimal? valorPadrao, CancellationToken cancelamento, string? descricao = null)
+    {
+        if (!DadosServicoValidos(nome, codigoTributacao, codigoMunicipio, valorPadrao) || descricao?.Length > 1000)
+        {
+            return ResultadoOperacao<ServicoPrestado>.Erro(FalhaOperacao.Invalido, "Confira os dados do serviço.");
+        }
+
+        var servico = await servicos.BuscarParaAlterarAsync(empresaId, id, cancelamento);
+        if (servico is null || servico.ArquivadoEm is not null)
+        {
+            return ResultadoOperacao<ServicoPrestado>.Erro(FalhaOperacao.NaoEncontrado, "Serviço não encontrado.");
+        }
+
+        servico.Nome = nome.Trim();
+        servico.CodigoTributacaoNacional = codigoTributacao;
+        servico.CodigoMunicipio = codigoMunicipio;
+        servico.ValorPadrao = valorPadrao;
+        servico.Descricao = descricao is null ? servico.Descricao : Normalizar(descricao);
+        return await SalvarCadastroAsync(usuarioId, servico, "editar", cancelamento);
+    }
+
+    private static string? Normalizar(string? valor) => string.IsNullOrWhiteSpace(valor) ? null : valor.Trim();
+
+    private static bool ContatoValido(string? email, string? telefone, string? endereco, string? observacao) =>
+        (string.IsNullOrWhiteSpace(email) || (email.Length <= 254 && new EmailAddressAttribute().IsValid(email.Trim())))
+        && telefone?.Length is null or <= 20 && endereco?.Length is null or <= 500
+        && observacao?.Length is null or <= 1000;
+
+    private static bool DadosTomadorValidos(string nome, string? codigoMunicipio)
+    {
+        return !string.IsNullOrWhiteSpace(nome)
+            && (codigoMunicipio is null || ValidadorNotaMei.MunicipioValido(codigoMunicipio));
+    }
+
+    private static bool DadosServicoValidos(
+        string nome, string codigoTributacao, string codigoMunicipio, decimal? valorPadrao)
+    {
+        return !string.IsNullOrWhiteSpace(nome) && ValidadorNotaMei.TributacaoValida(codigoTributacao)
+            && ValidadorNotaMei.MunicipioValido(codigoMunicipio)
+            && (valorPadrao is null || ValidadorNotaMei.ValorValido(valorPadrao.Value));
     }
 
     public async Task<ResultadoOperacao<PedidoNotaFiscal>> RegistrarRascunhoAsync(
@@ -74,9 +151,10 @@ public sealed class ServicoNotasMei(
         DadosPedidoNota dados,
         CancellationToken cancelamento)
     {
+        var hoje = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(relogio.GetUtcNow(), FusoBrasil).DateTime);
         if (!ValidadorNotaMei.ValorValido(dados.Valor) || string.IsNullOrWhiteSpace(dados.Descricao)
             || string.IsNullOrWhiteSpace(dados.ChaveIdempotencia)
-            || dados.DataPrestacao > DateOnly.FromDateTime(relogio.GetUtcNow().UtcDateTime))
+            || dados.DataPrestacao == default || dados.DataPrestacao > hoje)
         {
             return ResultadoOperacao<PedidoNotaFiscal>.Erro(FalhaOperacao.Invalido, "Confira os dados da nota.");
         }
@@ -130,11 +208,19 @@ public sealed class ServicoNotasMei(
         Guid servicoId,
         decimal valor,
         int? diaDoMes,
-        CancellationToken cancelamento)
+        CancellationToken cancelamento,
+        Guid? identificadorPedido = null)
     {
-        if (!ValidadorNotaMei.DiaAgendamentoValido(diaDoMes) || !ValidadorNotaMei.ValorValido(valor))
+        if (!ValidadorNotaMei.DiaAgendamentoValido(diaDoMes) || !ValidadorNotaMei.ValorValido(valor)
+            || identificadorPedido == Guid.Empty)
         {
             return ResultadoOperacao<AgendamentoNotaFiscal>.Erro(FalhaOperacao.Invalido, "Confira o valor e o dia mensal.");
+        }
+
+        if (identificadorPedido is { } id
+            && await agendamentos.BuscarAsync(empresaId, id, cancelamento) is { } anterior)
+        {
+            return CompararAgendamento(anterior, tomadorId, servicoId, valor, diaDoMes);
         }
 
         var tomador = await tomadores.BuscarAsync(empresaId, tomadorId, cancelamento);
@@ -148,7 +234,7 @@ public sealed class ServicoNotasMei(
 
         var agendamento = new AgendamentoNotaFiscal
         {
-            Id = Guid.NewGuid(),
+            Id = identificadorPedido ?? Guid.NewGuid(),
             EmpresaId = empresaId,
             TomadorId = tomadorId,
             ServicoPrestadoId = servicoId,
@@ -158,7 +244,14 @@ public sealed class ServicoNotasMei(
             AutorizadoEm = relogio.GetUtcNow()
         };
 
-        return await IncluirAsync(usuarioId, agendamento, agendamentos, cancelamento);
+        var resultado = await IncluirAsync(usuarioId, agendamento, agendamentos, cancelamento);
+        if (resultado.Falha == FalhaOperacao.Conflito && identificadorPedido.HasValue
+            && await agendamentos.BuscarAsync(empresaId, agendamento.Id, cancelamento) is { } registrado)
+        {
+            return CompararAgendamento(registrado, tomadorId, servicoId, valor, diaDoMes);
+        }
+
+        return resultado;
     }
 
     public async Task<ResultadoOperacao<AgendamentoNotaFiscal>> AlterarPausaAsync(
@@ -201,7 +294,7 @@ public sealed class ServicoNotasMei(
             : ResultadoOperacao<AgendamentoNotaFiscal>.Erro(FalhaOperacao.Conflito, "O agendamento mudou.");
     }
 
-    private async Task<ResultadoOperacao<TEntidade>> IncluirAsync<TEntidade>(
+    private Task<ResultadoOperacao<TEntidade>> IncluirAsync<TEntidade>(
         Guid usuarioId,
         TEntidade entidade,
         IRepositorioDaEmpresa<TEntidade> repositorio,
@@ -209,13 +302,20 @@ public sealed class ServicoNotasMei(
         where TEntidade : class, IEntidadeDaEmpresa
     {
         repositorio.Adicionar(entidade);
+        return SalvarCadastroAsync(usuarioId, entidade, "cadastrar", cancelamento);
+    }
+
+    private async Task<ResultadoOperacao<TEntidade>> SalvarCadastroAsync<TEntidade>(
+        Guid usuarioId, TEntidade entidade, string acao, CancellationToken cancelamento)
+        where TEntidade : class, IEntidadeDaEmpresa
+    {
         unidade.RegistrarAuditoria(new RegistroAuditoria
         {
             Id = Guid.NewGuid(),
             UsuarioId = usuarioId,
             EmpresaId = entidade.EmpresaId,
             RegistroId = entidade.Id,
-            Acao = "cadastrar",
+            Acao = acao,
             TipoRegistro = typeof(TEntidade).Name,
             Resultado = "registrado",
             OcorridoEm = relogio.GetUtcNow()
@@ -247,6 +347,17 @@ public sealed class ServicoNotasMei(
             : ResultadoOperacao<PedidoNotaFiscal>.Erro(
                 FalhaOperacao.Conflito,
                 "A chave de idempotência pertence a outro pedido.");
+    }
+
+    private static ResultadoOperacao<AgendamentoNotaFiscal> CompararAgendamento(
+        AgendamentoNotaFiscal existente, Guid tomadorId, Guid servicoId, decimal valor, int? diaDoMes)
+    {
+        return existente.TomadorId == tomadorId && existente.ServicoPrestadoId == servicoId
+            && existente.Valor == valor && existente.DiaDoMes == diaDoMes
+            ? ResultadoOperacao<AgendamentoNotaFiscal>.Sucesso(existente)
+            : ResultadoOperacao<AgendamentoNotaFiscal>.Erro(
+                FalhaOperacao.Conflito,
+                "O identificador pertence a outro agendamento.");
     }
 }
 

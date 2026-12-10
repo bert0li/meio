@@ -2,6 +2,7 @@ using System.Security.Claims;
 using AutoMapper;
 using Meio.Api.Middleware;
 using Meio.Api.Seguranca;
+using Meio.Api.Servicos.Entrada;
 using Meio.Application.Dtos.Mei;
 using Meio.Application.Dtos.Simulacoes;
 using Meio.Application.Interfaces.Persistencia;
@@ -25,11 +26,14 @@ internal static class RotasMei
         }
 
         var empresa = mei.MapGroup("/empresas/{empresaId:guid}").AddEndpointFilter<FiltroEmpresaMei>();
-        empresa.MapPost("/tomadores", CadastrarTomadorAsync);
-        empresa.MapPost("/servicos", CadastrarServicoAsync);
-        empresa.MapPost("/pedidos-nota", RegistrarRascunhoAsync);
-        empresa.MapPost("/agendamentos-nota", CadastrarAgendamentoAsync);
-        empresa.MapPatch("/agendamentos-nota/{id:guid}/pausa", AlterarPausaAsync);
+        var cadastros = empresa.MapGroup("").AddEndpointFilter<FiltroAtivacaoMei>();
+        cadastros.MapPost("/tomadores", CadastrarTomadorAsync);
+        cadastros.MapPost("/servicos", CadastrarServicoAsync);
+        cadastros.MapPatch("/tomadores/{id:guid}", EditarTomadorAsync).WithSummary("Edita um tomador.");
+        cadastros.MapPatch("/servicos/{id:guid}", EditarServicoAsync).WithSummary("Edita um serviço.");
+        cadastros.MapPost("/pedidos-nota", RegistrarRascunhoAsync);
+        cadastros.MapPost("/agendamentos-nota", CadastrarAgendamentoAsync);
+        cadastros.MapPatch("/agendamentos-nota/{id:guid}/pausa", AlterarPausaAsync);
         empresa.MapPost("/convites/{id:guid}/aceite", AceitarConviteAsync);
         empresa.MapGet("/das/{mes}", ConsultarDasAsync);
 
@@ -40,8 +44,8 @@ internal static class RotasMei
         operacao.MapPost("/empresas/{empresaId:guid}/convites", EmitirConviteAsync);
 
         MapearConsulta<Convite, ConviteMeiDto>(empresa, "/convites");
-        MapearConsulta<Tomador, TomadorMeiDto>(empresa, "/tomadores");
-        MapearConsulta<ServicoPrestado, ServicoMeiDto>(empresa, "/servicos");
+        MapearConsulta<Tomador, TomadorMeiDto>(cadastros, "/tomadores");
+        MapearConsulta<ServicoPrestado, ServicoMeiDto>(cadastros, "/servicos");
         MapearConsulta<PedidoNotaFiscal, PedidoNotaMeiDto>(empresa, "/pedidos-nota");
         MapearConsulta<AgendamentoNotaFiscal, AgendamentoMeiDto>(empresa, "/agendamentos-nota");
         MapearConsulta<NotaFiscal, NotaMeiDto>(empresa, "/notas");
@@ -190,7 +194,7 @@ internal static class RotasMei
             requisicao.Cnpj,
             requisicao.Nome,
             requisicao.CodigoMunicipio,
-            cancelamento);
+            cancelamento, requisicao.Email, requisicao.Telefone, requisicao.Endereco, requisicao.Observacao);
 
         return Responder<Tomador, TomadorMeiDto>(resultado, mapeador, "/tomadores");
     }
@@ -210,9 +214,27 @@ internal static class RotasMei
             requisicao.CodigoTributacaoNacional,
             requisicao.CodigoMunicipio,
             requisicao.ValorPadrao,
-            cancelamento);
+            cancelamento, requisicao.Descricao);
 
         return Responder<ServicoPrestado, ServicoMeiDto>(resultado, mapeador, "/servicos");
+    }
+
+    private static async Task<IResult> EditarTomadorAsync(
+        Guid empresaId, Guid id, ClaimsPrincipal usuario, EdicaoTomadorMei dados,
+        ServicoNotasMei servico, IMapper mapeador, CancellationToken cancelamento)
+    {
+        var resultado = await servico.EditarTomadorAsync(empresaId, ObterUsuarioId(usuario), id,
+            dados.Nome, dados.CodigoMunicipio, cancelamento, dados.Email, dados.Telefone, dados.Endereco, dados.Observacao);
+        return Responder<Tomador, TomadorMeiDto>(resultado, mapeador);
+    }
+
+    private static async Task<IResult> EditarServicoAsync(
+        Guid empresaId, Guid id, ClaimsPrincipal usuario, RequisicaoServicoMei dados,
+        ServicoNotasMei servico, IMapper mapeador, CancellationToken cancelamento)
+    {
+        var resultado = await servico.EditarServicoAsync(empresaId, ObterUsuarioId(usuario), id,
+            dados.Nome, dados.CodigoTributacaoNacional, dados.CodigoMunicipio, dados.ValorPadrao, cancelamento, dados.Descricao);
+        return Responder<ServicoPrestado, ServicoMeiDto>(resultado, mapeador);
     }
 
     private static async Task<IResult> RegistrarRascunhoAsync(
@@ -255,7 +277,8 @@ internal static class RotasMei
             requisicao.ServicoPrestadoId,
             requisicao.Valor,
             requisicao.DiaDoMes,
-            cancelamento);
+            cancelamento,
+            requisicao.IdentificadorPedido);
 
         return Responder<AgendamentoNotaFiscal, AgendamentoMeiDto>(resultado, mapeador, "/agendamentos-nota");
     }
@@ -302,11 +325,11 @@ internal static class RotasMei
         Guid empresaId,
         Guid id,
         ClaimsPrincipal usuario,
-        ServicoConvitesMei servico,
+        ServicoAtivacaoMei servico,
         IMapper mapeador,
         CancellationToken cancelamento)
     {
-        var resultado = await servico.AceitarAsync(empresaId, ObterUsuarioId(usuario), id, cancelamento);
+        var resultado = await servico.AceitarConviteAsync(empresaId, ObterUsuarioId(usuario), id, cancelamento);
         return Responder<Convite, ConviteMeiDto>(resultado, mapeador);
     }
 

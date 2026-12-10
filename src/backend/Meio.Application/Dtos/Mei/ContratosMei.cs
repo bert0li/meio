@@ -15,14 +15,19 @@ public sealed record RequisicaoEmpresaMei(
 public sealed record RequisicaoTomadorMei(
     [Required, StringLength(18)] string Cnpj,
     [Required, StringLength(200)] string Nome,
-    [StringLength(7)] string? CodigoMunicipio);
+    [StringLength(7)] string? CodigoMunicipio,
+    [StringLength(254)] string? Email = null,
+    [StringLength(20)] string? Telefone = null,
+    [StringLength(500)] string? Endereco = null,
+    [StringLength(1000)] string? Observacao = null);
 
 /// <summary>Dados do serviço oferecido pelo MEI.</summary>
 public sealed record RequisicaoServicoMei(
     [Required, StringLength(40)] string Nome,
     [Required, StringLength(6)] string CodigoTributacaoNacional,
     [Required, StringLength(7)] string CodigoMunicipio,
-    decimal? ValorPadrao);
+    decimal? ValorPadrao,
+    [StringLength(1000)] string? Descricao = null);
 
 /// <summary>Dados da prestação para registrar um rascunho de NFS-e.</summary>
 public sealed record RequisicaoPedidoNotaMei(
@@ -38,7 +43,8 @@ public sealed record RequisicaoAgendamentoMei(
     Guid TomadorId,
     Guid ServicoPrestadoId,
     decimal Valor,
-    [Range(1, 28)] int? DiaDoMes = null);
+    [Range(1, 28)] int? DiaDoMes = null,
+    Guid? IdentificadorPedido = null);
 
 /// <summary>Cadastro básico da empresa.</summary>
 public sealed record EmpresaMeiDto(
@@ -50,7 +56,11 @@ public sealed record EmpresaMeiDto(
     RegimeFiscal RegimeFiscal);
 
 /// <summary>Resumo de um tomador da empresa.</summary>
-public sealed record TomadorMeiDto(Guid Id, string Cnpj, string Nome, string? CodigoMunicipio);
+public sealed record TomadorMeiDto(Guid Id, string Cnpj, string Nome, string? CodigoMunicipio,
+    string? Email, string? Telefone, string? Endereco, string? Observacao);
+
+/// <summary>Identificação do tomador para seleção no formulário de nota.</summary>
+public sealed record TomadorPreparacaoNotaDto(Guid Id, string Nome, string Cnpj);
 
 /// <summary>Serviço disponível no catálogo da empresa.</summary>
 public sealed record ServicoMeiDto(
@@ -58,7 +68,8 @@ public sealed record ServicoMeiDto(
     string Nome,
     string CodigoTributacaoNacional,
     string CodigoMunicipio,
-    decimal? ValorPadrao);
+    decimal? ValorPadrao,
+    string? Descricao);
 
 /// <summary>Andamento de um pedido de nota fiscal.</summary>
 public sealed record PedidoNotaMeiDto(

@@ -6,6 +6,7 @@ using Meio.Api.Rotas.Acesso;
 using Meio.Api.Rotas.Mei;
 using Meio.Api.Rotas.Simulacoes;
 using Meio.Api.Seguranca;
+using Meio.Api.Servicos.Entrada;
 using Meio.Application.InjecaoDeDependencia;
 using Meio.Infrastructure.InjecaoDeDependencia;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -20,8 +21,11 @@ if (args is [MigracaoPublicacao.Conferir or MigracaoPublicacao.Aplicar])
 
 var construtor = WebApplication.CreateBuilder(args);
 
+construtor.WebHost.UseStaticWebAssets();
 construtor.ConfigurarApi();
 construtor.Services.AddSingleton(TimeProvider.System);
+construtor.Services.AddScoped<ConsultasPainelMei>();
+construtor.Services.AddScoped<ServicoChamadosMei>();
 construtor.Services.AdicionarAplicacao();
 construtor.Services.AdicionarInfraestrutura(FabricaContextoMigracoes.NomeAssemblyMigracoes);
 
@@ -37,6 +41,7 @@ if (aplicacao.Environment.IsProduction())
 }
 
 aplicacao.Use(ProtecaoApi.AplicarAsync);
+aplicacao.UseStaticFiles();
 aplicacao.UseRouting();
 aplicacao.UseWhen(contexto => contexto.Request.Path.StartsWithSegments("/api"),
     ramo => ramo.UseCors(ProtecaoApi.PoliticaCors));
@@ -49,6 +54,8 @@ if (AutenticacaoMeio.EstaHabilitada(aplicacao.Configuration, aplicacao.Environme
     aplicacao.MapearAcesso();
     aplicacao.MapearIdentidade();
     aplicacao.MapearMei();
+    aplicacao.MapearEntradaMei();
+    aplicacao.MapearPainelMei();
 }
 else
 {
@@ -76,6 +83,8 @@ if (aplicacao.Environment.IsDevelopment())
     aplicacao.MapOpenApi().AllowAnonymous();
     aplicacao.MapearSimulacoesDeRegras();
 }
+
+aplicacao.MapRazorPages().AllowAnonymous().ExcludeFromDescription();
 
 await MigracaoLocal.AplicarSeHabilitadaAsync(aplicacao);
 aplicacao.Run();

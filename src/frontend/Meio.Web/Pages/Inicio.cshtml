@@ -1,0 +1,97 @@
+@page "/"
+@inject IConfiguration Configuracao
+@{
+    Layout = "_Layout";
+    ViewData["Titulo"] = "Seu MEI em boas mãos";
+    var preco = Configuracao.GetValue("PlanoMensal:ValorMensal", 39.90m);
+    var moeda = preco.ToString("C", CultureInfo.GetCultureInfo("pt-BR"));
+}
+<header class="cabecalho-publico">
+    <div class="limite barra-publica">
+        <partial name="_Marca" />
+        <nav aria-label="Navegação principal">
+            <a href="#recursos">Recursos</a>
+            <a href="#plano">Plano mensal</a>
+        </nav>
+        <a class="botao botao-contorno" href="/acesso">Entrar o sistema <span aria-hidden="true">↗</span></a>
+    </div>
+</header>
+<main id="conteudo">
+    <section class="abertura">
+        <div class="limite abertura-grade">
+            <div class="abertura-texto">
+                <p class="subtitulo">Para MEI prestador de serviços</p>
+                <h1>Seu MEI em<br>boas <span>mãos.</span></h1>
+                <p class="introducao">Cadastre sua empresa, organize seus tomadores e mantenha seu catálogo de serviços em um só lugar.</p>
+                <div class="acoes">
+                    <a class="botao botao-claro" href="/acesso">Entrar o sistema <span aria-hidden="true">↗</span></a>
+                    <a class="link-claro" href="#plano">Conhecer o plano <span aria-hidden="true">↓</span></a>
+                </div>
+            </div>
+            <div class="previa" aria-label="Prévia do painel do Meio">
+                <div class="previa-topo">
+                    <span><i></i><i></i><i></i></span>
+                    <span>Prévia do painel</span>
+                </div>
+                <div class="previa-corpo">
+                    <div class="previa-menu">
+                        <span class="marca-selo"></span>
+                        <span>Visão geral</span>
+                        <span>Minha empresa</span>
+                        <span>Tomadores</span>
+                        <span>Serviços</span>
+                    </div>
+                    <div class="previa-conteudo">
+                        <p class="previa-rotulo">Minha empresa</p>
+                        <strong>Estúdio Horizonte</strong>
+                        <div class="previa-status"><span aria-hidden="true">✓</span> Empresa aprovada</div>
+                        <div class="previa-cartoes">
+                            <div><span>Tomadores</span><strong>08</strong></div>
+                            <div><span>Serviços</span><strong>04</strong></div>
+                        </div>
+                        <div class="previa-linha"><span>Catálogo de serviços</span><span aria-hidden="true">↗</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="limite secao-recursos" id="recursos">
+        <h2>O essencial para começar</h2>
+        <div class="recursos-grade">
+            <article class="recurso">
+                <span class="icone-recurso" aria-hidden="true">▦</span>
+                <h3>Empresa MEI</h3>
+                <p>Envie seu cadastro e acompanhe a análise pelo próprio Meio.</p>
+            </article>
+            <article class="recurso">
+                <span class="icone-recurso" aria-hidden="true">◎</span>
+                <h3>Tomadores com CNPJ</h3>
+                <p>Consulte e atualize os dados das empresas para as quais você presta serviços.</p>
+            </article>
+            <article class="recurso">
+                <span class="icone-recurso" aria-hidden="true">≡</span>
+                <h3>Catálogo de serviços</h3>
+                <p>Organize seus serviços e defina o valor padrão de cada um.</p>
+            </article>
+        </div>
+    </section>
+    <section class="plano-fundo" id="plano">
+        <div class="limite plano-grade">
+            <div>
+                <h2>Um plano mensal para o seu MEI</h2>
+                <p>Crie sua conta, envie os dados da empresa e acompanhe a aprovação. Depois, ative seu acesso pelo painel.</p>
+            </div>
+            <article class="cartao-plano">
+                <h3>Meio Mensal</h3>
+                <p class="preco"><strong>@moeda</strong><span> / mês</span></p>
+                <p class="valor-teste">Valor ilustrativo para testes</p>
+                <ul><li>Cadastro e acompanhamento da empresa</li><li>Tomadores com CNPJ e catálogo de serviços</li></ul>
+                <a class="botao" href="/acesso">Entrar o sistema <span aria-hidden="true">↗</span></a>
+            </article>
+        </div>
+    </section>
+</main>
+<footer class="limite rodape-publico">
+    <partial name="_Marca" />
+    <span>Seu MEI em boas mãos.</span>
+</footer>

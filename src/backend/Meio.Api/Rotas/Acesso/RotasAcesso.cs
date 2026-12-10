@@ -124,7 +124,7 @@ internal static class RotasAcesso
     private static IResult ExibirAcesso(HttpContext contexto, IConfiguration configuracao)
     {
         contexto.Response.Headers.ContentSecurityPolicy = "default-src 'none'; script-src 'self'; connect-src 'self'; "
-            + "form-action 'none'; frame-ancestors 'none'; base-uri 'none'";
+            + "style-src 'self'; font-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'";
         return TypedResults.Content($"""
             <!doctype html>
             <html lang="pt-BR">
@@ -132,11 +132,15 @@ internal static class RotasAcesso
                 <meta charset="utf-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1">
                 <title>Acesso ao Meio</title>
+                <link rel="stylesheet" href="/_content/Meio.Web/css/meio.css">
                 <script src="/acesso/sessao.js" defer></script>
                 <script src="/acesso/pagina.js" defer></script>
             </head>
-            <body>
-                <main>
+            <body class="meio-auth">
+                <main class="auth-card">
+                    <a class="marca" href="/" aria-label="Meio — página inicial">
+                        <span aria-hidden="true">Mei<span class="marca-selo"></span></span>
+                    </a>
                     <h1>Acesso ao Meio</h1>
                     <p id="aviso" role="status"></p>
                     <section id="entrada">
@@ -145,14 +149,16 @@ internal static class RotasAcesso
                                 maxlength="254" required></label></p>
                             <p><label>Senha <input name="senha" type="password" autocomplete="current-password"
                                 maxlength="128" required></label></p>
-                            <button type="submit">Entrar</button>
+                            <button class="botao" type="submit">Entrar</button>
                         </form>
                         <p><a href="/identidade/cadastrar">Criar conta</a> ·
+                        <a href="/identidade/reenviar-confirmacao">Reenviar confirmação</a> ·
                         <a href="/identidade/recuperar">Esqueci a senha</a></p>
                     </section>
                     <section id="conta" hidden>
                         <p id="nome"></p>
                         {ExibirTermos(configuracao)}
+                        <p><a class="botao" id="abrir-painel" href="/painel">Abrir painel ↗</a></p>
                         <details>
                             <summary>Alterar senha</summary>
                             <form id="formulario-senha" method="post">
@@ -160,10 +166,10 @@ internal static class RotasAcesso
                                     autocomplete="current-password" maxlength="128" required></label></p>
                                 <p><label>Nova senha <input name="novaSenha" type="password"
                                     autocomplete="new-password" minlength="12" maxlength="128" required></label></p>
-                                <button type="submit">Alterar senha</button>
+                                <button class="botao" type="submit">Alterar senha</button>
                             </form>
                         </details>
-                        <p><button type="button" id="sair">Sair de todos os dispositivos</button></p>
+                        <p><button class="botao botao-contorno" type="button" id="sair">Sair de todos os dispositivos</button></p>
                     </section>
                 </main>
             </body>
@@ -182,7 +188,7 @@ internal static class RotasAcesso
                    <label><input type="checkbox" name="aceitou" value="sim" required>
                        Aceito os <a href="{WebUtility.HtmlEncode(endereco)}">termos de uso</a>
                    </label>
-                   <button type="submit">Confirmar</button>
+                   <button class="botao" type="submit">Confirmar</button>
                </form>
                """
             : "<p>Os termos de uso estão indisponíveis.</p>";

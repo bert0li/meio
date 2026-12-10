@@ -9,10 +9,6 @@ internal static class SwaggerMeio
 
     public static void MapearSwagger(this WebApplication aplicacao, bool acessoHabilitado)
     {
-        aplicacao.MapGet("/", () => TypedResults.LocalRedirect("/swagger/index.html"))
-            .AllowAnonymous()
-            .ExcludeFromDescription();
-
         var swagger = aplicacao.MapGroup("/swagger").AllowAnonymous().ExcludeFromDescription();
         swagger.MapGet("", () => TypedResults.LocalRedirect("/swagger/index.html"));
         swagger.MapGet("/index.html", () => ExibirPagina(acessoHabilitado));
@@ -26,8 +22,7 @@ internal static class SwaggerMeio
     {
         var caminho = contexto.Request.Path;
         var desenvolvimento = contexto.RequestServices.GetRequiredService<IWebHostEnvironment>().IsDevelopment();
-        if (caminho.StartsWithSegments("/swagger") || caminho.StartsWithSegments("/openapi")
-            || desenvolvimento && caminho == "/")
+        if (caminho.StartsWithSegments("/swagger") || caminho.StartsWithSegments("/openapi"))
         {
             if (!desenvolvimento || !EhAcessoLocal(contexto))
             {

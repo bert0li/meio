@@ -17,11 +17,24 @@ Por padrão, o JWT vale 10 minutos e a sessão dura até 8 horas, com limite de 
 
 Scripts que executam na origem podem ler os dois tokens no `localStorage`. O Meio usa HTTPS, política de conteúdo restrita na tela de acesso, dados da conta inseridos como texto e renovação de uso único para limitar a exposição. Evite scripts de terceiros na origem e preserve a política de conteúdo ao evoluir o frontend. [OWASP — armazenamento de credenciais no navegador](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#html5-web-storage-api)
 
+## Integridade do cadastro
+
+A API grava a identidade de acesso e o perfil de usuário juntos, com o mesmo identificador, em uma transação. O envio da confirmação acontece depois da gravação. O MySQL exige o perfil ao gravar a identidade e bloqueia a exclusão isolada de um perfil vinculado.
+
+A migração `ExigirPerfilDaContaIdentidade` requer janela de manutenção. Com as escritas pausadas, confira se existem contas antigas sem perfil antes de executá-la. Caso a consulta retorne linhas, valide e restaure os vínculos antes de prosseguir. A migração preserva os cadastros existentes e o MySQL recusa a nova restrição enquanto houver órfãos.
+
+```sql
+SELECT identidade.Id
+FROM identidades_usuario AS identidade
+LEFT JOIN usuarios AS perfil ON perfil.Id = identidade.Id
+WHERE perfil.Id IS NULL;
+```
+
 ## Testar no Mac
 
-1. Confirme o MySQL local em User Secrets e autorize o certificado HTTPS com `dotnet dev-certs https --trust`.
+1. Confirme o MySQL local em User Secrets e autorize o certificado HTTPS com `dotnet dev-certs https --trust`. Configure o [SMTP de desenvolvimento](#smtp-de-desenvolvimento).
 2. Inicie o perfil **Meio Desenvolvimento**. Ele aplica as migrações e configura termos fictícios para testes.
-3. Abra [Acesso ao Meio](https://localhost:5080/acesso), crie uma conta de teste e confirme o e-mail. Sem SMTP, a aplicação grava mensagens `.eml` na pasta `meio-correio` do diretório temporário. Use `open "${TMPDIR%/}/meio-correio"` ou defina `Correio:DiretorioLocal`.
+3. Abra [Acesso ao Meio](https://localhost:5080/acesso), crie uma conta de teste e confirme o e-mail. Se a conta já existe e está pendente, use [Reenviar confirmação](https://localhost:5080/identidade/reenviar-confirmacao) com o mesmo endereço.
 4. Entre e aceite os termos. Atualize a página para conferir a restauração da sessão. Abra o [Swagger](https://localhost:5080/swagger) na mesma origem e execute `GET /api/acesso/conta`. O Swagger também aceita um JWT pelo botão **Authorize**.
 5. Em **Ferramentas do desenvolvedor → Aplicativo → Armazenamento local**, verifique a chave `meio.sessao`. Faça logout para confirmar que ela desaparece. Use dados fictícios e evite copiar os tokens para logs ou mensagens.
 
@@ -34,6 +47,38 @@ Em Development, a API gera uma chave temporária na memória por padrão. Para m
 ```sh
 dotnet user-secrets set "Identidade:ChaveAssinatura" "$(openssl rand -base64 32)" --project src/backend/Meio.Api
 ```
+
+## SMTP de desenvolvimento
+
+No cadastro, o titular informa nome, e-mail e senha. A API usa o e-mail informado como destinatário. O titular completa o cadastro pelo navegador, em computador ou celular, no sistema operacional de sua preferência. A equipe do Meio configura o remetente e o provedor uma vez por ambiente.
+
+Para entregar no Outlook ou em outra caixa de entrada, configure um provedor SMTP antes de iniciar a API. Adicione as chaves abaixo ao User Secrets de `Meio.Api`, preservando a conexão do MySQL. Na raiz do projeto, use `dotnet user-secrets set "Correio:Servidor" "<host do provedor>" --project src/backend/Meio.Api` e repita para as demais chaves não confidenciais. Para a senha, edite o arquivo de segredos local ou informe-a com entrada oculta no zsh.
+
+| Chave | Valor |
+| --- | --- |
+| `Correio:Servidor` | Host SMTP informado pelo provedor |
+| `Correio:Porta` | Porta STARTTLS do provedor, geralmente `587` |
+| `Correio:Remetente` | Endereço autorizado pelo provedor |
+| `Correio:UsarStartTls` | `true` |
+| `Correio:Usuario` e `Correio:Senha` | Credenciais SMTP, se exigidas. Guarde os valores somente no User Secrets |
+
+```zsh
+read -rs 'meio_senha_smtp?Senha SMTP: ' &&
+  dotnet user-secrets set "Correio:Senha" "$meio_senha_smtp" --project src/backend/Meio.Api
+unset meio_senha_smtp
+```
+
+Reinicie a API depois de configurar o provedor. Para uma conta pendente, peça o reenvio e consulte a caixa de entrada e o lixo eletrônico. O log da API registra o código SMTP em caso de falha, sem gravar o endereço do destinatário, a senha ou o código de confirmação. O reenvio aceita uma tentativa por minuto por conta pendente e dá a mesma resposta pública para qualquer endereço.
+
+### Teste local com Mailpit
+
+Se você ainda não configurou um provedor, o perfil de desenvolvimento usa Mailpit através de SMTP. Com o Docker Desktop ativo, rode o comando na raiz e acesse a [caixa SMTP local](http://127.0.0.1:8025). A caixa recebe as mensagens de cadastro, reenvio e recuperação. Para testar a entrega no Outlook, use a configuração do provedor acima. [Documentação do Mailpit](https://mailpit.axllent.org/docs/install/docker/)
+
+```sh
+docker compose -f compose.smtp.dev.yaml up -d --wait
+```
+
+O Compose publica as portas SMTP e web apenas no endereço local da máquina de desenvolvimento. A API aceita SMTP sem TLS apenas em Development para um endereço IP de loopback e sem credenciais. A captura em arquivos `.eml` deve ser habilitada explicitamente com `Correio:UsarCaixaLocal=true` e é usada nos testes automatizados.
 
 ## Publicar na VPS
 

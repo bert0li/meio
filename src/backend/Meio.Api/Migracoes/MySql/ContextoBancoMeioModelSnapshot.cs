@@ -163,6 +163,76 @@ namespace Meio.Api.Migracoes.MySql
                     b.ToTable("avisos", (string)null);
                 });
 
+            modelBuilder.Entity("Meio.Domain.Entidade.Chamado", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("AbertoEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("AbertoPorId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Assunto")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid?>("ResponsavelId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmpresaId", "AbertoEm");
+
+                    b.ToTable("chamados", (string)null);
+                });
+
+            modelBuilder.Entity("Meio.Domain.Entidade.CheckoutMensalMei", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Endereco")
+                        .HasMaxLength(2048)
+                        .HasColumnType("varchar(2048)");
+
+                    b.Property<string>("ReferenciaAsaas")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("decimal(19,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("EmpresaId", "Id");
+
+                    b.HasIndex("ReferenciaAsaas")
+                        .IsUnique();
+
+                    b.HasIndex("EmpresaId", "CriadoEm");
+
+                    b.ToTable("checkouts_mensais_mei", (string)null);
+                });
+
             modelBuilder.Entity("Meio.Domain.Entidade.CobrancaAssinatura", b =>
                 {
                     b.Property<Guid>("Id")
@@ -521,6 +591,40 @@ namespace Meio.Api.Migracoes.MySql
                     b.ToTable("lancamentos_receita", (string)null);
                 });
 
+            modelBuilder.Entity("Meio.Domain.Entidade.MensagemChamado", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("AutorId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("ChamadoId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<bool>("DaEquipe")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("EnviadaEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("EmpresaId", "Id");
+
+                    b.HasIndex("EmpresaId", "ChamadoId");
+
+                    b.ToTable("mensagens_chamado", (string)null);
+                });
+
             modelBuilder.Entity("Meio.Domain.Entidade.NotaFiscal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -759,6 +863,10 @@ namespace Meio.Api.Migracoes.MySql
                         .HasMaxLength(6)
                         .HasColumnType("varchar(6)");
 
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("char(36)");
 
@@ -809,6 +917,61 @@ namespace Meio.Api.Migracoes.MySql
                     b.ToTable("sessoes_acesso", (string)null);
                 });
 
+            modelBuilder.Entity("Meio.Domain.Entidade.SolicitacaoEmpresaMei", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("AtualizadaEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Cnpj")
+                        .IsRequired()
+                        .HasMaxLength(14)
+                        .HasColumnType("varchar(14)");
+
+                    b.Property<DateTime>("DataAbertura")
+                        .HasColumnType("date");
+
+                    b.Property<Guid?>("EmpresaId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Motivo")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("NomeFantasia")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("RazaoSocial")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("TriagemId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmpresaId");
+
+                    b.HasIndex("TriagemId");
+
+                    b.HasIndex("UsuarioId")
+                        .IsUnique();
+
+                    b.HasIndex("Situacao", "AtualizadaEm");
+
+                    b.ToTable("solicitacoes_empresa_mei", (string)null);
+                });
+
             modelBuilder.Entity("Meio.Domain.Entidade.Tomador", b =>
                 {
                     b.Property<Guid>("Id")
@@ -826,13 +989,29 @@ namespace Meio.Api.Migracoes.MySql
                         .HasMaxLength(7)
                         .HasColumnType("varchar(7)");
 
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("varchar(254)");
+
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("char(36)");
+
+                    b.Property<string>("Endereco")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
 
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Observacao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<string>("Telefone")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
 
                     b.HasKey("Id");
 
@@ -970,7 +1149,6 @@ namespace Meio.Api.Migracoes.MySql
             modelBuilder.Entity("Meio.Infrastructure.Modelos.ContaIdentidade", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("char(36)");
 
                     b.Property<int>("AccessFailedCount")
@@ -1392,6 +1570,24 @@ namespace Meio.Api.Migracoes.MySql
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Meio.Domain.Entidade.Chamado", b =>
+                {
+                    b.HasOne("Meio.Domain.Entidade.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Meio.Domain.Entidade.CheckoutMensalMei", b =>
+                {
+                    b.HasOne("Meio.Domain.Entidade.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Meio.Domain.Entidade.CobrancaAssinatura", b =>
                 {
                     b.HasOne("Meio.Domain.Entidade.Empresa", null)
@@ -1529,6 +1725,22 @@ namespace Meio.Api.Migracoes.MySql
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("Meio.Domain.Entidade.MensagemChamado", b =>
+                {
+                    b.HasOne("Meio.Domain.Entidade.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Meio.Domain.Entidade.Chamado", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId", "ChamadoId")
+                        .HasPrincipalKey("EmpresaId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Meio.Domain.Entidade.NotaFiscal", b =>
                 {
                     b.HasOne("Meio.Domain.Entidade.Empresa", null)
@@ -1639,6 +1851,26 @@ namespace Meio.Api.Migracoes.MySql
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Meio.Domain.Entidade.SolicitacaoEmpresaMei", b =>
+                {
+                    b.HasOne("Meio.Domain.Entidade.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Meio.Domain.Entidade.Triagem", null)
+                        .WithMany()
+                        .HasForeignKey("TriagemId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Meio.Domain.Entidade.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Meio.Domain.Entidade.Tomador", b =>
                 {
                     b.HasOne("Meio.Domain.Entidade.Empresa", null)
@@ -1675,6 +1907,17 @@ namespace Meio.Api.Migracoes.MySql
                         .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Meio.Infrastructure.Modelos.ContaIdentidade", b =>
+                {
+                    b.HasOne("Meio.Domain.Entidade.Usuario", "Perfil")
+                        .WithOne()
+                        .HasForeignKey("Meio.Infrastructure.Modelos.ContaIdentidade", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Perfil");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUserClaim<System.Guid>", b =>

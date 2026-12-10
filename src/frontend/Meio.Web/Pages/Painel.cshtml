@@ -1,0 +1,129 @@
+@page "/painel"
+@{
+    Layout = "_Painel";
+    ViewData["Titulo"] = "Minha empresa";
+}
+<div class="cabecalho-painel">
+    <p id="saudacao">Área do titular</p>
+    <h1 id="titulo-painel">Minha empresa</h1>
+</div>
+<section data-pagina="empresa" aria-labelledby="titulo-painel">
+    <article class="card meio-cartao" id="situacao-empresa">
+        <h2 id="titulo-situacao">Cadastro da empresa</h2>
+        <p id="texto-situacao">Carregando sua situação…</p>
+        <ul id="pendencias-titular" hidden></ul>
+        <label id="escolha-empresa" hidden>Empresa vinculada
+            <select id="empresas"></select>
+        </label>
+    </article>
+    <article class="card meio-cartao" id="resumo-empresa" hidden>
+        <h2>Resumo da empresa</h2>
+        <div id="dados-resumo-empresa"></div>
+        <h3>Últimas notas autorizadas</h3>
+        <div id="ultimas-notas-empresa"></div>
+    </article>
+    <article class="card meio-cartao" id="orientacao-cnpj" hidden>
+        <details>
+            <summary>Preciso abrir um CNPJ ou falar com a equipe contábil</summary>
+            <p>Se você ainda não tem CNPJ, consulte o
+                <a href="https://www.gov.br/empresas-e-negocios/pt-br/empreendedor" target="_blank" rel="noopener">Portal do Empreendedor</a>.
+            </p>
+            <form id="pedir-encaminhamento">
+                <label>Motivo <textarea name="motivo" required maxlength="500"></textarea></label>
+                <label><input name="autorizaContato" type="checkbox" required> Autorizo contato contábil sobre este pedido</label>
+                <button class="botao" type="submit">Solicitar contato</button>
+            </form>
+        </details>
+    </article>
+    <article class="card meio-cartao" id="pedido-empresa" hidden>
+        <h2>Solicitar cadastro</h2>
+        <form id="formulario-empresa" method="post">
+            <div class="campos">
+                <label>CNPJ <input name="cnpj" maxlength="18" required></label>
+                <label>Razão social <input name="razaoSocial" maxlength="200" required></label>
+                <label>Nome fantasia <input name="nomeFantasia" maxlength="200"></label>
+                <label>Data de abertura <input name="dataAbertura" type="date" required></label>
+                <label>Estabelecimentos <input name="estabelecimentos" type="number" min="1" max="999" value="1" required></label>
+                <label>Empregados <input name="empregados" type="number" min="0" max="999" value="0" required></label>
+                <label>Faturamento projetado no ano (R$)
+                    <input name="faturamentoProjetado" type="number" min="0" max="1000000000000" step="0.01" required>
+                </label>
+            </div>
+            <fieldset class="campos-confirmacao">
+                <legend>Informe a situação da empresa</legend>
+                <label><input type="checkbox" name="cnpjAtivo"> CNPJ ativo</label>
+                <label><input type="checkbox" name="enquadradaComoMei"> Enquadrada como MEI</label>
+                <label><input type="checkbox" name="empresariaIndividual"> Empresário individual</label>
+                <label><input type="checkbox" name="ocupacaoPermitida"> Ocupação permitida para MEI</label>
+                <label><input type="checkbox" name="atendePessoasFisicas"> Atende pessoas físicas</label>
+                <label><input type="checkbox" name="participaDeOutraEmpresa"> Participa de outra empresa</label>
+            </fieldset>
+            <button class="botao" type="submit">Enviar para análise</button>
+        </form>
+    </article>
+    <article class="card meio-cartao" id="ativacao" hidden>
+        <h2>Ativação do acesso</h2>
+        <p id="texto-ativacao"></p>
+        <div class="acoes">
+            <button id="aceitar-convite" class="botao" type="button" hidden>Aceitar convite gratuito</button>
+            <button id="assinar-plano" class="botao" type="button" hidden>Escolher plano mensal</button>
+            <a id="abrir-checkout" class="botao" href="/painel" hidden>Continuar pagamento ↗</a>
+            <button id="atualizar-ativacao" class="botao botao-contorno" type="button">Atualizar situação</button>
+        </div>
+    </article>
+</section>
+<section data-pagina="tomadores" aria-labelledby="titulo-painel" hidden>
+    <article class="card meio-cartao">
+        <div class="meio-cartao-topo">
+            <h2>Tomadores com CNPJ</h2>
+            <button class="botao" type="button" data-novo="tomadores">Novo tomador</button>
+        </div>
+        <div id="lista-tomadores"></div>
+    </article>
+    <article class="card meio-cartao" id="edicao-tomadores" hidden>
+        <h2 id="titulo-tomadores"></h2>
+        <form id="formulario-tomadores" method="post">
+            <div class="campos">
+                <label>CNPJ <input name="cnpj" maxlength="18" required></label>
+                <label>Nome <input name="nome" maxlength="200" required></label>
+                <label>Código do município (IBGE) <input name="codigoMunicipio" maxlength="7" inputmode="numeric"></label>
+                <label>E-mail <input name="email" type="email" maxlength="254"></label>
+                <label>Telefone <input name="telefone" type="tel" maxlength="20"></label>
+                <label>Endereço <input name="endereco" maxlength="500"></label>
+                <label>Observação interna <textarea name="observacao" maxlength="1000"></textarea></label>
+            </div>
+            <div class="acoes"><button class="botao" type="submit">Salvar tomador</button>
+                <button class="botao botao-contorno" type="button" data-cancelar="tomadores">Voltar</button></div>
+        </form>
+    </article>
+</section>
+<section data-pagina="servicos" aria-labelledby="titulo-painel" hidden>
+    <article class="card meio-cartao">
+        <div class="meio-cartao-topo">
+            <h2>Catálogo de serviços</h2>
+            <button class="botao" type="button" data-novo="servicos">Novo serviço</button>
+        </div>
+        <div id="lista-servicos"></div>
+    </article>
+    <article class="card meio-cartao" id="edicao-servicos" hidden>
+        <h2 id="titulo-servicos"></h2>
+        <form id="formulario-servicos" method="post">
+            <div class="campos">
+                <label>Nome <input name="nome" maxlength="40" required></label>
+                <label>Código de tributação nacional
+                    <input name="codigoTributacaoNacional" maxlength="6" inputmode="numeric" required>
+                </label>
+                <label>Código do município (IBGE)
+                    <input name="codigoMunicipio" maxlength="7" inputmode="numeric" required>
+                </label>
+                <label>Descrição para a nota <textarea name="descricao" maxlength="1000"></textarea></label>
+                <label>Valor padrão (R$) <input name="valorPadrao" type="number" min="0.01" step="0.01"></label>
+            </div>
+            <div class="acoes"><button class="botao" type="submit">Salvar serviço</button>
+                <button class="botao botao-contorno" type="button" data-cancelar="servicos">Voltar</button></div>
+        </form>
+    </article>
+</section>
+
+<partial name="_PrepararNota" />
+<partial name="_AreasTitular" />

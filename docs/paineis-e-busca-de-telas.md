@@ -1,0 +1,31 @@
+# Painéis e busca de telas do Meio
+
+O cabeçalho do painel do titular e da operação oferece **Buscar telas**. Abra por toque, clique, **⌘K** no Mac ou **Ctrl+K** nos demais sistemas. Digite parte do nome, use as setas para escolher, **Enter** para abrir e **Esc** para fechar. A busca usa as opções disponíveis no menu da sessão e aceita termos sem acentos. No titular, as áreas contratuais aparecem após a ativação. Regras e Usuários internos aparecem para operadores autorizados como administradores.
+
+## Áreas entregues
+
+| Área do inventário | O que está disponível |
+| --- | --- |
+| C1, C2 e C7 | Solicitação e triagem existentes, orientação para abrir CNPJ, pedido de contato contábil com consentimento e resumo cadastral com pendências verificáveis. |
+| C3 e T5 | Descrição do serviço e dados de contato, endereço e observação do tomador. O CNPJ permanece fixo na edição. |
+| C4 | Orientação de procuração e consulta das autorizações registradas. |
+| C6 | O painel mantém a ativação existente. A Conta consulta assinaturas e cobranças. |
+| T1 | Resumo de receitas registradas no ano, limite de referência, avisos pendentes, serviços e procurações válidas, além das últimas notas autorizadas disponíveis. O valor de receita é o saldo registrado, com cobertura possivelmente parcial. |
+| T3 e T4 | Lista filtrável por estado, detalhe, histórico e download dos arquivos existentes quando configurado. |
+| T7, T8, T9 e T10 | Consultas de receitas, documentos, avisos pendentes e resolvidos e declaração anual. A declaração também oferece o acesso ao serviço oficial. |
+| T11 | Perfil, segurança, pausa e retomada de agendamentos registrados, consultas da assinatura e chamados. |
+| P1 a P4 | Carteira com busca, ficha resumida, fila de guias vencidas já registradas e fila de pedidos rejeitados. |
+| P5 | Titular abre o chamado e responde. Operador consulta, responde e altera a situação, registrando o responsável na primeira atualização. Uma resposta do titular em **Aguardando o cliente** muda a situação para **Em atendimento**. Uma resposta do operador em **Em atendimento** muda a situação para **Aguardando o cliente**. A mensagem e a mudança são gravadas juntas, com auditoria. |
+| P6 a P8 | Consulta administrativa dos parâmetros e usuários internos, além da fila de encaminhamentos. Dados de contato só são exibidos na fila quando existe consentimento registrado. |
+
+## Configuração
+
+- A migração `AmpliarCadastrosEAtendimentoMei` é aditiva e executa com o perfil **Meio Desenvolvimento**. Em produção, segue o fluxo de migrações do projeto.
+- Para habilitar Regras e Usuários internos, inclua identificadores de operadores já autorizados em `Operacao:Administradores` fora do código. Em variável de ambiente, use `Operacao__Administradores__0` para a primeira conta. O servidor exige o papel de operador e o identificador autorizado.
+- Para baixar arquivos já registrados, configure `Documentos__DiretorioPrivado` como um diretório absoluto fora da raiz pública, sob controle da API. O arquivo fica em `<raiz>/<EmpresaId sem hífens>/<ChaveArmazenamento>`. A chave é um nome simples de arquivo e o download exige acesso à empresa.
+
+## Funcionalidades com dependências pendentes
+
+A emissão de NFS-e e a geração de DAS seguem fora da entrega. A conferência oficial da procuração, a consulta externa do CNPJ e a homologação do checkout dependem das respectivas integrações. A área de documentos lista e baixa arquivos já disponibilizados pelo backend. Uploads, exportação anual e entrega da DASN-SIMEI pelo Meio seguem pendentes. As filas operacionais são consultivas até que existam ações homologadas de nova consulta fiscal, reenvio e correção no emissor. A gestão de regras e operadores é consultiva e a AGB ainda não tem acesso próprio. Cadastro de receitas de pessoas físicas, mudanças nas regras de privacidade e gestão completa da assinatura seguem as decisões pendentes do produto.
+
+[Inventário original das telas](inventario-de-telas.md) · [Primeira entrega](frontend-primeira-entrega-operacao.md)

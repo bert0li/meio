@@ -5,8 +5,10 @@ COPY src/backend/Meio.Api/Meio.Api.csproj src/backend/Meio.Api/
 COPY src/backend/Meio.Application/Meio.Application.csproj src/backend/Meio.Application/
 COPY src/backend/Meio.Domain/Meio.Domain.csproj src/backend/Meio.Domain/
 COPY src/backend/Meio.Infrastructure/Meio.Infrastructure.csproj src/backend/Meio.Infrastructure/
+COPY src/frontend/Meio.Web/Meio.Web.csproj src/frontend/Meio.Web/
 RUN dotnet restore src/backend/Meio.Api/Meio.Api.csproj
 COPY src/backend/ src/backend/
+COPY src/frontend/ src/frontend/
 ARG TARGETARCH
 RUN dotnet tool install --tool-path /ferramentas dotnet-ef --version 10.0.16
 RUN case "$TARGETARCH" in amd64) plataforma=linux-x64 ;; arm64) plataforma=linux-arm64 ;; *) exit 1 ;; esac \

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text;
+using System.Threading.RateLimiting;
 using Meio.Api.Configuracoes;
 using Meio.Domain.Entidade;
 using Meio.Infrastructure.Dados;
@@ -16,6 +17,7 @@ internal sealed class ServicoContas(
     UserManager<ContaIdentidade> contas,
     ConfiguracaoIdentidade configuracao,
     CorreioIdentidade correio,
+    PartitionedRateLimiter<Guid> limiteReenvio,
     TimeProvider relogio)
 {
     public static bool EmailValido(string email)
@@ -31,7 +33,23 @@ internal sealed class ServicoContas(
             return false;
         }
 
-        var conta = new ContaIdentidade { Id = Guid.NewGuid(), Email = email, UserName = email, LockoutEnabled = true };
+        var id = Guid.NewGuid();
+        var conta = new ContaIdentidade
+        {
+            Id = id,
+            Email = email,
+            UserName = email,
+            LockoutEnabled = true,
+            Perfil = new Usuario
+            {
+                Id = id,
+                Nome = nome,
+                Email = email,
+                CriadoEm = relogio.GetUtcNow(),
+                EmissorIdentidade = configuracao.Emissor,
+                SujeitoIdentidade = id.ToString()
+            }
+        };
         foreach (var validador in contas.PasswordValidators)
         {
             if (!(await validador.ValidateAsync(contas, conta, senha)).Succeeded)
@@ -45,35 +63,43 @@ internal sealed class ServicoContas(
             return true;
         }
 
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        cancelamento.ThrowIfCancellationRequested();
         try
         {
+            // O armazenamento do Identity persiste a conta e o perfil relacionado no mesmo salvamento.
             var resultado = await contas.CreateAsync(conta, senha);
             if (!resultado.Succeeded)
             {
                 return resultado.Errors.Any(erro => erro.Code is "DuplicateEmail" or "DuplicateUserName");
             }
-
-            banco.Add(new Usuario
-            {
-                Id = conta.Id,
-                Nome = nome,
-                Email = email,
-                CriadoEm = relogio.GetUtcNow(),
-                EmissorIdentidade = configuracao.Emissor,
-                SujeitoIdentidade = conta.Id.ToString()
-            });
-            await banco.SaveChangesAsync(cancelamento);
-            await transacao.CommitAsync(cancelamento);
         }
         catch (DbUpdateException excecao) when (excecao.InnerException is MySqlException { Number: 1062 })
         {
             return true;
         }
 
-        var codigo = await contas.GenerateEmailConfirmationTokenAsync(conta);
-        await EnviarAsync(conta, codigo, "/identidade/confirmar", "Confirme seu e-mail no Meio", cancelamento);
+        await EnviarConfirmacaoAsync(conta, cancelamento);
         return true;
+    }
+
+    public async Task SolicitarConfirmacaoAsync(string email, CancellationToken cancelamento)
+    {
+        if (!EmailValido(email) || await contas.FindByEmailAsync(email) is not { EmailConfirmed: false } conta)
+        {
+            return;
+        }
+
+        if (!await banco.Set<Usuario>().AnyAsync(
+                usuario => usuario.Id == conta.Id && usuario.DesativadoEm == null, cancelamento))
+        {
+            return;
+        }
+
+        using var permissao = limiteReenvio.AttemptAcquire(conta.Id);
+        if (permissao.IsAcquired)
+        {
+            await EnviarConfirmacaoAsync(conta, cancelamento);
+        }
     }
 
     public async Task<bool> ConfirmarAsync(Guid id, string codigo, CancellationToken cancelamento)
@@ -164,6 +190,12 @@ internal sealed class ServicoContas(
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
         return true;
+    }
+
+    private async Task EnviarConfirmacaoAsync(ContaIdentidade conta, CancellationToken cancelamento)
+    {
+        var codigo = await contas.GenerateEmailConfirmationTokenAsync(conta);
+        await EnviarAsync(conta, codigo, "/identidade/confirmar", "Confirme seu e-mail no Meio", cancelamento);
     }
 
     private Task EnviarAsync(

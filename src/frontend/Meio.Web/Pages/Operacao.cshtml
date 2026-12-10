@@ -1,0 +1,53 @@
+@page "/operacao"
+@{
+    Layout = "_Painel";
+    ViewData["Titulo"] = "Solicitações de empresa";
+    ViewData["Operacao"] = true;
+}
+<div class="cabecalho-painel">
+    <p>Área do operador</p>
+    <h1>Solicitações de empresa</h1>
+</div>
+<article class="card meio-cartao" id="fila-operacao">
+    <label class="controle-filtro">Situação
+        <select id="filtro-situacao">
+            <option value="EmAnalise">Em análise</option>
+            <option value="AjusteSolicitado">Ajuste solicitado</option>
+            <option value="Aprovada">Aprovadas</option>
+            <option value="Recusada">Recusadas</option>
+            <option value="">Todas</option>
+        </select>
+    </label>
+    <div id="lista-solicitacoes"></div>
+</article>
+<article class="card meio-cartao" id="detalhe-operacao" hidden>
+    <div class="meio-cartao-topo">
+        <h2 id="nome-solicitacao">Solicitação</h2>
+        <button class="botao botao-contorno" type="button" id="voltar-fila">Voltar à fila</button>
+    </div>
+    <dl id="dados-solicitacao" class="dados"></dl>
+    <ul id="pendencias-operador" hidden></ul>
+    <form id="formulario-decisao" method="post" hidden>
+        <div class="campos">
+            <label>Decisão
+                <select name="situacao" required>
+                    <option value="Aprovada">Aprovar</option>
+                    <option value="AjusteSolicitado">Solicitar ajuste</option>
+                    <option value="Recusada">Recusar</option>
+                </select>
+            </label>
+            <label id="campo-referencia">Referência da verificação de titularidade
+                <input name="referenciaVerificacao" maxlength="255">
+            </label>
+            <label id="campo-motivo" hidden>Motivo para o titular
+                <textarea name="motivo" maxlength="500"></textarea>
+            </label>
+        </div>
+        <button class="botao" type="submit">Registrar decisão</button>
+    </form>
+    <div id="convite-operacao" hidden>
+        <button class="botao" id="emitir-convite" type="button">Emitir convite gratuito</button>
+    </div>
+</article>
+
+<partial name="_AreasOperacao" />

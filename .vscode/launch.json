@@ -1,0 +1,16 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Meio Desenvolvimento",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "Compilar Meio.Api",
+      "program": "${workspaceFolder}/src/backend/Meio.Api/bin/Debug/net10.0/Meio.Api.dll",
+      "cwd": "${workspaceFolder}/src/backend/Meio.Api",
+      "console": "integratedTerminal",
+      "launchSettingsProfile": "Meio Desenvolvimento",
+      "launchSettingsFilePath": "${workspaceFolder}/src/backend/Meio.Api/Properties/launchSettings.json"
+    }
+  ]
+}

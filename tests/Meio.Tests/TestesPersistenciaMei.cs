@@ -47,7 +47,7 @@ public sealed class TestesPersistenciaMei
         CollectionAssert.AreEqual(
             new[] { nameof(PedidoNotaFiscal.EmpresaId), nameof(PedidoNotaFiscal.TomadorId) },
             tomador.Properties.Select(propriedade => propriedade.Name).ToArray());
-        Assert.AreEqual(24, contexto.Model.GetEntityTypes().Count(entidade =>
+        Assert.AreEqual(28, contexto.Model.GetEntityTypes().Count(entidade =>
             entidade.ClrType.Namespace == typeof(Usuario).Namespace));
     }
 }

@@ -1,0 +1,27 @@
+<section data-area-operacao="clientes" hidden>
+    <article class="card meio-cartao">
+        <form id="buscar-clientes">
+            <label>Buscar na carteira <input name="busca" maxlength="100" placeholder="Empresa, CNPJ ou e-mail"></label>
+            <button class="botao" type="submit">Buscar</button>
+        </form>
+    </article>
+    <partial name="_ConsultaPainel" model='("clientes", "Carteira de clientes")' />
+</section>
+<section data-area-operacao="das-atrasado" hidden>
+    <partial name="_ConsultaPainel" model='("das-atrasado", "DAS em atraso")' />
+</section>
+<section data-area-operacao="notas-rejeitadas" hidden>
+    <partial name="_ConsultaPainel" model='("notas-rejeitadas", "Notas rejeitadas")' />
+</section>
+<section data-area-operacao="chamados" hidden>
+    <partial name="_ConsultaPainel" model='("chamados", "Chamados")' />
+</section>
+<section data-area-operacao="regras" hidden>
+    <partial name="_ConsultaPainel" model='("regras", "Regras e parâmetros vigentes")' />
+</section>
+<section data-area-operacao="encaminhamentos" hidden>
+    <partial name="_ConsultaPainel" model='("encaminhamentos", "Encaminhamentos à AGB")' />
+</section>
+<section data-area-operacao="usuarios" hidden>
+    <partial name="_ConsultaPainel" model='("usuarios", "Usuários internos")' />
+</section>

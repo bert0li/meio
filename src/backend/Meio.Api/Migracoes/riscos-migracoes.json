@@ -1,5 +1,8 @@
 {
   "20261210014234_CriacaoInicialMei": "comum",
   "20261210023222_AutenticacaoAuth0": "manutencao",
-  "20261210123006_IdentidadePropria": "manutencao"
+  "20261210123006_IdentidadePropria": "manutencao",
+  "20261210133559_EntradaEmpresaEAtivacao": "comum",
+  "20261210152108_ExigirPerfilDaContaIdentidade": "manutencao",
+  "20261210160629_AmpliarCadastrosEAtendimentoMei": "comum"
 }

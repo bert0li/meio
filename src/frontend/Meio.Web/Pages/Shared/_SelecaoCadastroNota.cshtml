@@ -1,0 +1,20 @@
+@model (string Cadastro, string Campo, string Rotulo, string Sugestao)
+<div data-cadastro-nota="@Model.Cadastro">
+    <label for="busca-nota-@Model.Cadastro">Buscar @Model.Rotulo.ToLowerInvariant()</label>
+    <div class="acoes">
+        <input id="busca-nota-@Model.Cadastro" type="search" maxlength="100" placeholder="@Model.Sugestao"
+               data-busca-cadastro autocomplete="off">
+        <button class="botao botao-contorno" type="button" data-buscar-cadastro>Buscar</button>
+    </div>
+    <label for="nota-@Model.Campo">@Model.Rotulo</label>
+    <select id="nota-@Model.Campo" name="@Model.Campo" required></select>
+    <div data-paginacao-cadastro class="meio-paginacao" hidden>
+        <button class="botao botao-contorno" type="button" data-pagina-anterior>Anterior</button>
+        <span data-pagina-atual></span>
+        <button class="botao botao-contorno" type="button" data-proxima-pagina>Próxima</button>
+    </div>
+    <p data-aviso-cadastro role="status" hidden></p>
+    <button class="botao botao-contorno" type="button" data-abrir-cadastro="@Model.Cadastro">
+        Abrir cadastro de @Model.Cadastro
+    </button>
+</div>

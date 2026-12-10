@@ -1,6 +1,6 @@
 # Meio — Swagger UI e OpenAPI
 
-Inicie a API com o perfil **Meio Desenvolvimento** e abra [o Swagger UI](https://localhost:5080/swagger). A raiz HTTPS local abre a mesma documentação. O contrato JSON está em [OpenAPI v1](https://localhost:5080/openapi/v1.json).
+Inicie a API com o perfil **Meio Desenvolvimento** e abra [o Swagger UI](https://localhost:5080/swagger). A raiz HTTPS local abre a página pública do Meio. O contrato JSON está em [OpenAPI v1](https://localhost:5080/openapi/v1.json).
 
 Para preparar o login, siga o [roteiro de autenticação do Meio](autenticacao-meio-operacao.md).
 

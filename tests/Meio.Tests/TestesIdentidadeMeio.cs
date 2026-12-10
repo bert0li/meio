@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using System.Text;
 using Meio.Domain.Entidade;
 using Meio.Infrastructure.Dados;
+using Meio.Infrastructure.Modelos;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
@@ -14,11 +15,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using MySql.Data.MySqlClient;
 
 namespace Meio.Testes;
 
 [TestClass]
-public sealed class TestesIdentidadeMeio
+public sealed partial class TestesIdentidadeMeio
 {
     private const string Senha = "Minha-senha-de-teste-123!";
     private const string NovaSenha = "Outra-senha-de-teste-321!";
@@ -48,12 +50,51 @@ public sealed class TestesIdentidadeMeio
                     ["senha"] = Senha
                 });
             Assert.AreEqual(HttpStatusCode.OK, cadastro.StatusCode);
+            var telaCadastro = WebUtility.HtmlDecode(await cadastro.Content.ReadAsStringAsync());
+            StringAssert.Contains(telaCadastro, "a confirmação ficará disponível na caixa local de testes");
+            StringAssert.Contains(telaCadastro, "meio-correio");
+            using (var escopoCadastro = fabrica.Services.CreateScope())
+            {
+                var bancoCadastro = escopoCadastro.ServiceProvider.GetRequiredService<ContextoBancoMeio>();
+                var contaCadastrada = await bancoCadastro.Set<ContaIdentidade>()
+                    .Include(item => item.Perfil)
+                    .SingleAsync(item => item.Email == email);
+                Assert.IsNotNull(contaCadastrada.Perfil);
+                Assert.AreEqual(contaCadastrada.Id, contaCadastrada.Perfil.Id);
+                Assert.AreEqual(email, contaCadastrada.Perfil.Email);
+
+                var falha = await Assert.ThrowsExactlyAsync<MySqlException>(() => bancoCadastro.Set<Usuario>()
+                    .Where(usuario => usuario.Id == contaCadastrada.Id)
+                    .ExecuteDeleteAsync());
+                Assert.AreEqual(1451, falha.Number);
+            }
+
             using var naoConfirmada = await celular.PostAsJsonAsync("/api/acesso/entrar", new
             {
                 email,
                 senha = Senha
             });
             Assert.AreEqual(HttpStatusCode.Unauthorized, naoConfirmada.StatusCode);
+            using var reenvio = await EnviarFormularioAsync(celular, "/identidade/reenviar-confirmacao",
+                "/identidade/reenviar-confirmacao", new()
+                {
+                    ["email"] = email
+                });
+            using var reenvioLimitado = await EnviarFormularioAsync(celular, "/identidade/reenviar-confirmacao",
+                "/identidade/reenviar-confirmacao", new()
+                {
+                    ["email"] = email
+                });
+            using var reenvioDesconhecido = await EnviarFormularioAsync(celular, "/identidade/reenviar-confirmacao",
+                "/identidade/reenviar-confirmacao", new()
+                {
+                    ["email"] = "inexistente@example.test"
+                });
+            var telaReenvio = await reenvio.Content.ReadAsStringAsync();
+            Assert.AreEqual(HttpStatusCode.OK, reenvio.StatusCode);
+            Assert.AreEqual(telaReenvio, await reenvioLimitado.Content.ReadAsStringAsync());
+            Assert.AreEqual(telaReenvio, await reenvioDesconhecido.Content.ReadAsStringAsync());
+            Assert.HasCount(2, caixa.GetFiles("*.eml"));
             var confirmacao = ObterLink(caixa, "confirmar");
             var dados = ExtrairCamposLink(confirmacao);
             using var emailConfirmado = await EnviarFormularioAsync(celular, confirmacao.PathAndQuery,
@@ -111,6 +152,8 @@ public sealed class TestesIdentidadeMeio
                     ["email"] = email
                 });
             Assert.AreEqual(HttpStatusCode.OK, pedido.StatusCode);
+            var telaRecuperacao = WebUtility.HtmlDecode(await pedido.Content.ReadAsStringAsync());
+            StringAssert.Contains(telaRecuperacao, "as instruções ficarão disponíveis na caixa local de testes");
             var redefinicao = ObterLink(caixa, "redefinir");
             var campos = ExtrairCamposLink(redefinicao);
             campos["senha"] = NovaSenha;
@@ -217,7 +260,7 @@ public sealed class TestesIdentidadeMeio
                     ["Cadastro:VersaoTermos"] = "teste",
                     ["Cadastro:EnderecoTermos"] = "https://localhost:5080/acesso/termos-de-teste",
                     ["Correio:DiretorioLocal"] = caixa,
-                    ["Correio:Servidor"] = ""
+                    ["Correio:UsarCaixaLocal"] = "true"
                 }));
         });
     }

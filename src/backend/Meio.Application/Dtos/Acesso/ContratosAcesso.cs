@@ -21,4 +21,4 @@ public sealed record TokensAcessoDto(
     int MinutosInatividade);
 
 /// <summary>Dados da conta autenticada.</summary>
-public sealed record ContaAcessoDto(Guid Id, string Nome, string Email, string? VersaoTermos);
+public sealed record ContaAcessoDto(Guid Id, string Nome, string Email, string? VersaoTermos, bool OperadorMei);

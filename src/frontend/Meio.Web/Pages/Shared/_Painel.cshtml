@@ -1,0 +1,60 @@
+@{
+    Layout = "_Layout";
+    ViewData["Painel"] = true;
+    var operacao = ViewData["Operacao"] is true;
+}
+@section Scripts {
+    <script src="/acesso/sessao.js" defer></script>
+    <script src="/_content/Meio.Web/js/painel.js" type="module"></script>
+}
+<div class="meio-estrutura" data-papel="@(operacao ? "operacao" : "titular")">
+    <aside class="sidebar meio-menu" id="menu" aria-label="Menu do painel">
+        <div class="sidebar-brand"><partial name="_Marca" /></div>
+        <nav class="sidebar-nav" id="navegacao-painel">
+            @if (operacao)
+            {
+                <button class="nav-link active" type="button" data-operacao="solicitacoes"
+                        aria-current="page">Solicitações de empresa</button>
+                <button class="nav-link" type="button" data-operacao="clientes">Clientes</button>
+                <button class="nav-link" type="button" data-operacao="das-atrasado">DAS em atraso</button>
+                <button class="nav-link" type="button" data-operacao="notas-rejeitadas">Notas rejeitadas</button>
+                <button class="nav-link" type="button" data-operacao="chamados">Chamados</button>
+                <button class="nav-link" type="button" data-operacao="encaminhamentos">Encaminhamentos</button>
+                <button class="nav-link" type="button" data-operacao="regras" data-administracao hidden>Regras</button>
+                <button class="nav-link" type="button" data-operacao="usuarios" data-administracao hidden>Usuários internos</button>
+                <a class="nav-link" href="/painel">Área do titular</a>
+            }
+            else
+            {
+                <button class="nav-link active" type="button" data-aba="empresa" aria-current="page">Minha empresa</button>
+                <button class="nav-link" type="button" data-aba="tomadores" data-busca="clientes cnpj" data-ativo hidden>Tomadores</button>
+                <button class="nav-link" type="button" data-aba="servicos" data-ativo hidden>Serviços</button>
+                <button class="nav-link" type="button" data-aba="procuracoes" data-ativo hidden>Procurações</button>
+                <button class="nav-link" type="button" data-aba="preparar-nota"
+                        data-busca="emitir nfse nfs-e rascunho agendamento" data-ativo hidden>Preparar NFS-e</button>
+                <button class="nav-link" type="button" data-aba="notas" data-busca="nfse nfs-e nota fiscal" data-ativo hidden>Notas</button>
+                <button class="nav-link" type="button" data-aba="receitas" data-ativo hidden>Receitas</button>
+                <button class="nav-link" type="button" data-aba="documentos" data-ativo hidden>Documentos</button>
+                <button class="nav-link" type="button" data-aba="avisos" data-ativo hidden>Avisos</button>
+                <button class="nav-link" type="button" data-aba="declaracoes-anuais" data-busca="dasn simei" data-ativo hidden>Declaração anual</button>
+                <button class="nav-link" type="button" data-aba="chamados" data-ativo hidden>Chamados</button>
+                <button class="nav-link" type="button" data-aba="conta" data-busca="senha pagamento assinatura mensalidade" data-ativo hidden>Conta</button>
+                <a class="nav-link" href="/operacao" id="link-operacao" hidden>Área do operador</a>
+            }
+        </nav>
+        <div class="sidebar-footer"><a href="/acesso">Minha conta</a></div>
+    </aside>
+    <div class="meio-corpo">
+        <header class="topbar meio-topo">
+            <button id="alternar-menu" type="button" class="botao botao-contorno"
+                    aria-controls="menu" aria-expanded="false">☰ Menu</button>
+            <span class="topo-titulo">@(operacao ? "Operação do Meio" : "Painel do titular")</span>
+            <partial name="_BuscaTelas" />
+            <a id="conta-menu" href="/acesso">Minha conta</a>
+        </header>
+        <main id="conteudo" class="meio-conteudo">
+            <div id="aviso-painel" class="aviso" role="status" hidden></div>
+            @RenderBody()
+        </main>
+    </div>
+</div>

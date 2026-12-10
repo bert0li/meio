@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0A2350">
+    <title>@ViewData["Titulo"] · Meio</title>
+    @if (ViewData["Painel"] is true)
+    {
+        <link rel="stylesheet" href="/_content/Meio.Web/gentelella/gentelella-4.0.1.css">
+    }
+    <link rel="stylesheet" href="/_content/Meio.Web/css/meio.css">
+    @await RenderSectionAsync("Scripts", required: false)
+</head>
+<body class="@(ViewData["Painel"] is true ? "meio-painel" : "meio-publico")">
+    <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+    @RenderBody()
+</body>
+</html>

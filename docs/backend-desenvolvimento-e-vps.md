@@ -2,7 +2,7 @@
 
 ## Estado desta entrega
 
-O backend usa .NET 10 e EF Core com o provider oficial da Oracle. As migrações criam 24 tabelas de aplicação. Os endpoints de acesso e operação habilitam-se quando há configuração do MySQL. As simulações de regras continuam disponíveis somente em ambiente de desenvolvimento.
+O backend usa .NET 10 e EF Core com o provider oficial da Oracle. As migrações criam 26 tabelas de aplicação. Os endpoints de acesso e operação habilitam-se quando há configuração do MySQL. As simulações de regras continuam disponíveis somente em ambiente de desenvolvimento.
 
 | Área | Disponível no código | Pendências antes do lançamento |
 | --- | --- | --- |

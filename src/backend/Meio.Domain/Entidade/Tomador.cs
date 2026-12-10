@@ -24,13 +24,30 @@ public sealed class Tomador : IEntidadeDaEmpresa
     public required string Nome
     {
         get;
-        init;
+        set;
     }
 
     public string? CodigoMunicipio
     {
         get;
-        init;
+        set;
+    }
+
+    public string? Email
+    {
+        get; set;
+    }
+    public string? Telefone
+    {
+        get; set;
+    }
+    public string? Endereco
+    {
+        get; set;
+    }
+    public string? Observacao
+    {
+        get; set;
     }
 
     public DateTimeOffset? ArquivadoEm

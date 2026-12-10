@@ -6,6 +6,9 @@
     <Project Path="src/backend/Meio.Domain/Meio.Domain.csproj" />
     <Project Path="src/backend/Meio.Infrastructure/Meio.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/src/frontend/">
+    <Project Path="src/frontend/Meio.Web/Meio.Web.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Meio.Tests/Meio.Tests.csproj" />
   </Folder>

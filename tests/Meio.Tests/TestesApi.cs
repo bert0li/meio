@@ -92,7 +92,7 @@ public sealed class TestesApi
     }
 
     [TestMethod]
-    public async Task SwaggerLocalRedirecionaRaizEServeAInterfaceComPoliticaDeConteudo()
+    public async Task PaginaInicialESwaggerLocalSaoServidosComPoliticaDeConteudo()
     {
         using var fabrica = CriarApi("Development");
         using var cliente = fabrica.CreateClient(new WebApplicationFactoryClientOptions
@@ -102,8 +102,11 @@ public sealed class TestesApi
         });
 
         using var raiz = await cliente.GetAsync("/");
-        Assert.AreEqual(HttpStatusCode.Redirect, raiz.StatusCode);
-        Assert.AreEqual("/swagger/index.html", raiz.Headers.Location?.OriginalString);
+        Assert.AreEqual(HttpStatusCode.OK, raiz.StatusCode);
+        StringAssert.Contains(await raiz.Content.ReadAsStringAsync(), "Entrar o sistema");
+        StringAssert.Contains(raiz.Headers.GetValues("Content-Security-Policy").Single(), "style-src 'self'");
+        using var estilos = await cliente.GetAsync("/_content/Meio.Web/css/meio.css");
+        Assert.AreEqual(HttpStatusCode.OK, estilos.StatusCode);
 
         using var pagina = await cliente.GetAsync("/swagger/index.html");
         Assert.AreEqual(HttpStatusCode.OK, pagina.StatusCode);
@@ -195,10 +198,24 @@ public sealed class TestesApi
     public void ProducaoComBancoExigeConfiguracaoDeIdentidade()
     {
         using var fabrica = CriarApi("Production",
-            ("ConnectionStrings:DefaultConnection", "Server=localhost;Database=meio"));
+            ("ConnectionStrings:DefaultConnection", "Server=localhost;Database=meio"),
+            ("Correio:Servidor", "smtp.example.test"),
+            ("Correio:Remetente", "meio@example.test"));
 
         var falha = Assert.ThrowsExactly<OptionsValidationException>(() => fabrica.CreateClient());
         StringAssert.Contains(falha.Message, "Configure a origem HTTPS e a chave de assinatura JWT do Meio.");
+    }
+
+    [TestMethod]
+    public void DesenvolvimentoRecusaSmtpExternoSemStartTls()
+    {
+        using var fabrica = CriarApi("Development",
+            ("ConnectionStrings:DefaultConnection", "Server=localhost;Database=meio"),
+            ("Correio:Servidor", "smtp.example.test"),
+            ("Correio:UsarStartTls", "false"));
+
+        var falha = Assert.ThrowsExactly<OptionsValidationException>(() => fabrica.CreateClient());
+        StringAssert.Contains(falha.Message, "Confira Correio:Servidor");
     }
 
     [TestMethod]

@@ -1,0 +1,71 @@
+<section data-pagina="procuracoes" hidden>
+    <article class="card meio-cartao">
+        <h2>Como autorizar o Meio</h2>
+        <ol>
+            <li>Entre no portal da Receita Federal com sua própria conta gov.br.</li>
+            <li>Abra a área de autorizações de acesso e identifique o Meio pelos dados que nossa equipe fornecer.</li>
+            <li>Selecione os serviços orientados pela equipe e conclua a autorização.</li>
+        </ol>
+        <p>O painel exibe as autorizações verificadas que já constam no Meio.</p>
+        <a href="https://cav.receita.fazenda.gov.br/" target="_blank" rel="noopener">Abrir portal da Receita Federal</a>
+    </article>
+    <partial name="_ConsultaPainel" model='("procuracoes", "Autorizações fiscais")' />
+</section>
+<section data-pagina="notas" hidden>
+    <article class="card meio-cartao">
+        <label for="filtro-notas">Filtrar por situação</label>
+        <select id="filtro-notas">
+            <option value="">Todas</option><option value="Rascunho">Rascunhos</option>
+            <option value="NaFila">Na fila</option><option value="Autorizado">Autorizadas</option>
+            <option value="Rejeitado">Rejeitadas</option><option value="ResultadoIncerto">Resultado em verificação</option>
+            <option value="EnvioCancelado">Envio cancelado</option>
+        </select>
+    </article>
+    <partial name="_ConsultaPainel" model='("notas", "Notas de serviço")' />
+</section>
+<section data-pagina="receitas" hidden>
+    <partial name="_ConsultaPainel" model='("receitas", "Lançamentos de receita")' />
+</section>
+<section data-pagina="documentos" hidden>
+    <partial name="_ConsultaPainel" model='("documentos", "Documentos da empresa")' />
+</section>
+<section data-pagina="avisos" hidden>
+    <article class="card meio-cartao">
+        <label for="filtro-avisos">Situação dos avisos</label>
+        <select id="filtro-avisos"><option value="pendentes">Pendentes</option><option value="resolvidos">Resolvidos</option></select>
+    </article>
+    <partial name="_ConsultaPainel" model='("avisos", "Avisos da empresa")' />
+</section>
+<section data-pagina="declaracoes-anuais" hidden>
+    <article class="card meio-cartao">
+        <a href="https://www.gov.br/pt-br/servicos/declarar-receita-bruta-anual-para-o-mei"
+           target="_blank" rel="noopener">Abrir serviço oficial da DASN-SIMEI</a>
+    </article>
+    <partial name="_ConsultaPainel" model='("declaracoes-anuais", "Declaração anual")' />
+</section>
+<section data-pagina="conta" hidden>
+    <article class="card meio-cartao">
+        <h2>Perfil e segurança</h2>
+        <dl class="dados" id="resumo-conta"></dl>
+        <a href="/acesso">Alterar senha ou encerrar sessões</a>
+    </article>
+    <partial name="_ConsultaPainel" model='("agendamentos-nota", "Agendamentos registrados")' />
+    <partial name="_ConsultaPainel" model='("assinaturas", "Assinatura")' />
+    <partial name="_ConsultaPainel" model='("cobrancas", "Cobranças do plano")' />
+</section>
+<section data-pagina="chamados" hidden>
+    <article class="card meio-cartao">
+        <h2>Abrir chamado</h2>
+        <form id="abrir-chamado">
+            <label>Assunto
+                <select name="assunto" required>
+                    <option>Cadastro</option><option>Nota</option><option>DAS</option>
+                    <option>Pagamento do plano</option><option>Outro</option>
+                </select>
+            </label>
+            <label>Mensagem <textarea name="mensagem" maxlength="2000" required></textarea></label>
+            <button class="botao" type="submit">Enviar chamado</button>
+        </form>
+    </article>
+    <partial name="_ConsultaPainel" model='("chamados", "Meus chamados")' />
+</section>

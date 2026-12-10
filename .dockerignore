@@ -9,3 +9,8 @@ src/backend/**/obj
 src/backend/**/*.http
 src/backend/**/*.pfx
 src/backend/**/*.p12
+
+!src/frontend/
+!src/frontend/**
+src/frontend/**/bin
+src/frontend/**/obj

@@ -1,26 +1,36 @@
 using System.Net;
 using System.Net.Mail;
+using Meio.Api.Configuracoes;
+using Microsoft.Extensions.Options;
 
 namespace Meio.Api.Servicos.Acesso;
 
 internal sealed class CorreioIdentidade(
-    IConfiguration configuracao,
-    IHostEnvironment ambiente,
+    IOptions<ConfiguracaoCorreio> opcoes,
     ILogger<CorreioIdentidade> registros)
 {
+    private readonly ConfiguracaoCorreio configuracao = opcoes.Value;
+
+    public bool UsaCaixaLocal => configuracao.UsarCaixaLocal;
+    public bool UsaSmtpLocal => configuracao.SmtpLocal;
+
     public async Task EnviarAsync(string destinatario, string assunto, string destino, CancellationToken cancelamento)
     {
-        var secao = configuracao.GetSection("Correio");
-        using var mensagem = new MailMessage(secao["Remetente"] ?? "meio@desenvolvimento.test",
+        var remetente = UsaCaixaLocal && string.IsNullOrWhiteSpace(configuracao.Remetente)
+            ? "meio@desenvolvimento.test"
+            : configuracao.Remetente;
+        using var mensagem = new MailMessage(remetente,
             destinatario, assunto, $"Abra o endereço para concluir a solicitação do Meio:\n\n{destino}")
         {
             BodyTransferEncoding = System.Net.Mime.TransferEncoding.Base64
         };
         using var cliente = new SmtpClient();
-        var diretorioLocal = secao["DiretorioLocal"];
-        if (ambiente.IsDevelopment() && string.IsNullOrWhiteSpace(secao["Servidor"]))
+        var diretorioLocal = configuracao.DiretorioLocal;
+        if (UsaCaixaLocal)
         {
-            var caminho = Path.GetFullPath(diretorioLocal ?? Path.Combine(Path.GetTempPath(), "meio-correio"));
+            var caminho = string.IsNullOrWhiteSpace(diretorioLocal)
+                ? Path.Combine(Path.GetTempPath(), "meio-correio")
+                : Path.GetFullPath(diretorioLocal);
             var pasta = Directory.CreateDirectory(caminho);
             if (!OperatingSystem.IsWindows())
             {
@@ -33,18 +43,24 @@ internal sealed class CorreioIdentidade(
         }
         else
         {
-            cliente.Host = secao["Servidor"] ?? throw new InvalidOperationException("Configure Correio:Servidor.");
-            cliente.Port = secao.GetValue("Porta", 587);
-            cliente.EnableSsl = true;
-            if (secao["Usuario"] is { Length: > 0 } usuario)
+            cliente.Host = configuracao.Servidor;
+            cliente.Port = configuracao.Porta;
+            cliente.EnableSsl = configuracao.UsarStartTls;
+            if (!string.IsNullOrWhiteSpace(configuracao.Usuario))
             {
-                cliente.Credentials = new NetworkCredential(usuario, secao["Senha"]);
+                cliente.Credentials = new NetworkCredential(configuracao.Usuario, configuracao.Senha);
             }
         }
 
         try
         {
-            await cliente.SendMailAsync(mensagem, cancelamento);
+            using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancelamento);
+            limite.CancelAfter(TimeSpan.FromSeconds(15));
+            await cliente.SendMailAsync(mensagem, limite.Token);
+        }
+        catch (OperationCanceledException) when (!cancelamento.IsCancellationRequested)
+        {
+            registros.LogWarning("O envio da mensagem de identidade excedeu o tempo limite.");
         }
         catch (SmtpException excecao)
         {

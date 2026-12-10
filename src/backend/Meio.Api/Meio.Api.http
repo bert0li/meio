@@ -2,6 +2,11 @@
 @token = preencha-com-o-jwt-de-uma-conta-de-teste
 @refreshToken = preencha-com-a-credencial-de-renovacao
 @simulacoes = {{endereco}}/api/development/rule-previews
+@tokenOperador = preencha-com-o-jwt-de-um-operador-de-teste
+@solicitacaoId = preencha-com-o-id-da-solicitacao
+@empresaId = preencha-com-o-id-da-empresa-aprovada
+@tomadorId = preencha-com-o-id-do-tomador
+@servicoId = preencha-com-o-id-do-servico
 
 ### Processo em execução
 GET {{endereco}}/health/live
@@ -144,4 +149,73 @@ Content-Type: application/json
 {
   "senhaAtual": "preencha-a-senha-atual",
   "novaSenha": "preencha-a-nova-senha"
+}
+
+### Consultar a solicitação do titular
+GET {{endereco}}/api/mei/solicitacao
+Authorization: Bearer {{token}}
+
+### Enviar solicitação com dados fictícios
+POST {{endereco}}/api/mei/solicitacao
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "cnpj": "TESTEBRWS00176",
+  "razaoSocial": "Estúdio fictício",
+  "nomeFantasia": null,
+  "dataAbertura": "2026-01-01",
+  "cnpjAtivo": true,
+  "enquadradaComoMei": true,
+  "empresariaIndividual": true,
+  "ocupacaoPermitida": true,
+  "atendePessoasFisicas": false,
+  "participaDeOutraEmpresa": false,
+  "estabelecimentos": 1,
+  "empregados": 0,
+  "faturamentoProjetado": 3000
+}
+
+### Consultar pendências da operação
+GET {{endereco}}/api/operacao/mei/solicitacoes?situacao=EmAnalise
+Authorization: Bearer {{tokenOperador}}
+
+### Aprovar uma solicitação no ambiente de teste
+PATCH {{endereco}}/api/operacao/mei/solicitacoes/{{solicitacaoId}}
+Authorization: Bearer {{tokenOperador}}
+Content-Type: application/json
+
+{
+  "situacao": "Aprovada",
+  "referenciaVerificacao": "CONFERENCIA-FICTICIA"
+}
+
+### Consultar ativação da empresa
+GET {{endereco}}/api/mei/empresas/{{empresaId}}/ativacao
+Authorization: Bearer {{token}}
+
+### Abrir o checkout na homologação com Asaas Sandbox configurado
+POST {{endereco}}/api/mei/empresas/{{empresaId}}/ativacao/checkout
+Authorization: Bearer {{token}}
+
+### Editar o tomador de uma empresa ativa
+PATCH {{endereco}}/api/mei/empresas/{{empresaId}}/tomadores/{{tomadorId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Tomador fictício atualizado",
+  "codigoMunicipio": "3550308"
+}
+
+### Editar o serviço de uma empresa ativa
+PATCH {{endereco}}/api/mei/empresas/{{empresaId}}/servicos/{{servicoId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nome": "Serviço fictício atualizado",
+  "codigoTributacaoNacional": "010101",
+  "codigoMunicipio": "3550308",
+  "valorPadrao": 120
 }

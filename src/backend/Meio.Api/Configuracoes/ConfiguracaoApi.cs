@@ -4,6 +4,9 @@ using System.Text.Json.Serialization;
 using Meio.Api.Middleware;
 using Meio.Api.Seguranca;
 using Meio.Api.Servicos.Saude;
+using Meio.Api.Servicos.Entrada;
+using Microsoft.Extensions.Options;
+using Meio.Web;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -86,6 +89,23 @@ internal static class ConfiguracaoApi
 
         construtor.Services.AddHealthChecks()
             .AddCheck<VerificacaoProntidaoBanco>("mysql", tags: ["ready"], timeout: TimeSpan.FromSeconds(5));
+        construtor.Services.AddRazorPages().AddApplicationPart(typeof(ComposicaoWeb).Assembly);
+        construtor.Services.AddOptions<ConfiguracaoPlanoMensal>().BindConfiguration("PlanoMensal")
+            .Validate(plano => plano.ValorMensal > 0 && plano.ValorMensal <= 10000
+                && decimal.Round(plano.ValorMensal, 2) == plano.ValorMensal,
+                "Configure um valor válido para o plano mensal.").ValidateOnStart();
+        construtor.Services.AddOptions<ConfiguracaoAsaas>().BindConfiguration("Asaas")
+            .Validate(opcoes => opcoes.Valida(), "Configure o token do webhook e a URL HTTPS de retorno do Asaas.")
+            .ValidateOnStart();
+        construtor.Services.AddScoped<ServicoSolicitacaoMei>();
+        construtor.Services.AddScoped<ServicoAtivacaoMei>();
+        construtor.Services.AddHttpClient<ClienteAsaas>((servicos, cliente) =>
+        {
+            var asaas = servicos.GetRequiredService<IOptions<ConfiguracaoAsaas>>().Value;
+            cliente.BaseAddress = new Uri(asaas.Sandbox
+                ? "https://api-sandbox.asaas.com/v3/" : "https://api.asaas.com/v3/");
+            cliente.Timeout = TimeSpan.FromSeconds(20);
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         ConfigurarProxy(construtor);
     }
 

@@ -13,12 +13,12 @@ O Meio ajuda o MEI prestador de serviços a emitir notas, acompanhar o DAS e org
 | Dia da nota mensal | O MEI escolhe um dia de 1 a 28 ou a opção **Último dia do mês**. |
 | DAS | O Meio gera a guia mensal automaticamente. O valor vem do sistema oficial e o MEI paga a guia pelo banco dele. |
 
-**Jornada do cliente:** entrada por convite ou assinatura → cadastro da empresa → autorização fiscal → emissão de notas e acompanhamento do DAS.
+**Jornada do cliente:** criação da conta → solicitação da empresa pelo Meio → aprovação cadastral → ativação por convite ou assinatura → cadastros básicos → autorização fiscal e rotinas de NFS-e e DAS.
 
 ## 2. Cadastro, acesso e autorizações
 
 - **Triagem.** Verifica se o cliente está no público atendido, com CNPJ ativo, enquadramento no MEI e ocupação autorizada. Considera também faturamento, participação em outras empresas, quantidade de estabelecimentos e empregados. As regras aplicáveis dependem do ano e da situação do cliente. Casos fora do recorte inicial seguem para orientação ou encaminhamento contábil.
-- **Cadastro.** A proposta inicial é uma empresa por conta de cliente. O cadastro pode ser interrompido e retomado. O aceite dos termos fica registrado com data e versão. Depois da validação da empresa, o cliente cadastra os serviços e os tomadores que usará nas notas.
+- **Cadastro.** A proposta inicial é uma empresa por conta de cliente. O cadastro pode ser interrompido e retomado. O aceite dos termos fica registrado com data e versão. Depois da aprovação da empresa e da ativação do acesso, o cliente cadastra, consulta e edita seus serviços e tomadores com CNPJ.
 - **Acesso.** O convite dá acesso gratuito sem gerar mensalidade. Na modalidade paga, o acesso é ativado após a confirmação do pagamento pelo Asaas. O convidado que contratar o plano pode manter a mesma conta e o histórico da empresa. A equipe terá acesso conforme sua função.
 - **Autorizações distintas.** A procuração para NFS-e permite que o Meio emita pela empresa. As permissões de consulta do DAS e de pagamentos são verificadas de acordo com o serviço oficial utilizado. O cliente não entrega seu certificado digital ou sua senha gov.br ao Meio.
 

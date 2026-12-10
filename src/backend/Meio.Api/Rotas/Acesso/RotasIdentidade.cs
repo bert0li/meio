@@ -10,6 +10,10 @@ internal static class RotasIdentidade
     private const string Recuperacao = "/identidade/recuperar";
     private const string Redefinicao = "/identidade/redefinir";
     private const string Confirmacao = "/identidade/confirmar";
+    private const string Reenvio = "/identidade/reenviar-confirmacao";
+    private const string OrientacaoCaixaLocal =
+        "Neste ambiente, as mensagens ficam na caixa local de testes e não são enviadas à sua caixa de e-mail. "
+        + "Por padrão, abra os arquivos .eml na pasta meio-correio do diretório temporário do sistema.";
 
     public static void MapearIdentidade(this WebApplication aplicacao)
     {
@@ -24,6 +28,9 @@ internal static class RotasIdentidade
         grupo.MapGet("/confirmar", (HttpContext contexto, IAntiforgery protecao, string id, string codigo) =>
             Formulario(contexto, protecao, "Confirmar e-mail", Confirmacao, ocultos: Credencial(id, codigo)));
         grupo.MapPost("/confirmar", ConfirmarAsync);
+        grupo.MapGet("/reenviar-confirmacao", (HttpContext contexto, IAntiforgery protecao) =>
+            Formulario(contexto, protecao, "Reenviar confirmação de e-mail", Reenvio, email: true));
+        grupo.MapPost("/reenviar-confirmacao", ReenviarConfirmacaoAsync);
         grupo.MapGet("/redefinir", (HttpContext contexto, IAntiforgery protecao, string id, string codigo) =>
             Formulario(contexto, protecao, "Definir nova senha", Redefinicao, senhaNova: true,
                 ocultos: Credencial(id, codigo)));
@@ -37,7 +44,8 @@ internal static class RotasIdentidade
     }
 
     private static async Task<IResult> CadastrarAsync(
-        HttpContext contexto, IAntiforgery protecao, ServicoContas contas, CancellationToken cancelamento)
+        HttpContext contexto, IAntiforgery protecao, ServicoContas contas, CorreioIdentidade correio,
+        CancellationToken cancelamento)
     {
         var formulario = await LerFormularioAsync(contexto, protecao, cancelamento);
         if (formulario is null)
@@ -47,13 +55,22 @@ internal static class RotasIdentidade
 
         var cadastrado = await contas.CadastrarAsync(formulario["nome"].ToString().Trim(),
             formulario["email"].ToString().Trim(), formulario["senha"].ToString(), cancelamento);
-        return Mensagem(cadastrado
-            ? "Se o cadastro puder ser concluído, você receberá um e-mail de confirmação."
-            : "Confira os dados e use ao menos 12 caracteres, com maiúscula, minúscula, número e símbolo.");
+        if (!cadastrado)
+        {
+            return Mensagem("Confira os dados e use ao menos 12 caracteres, com maiúscula, minúscula, número e símbolo.");
+        }
+
+        return Mensagem(
+            correio.UsaCaixaLocal
+                ? "Se o cadastro puder ser concluído, a confirmação ficará disponível na caixa local de testes."
+                : "Se o cadastro puder ser concluído, você receberá um e-mail de confirmação.",
+            OrientacaoDeEntrega(correio),
+            mostrarReenvio: true);
     }
 
     private static async Task<IResult> SolicitarRecuperacaoAsync(
-        HttpContext contexto, IAntiforgery protecao, ServicoContas contas, CancellationToken cancelamento)
+        HttpContext contexto, IAntiforgery protecao, ServicoContas contas, CorreioIdentidade correio,
+        CancellationToken cancelamento)
     {
         var formulario = await LerFormularioAsync(contexto, protecao, cancelamento);
         if (formulario is null)
@@ -62,7 +79,27 @@ internal static class RotasIdentidade
         }
 
         await contas.SolicitarRecuperacaoAsync(formulario["email"].ToString().Trim(), cancelamento);
-        return Mensagem("Se houver uma conta apta, você receberá as instruções por e-mail.");
+        return Mensagem(
+            correio.UsaCaixaLocal
+                ? "Se houver uma conta apta, as instruções ficarão disponíveis na caixa local de testes."
+                : "Se houver uma conta apta, você receberá as instruções por e-mail.",
+            OrientacaoDeEntrega(correio));
+    }
+
+    private static async Task<IResult> ReenviarConfirmacaoAsync(
+        HttpContext contexto, IAntiforgery protecao, ServicoContas contas, CorreioIdentidade correio,
+        CancellationToken cancelamento)
+    {
+        var formulario = await LerFormularioAsync(contexto, protecao, cancelamento);
+        if (formulario is null)
+        {
+            return TypedResults.BadRequest();
+        }
+
+        await contas.SolicitarConfirmacaoAsync(formulario["email"].ToString().Trim(), cancelamento);
+        return Mensagem(
+            "Se houver uma conta aguardando confirmação, enviaremos um novo link.",
+            OrientacaoDeEntrega(correio));
     }
 
     private static async Task<IResult> ConfirmarAsync(
@@ -75,7 +112,8 @@ internal static class RotasIdentidade
         }
 
         var confirmado = await contas.ConfirmarAsync(id, formulario["codigo"].ToString(), cancelamento);
-        return Mensagem(confirmado ? "E-mail confirmado." : "O código é inválido ou expirou.");
+        return Mensagem(confirmado ? "E-mail confirmado." : "O código é inválido ou expirou.",
+            mostrarReenvio: !confirmado);
     }
 
     private static async Task<IResult> RedefinirAsync(HttpContext contexto, IAntiforgery protecao, ServicoContas contas,
@@ -122,7 +160,7 @@ internal static class RotasIdentidade
     {
         contexto.Response.Headers.CacheControl = "no-store";
         contexto.Response.Headers.ContentSecurityPolicy =
-            "default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
+            "default-src 'none'; style-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
         var token = protecao.GetAndStoreTokens(contexto);
         var csrf = Oculto(token.FormFieldName, token.RequestToken!);
         var campoNome = nome ? """<p><label>Nome <input name="nome" maxlength="150" required></label></p>""" : "";
@@ -135,22 +173,49 @@ internal static class RotasIdentidade
         return Pagina(titulo, $"""
             <form action="{rota}" method="post">
                 {csrf}{ocultos}{campoNome}{campoEmail}{campoSenha}
-                <button type="submit">{titulo}</button>
+                <button class="botao" type="submit">{titulo}</button>
             </form>
             <p><a href="/identidade/cadastrar">Criar conta</a> ·
             <a href="/identidade/recuperar">Esqueci a senha</a> · <a href="/acesso">Voltar</a></p>
             """);
     }
 
-    private static IResult Mensagem(string mensagem) => Pagina("Acesso ao Meio",
-        $"""<p>{WebUtility.HtmlEncode(mensagem)}</p><a href="/acesso/entrar">Entrar no Meio</a>""");
+    private static string? OrientacaoDeEntrega(CorreioIdentidade correio)
+    {
+        if (correio.UsaCaixaLocal)
+        {
+            return OrientacaoCaixaLocal;
+        }
+
+        return correio.UsaSmtpLocal
+            ? "Neste ambiente, abra a caixa SMTP de testes para consultar a mensagem."
+            : null;
+    }
+
+    private static IResult Mensagem(string mensagem, string? orientacao = null, bool mostrarReenvio = false)
+    {
+        var complemento = orientacao is null ? "" : $"<p>{WebUtility.HtmlEncode(orientacao)}</p>";
+        var reenvio = mostrarReenvio ? $"""<p><a href="{Reenvio}">Reenviar confirmação de e-mail</a></p>""" : "";
+        return Pagina("Acesso ao Meio", $"""
+            <p>{WebUtility.HtmlEncode(mensagem)}</p>
+            {complemento}
+            {reenvio}
+            <a href="/acesso/entrar">Entrar no Meio</a>
+            """);
+    }
 
     private static IResult Pagina(string titulo, string conteudo) => TypedResults.Content($"""
         <!doctype html>
         <html lang="pt-BR">
         <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>{titulo} · Meio</title></head>
-        <body><main><h1>{titulo}</h1>{conteudo}</main></body>
+        <title>{titulo} · Meio</title>
+        <link rel="stylesheet" href="/_content/Meio.Web/css/meio.css"></head>
+        <body class="meio-auth"><main class="auth-card">
+            <a class="marca" href="/" aria-label="Meio — página inicial">
+                <span aria-hidden="true">Mei<span class="marca-selo"></span></span>
+            </a>
+            <h1>{titulo}</h1>{conteudo}
+        </main></body>
         </html>
         """, "text/html; charset=utf-8");
 

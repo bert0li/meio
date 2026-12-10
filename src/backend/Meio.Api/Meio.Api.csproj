@@ -4,6 +4,7 @@
     <UserSecretsId>Meio.Api.Local</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../frontend/Meio.Web/Meio.Web.csproj" />
     <ProjectReference Include="../Meio.Application/Meio.Application.csproj" />
     <ProjectReference Include="../Meio.Domain/Meio.Domain.csproj" />
     <ProjectReference Include="../Meio.Infrastructure/Meio.Infrastructure.csproj" />

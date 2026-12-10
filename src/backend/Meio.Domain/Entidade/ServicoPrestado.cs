@@ -18,25 +18,30 @@ public sealed class ServicoPrestado : IEntidadeDaEmpresa
     public required string Nome
     {
         get;
-        init;
+        set;
     }
 
     public required string CodigoTributacaoNacional
     {
         get;
-        init;
+        set;
     }
 
     public required string CodigoMunicipio
     {
         get;
-        init;
+        set;
+    }
+
+    public string? Descricao
+    {
+        get; set;
     }
 
     public decimal? ValorPadrao
     {
         get;
-        init;
+        set;
     }
 
     public DateTimeOffset? ArquivadoEm

@@ -2,6 +2,7 @@
 
 Backend em .NET 10 para prestadores de serviço MEI.
 
+- [Primeira entrega web e testes no Mac](docs/frontend-primeira-entrega-operacao.md)
 - [Estrutura do backend](docs/estrutura-backend.md)
 - [Desenvolvimento no Mac e execução em VPS](docs/backend-desenvolvimento-e-vps.md)
 - [Migrações automáticas e publicação](docs/migracoes-automaticas-operacao.md)
