@@ -29,7 +29,7 @@ A camada web do piloto e a API compartilham o processo ASP.NET Core. O navegador
 
 Use User Secrets para as credenciais no Mac e `.env.runtime` protegido na VPS. O certificado local deve ser confiável no navegador. No proxy reverso, preserve o host e sobrescreva os cabeçalhos encaminhados com os valores do próprio proxy. A rede protege o acesso à porta HTTP interna. O proxy publica HTTPS para o navegador. Mantenha o volume de chaves do ASP.NET Core persistente e com acesso restrito.
 
-Aplique as migrações antes de iniciar a versão com Auth0. O banco antigo pode conter contas de teste com o mesmo e-mail. Use uma base de teste nova ou e-mails inéditos. A identidade é vinculada pelo emissor e pelo identificador do Auth0. Para reverter antes do piloto, restaure a versão e o backup compatíveis em uma janela controlada.
+O perfil de desenvolvimento e o processo de publicação aplicam as migrações da versão com Auth0 antes de iniciar a API. Consulte o [guia de migrações automáticas](migracoes-automaticas-operacao.md) para aprovar a primeira publicação. O banco antigo pode conter contas de teste com o mesmo e-mail. Use uma base de teste nova ou e-mails inéditos. A identidade é vinculada pelo emissor e pelo identificador do Auth0. Para reverter antes do piloto, restaure a versão e o backup compatíveis em uma janela controlada.
 
 ## Operação de permissões
 

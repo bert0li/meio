@@ -1,3 +1,4 @@
+using Meio.Api.Migracoes;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using System.Net;
@@ -19,6 +20,12 @@ using Meio.Api.Rotas;
 using Meio.Application.Regras;
 using Meio.Domain.Regras;
 using Meio.Infrastructure.Persistencia;
+
+if (args is [MigracaoPublicacao.Conferir or MigracaoPublicacao.Aplicar])
+{
+    Environment.ExitCode = await MigracaoPublicacao.ExecutarAsync(args[0] == MigracaoPublicacao.Aplicar);
+    return;
+}
 
 var construtor = WebApplication.CreateBuilder(args);
 
@@ -149,6 +156,7 @@ if (aplicacao.Environment.IsDevelopment())
     aplicacao.MapearSimulacoesDeRegras();
 }
 
+await MigracaoLocal.AplicarSeHabilitadaAsync(aplicacao);
 aplicacao.Run();
 
 /// <summary>Ponto de entrada da API do Meio e dos testes de integração HTTP.</summary>

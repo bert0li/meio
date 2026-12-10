@@ -17,7 +17,11 @@ services:
       start_period: 45s
 
   api:
-    build: .
+    image: meio:${MEIO_REVISAO:-local}
+    build:
+      context: .
+      args:
+        MEIO_REVISAO: ${MEIO_REVISAO:-local}
     restart: unless-stopped
     env_file:
       - path: .env.runtime
@@ -28,11 +32,25 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       Sessao__DiretorioChaves: /chaves
-      ConnectionStrings__DefaultConnection: "Server=mysql;Port=3306;Database=meio;User ID=meio;Password=${MEIO_DB_PASSWORD:?Defina MEIO_DB_PASSWORD}"
+      ConnectionStrings__DefaultConnection: "Server=mysql;Port=3306;Database=meio;User ID=meio_api;Password=${MEIO_DB_API_PASSWORD:-}"
     volumes:
       - chaves-api:/chaves
     ports:
       - "127.0.0.1:${MEIO_HTTP_PORT:-8080}:8080"
+
+  migrador:
+    image: meio:${MEIO_REVISAO:-local}
+    profiles: [publicacao]
+    restart: "no"
+    command: ["--aplicar-migracoes"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__DefaultConnection: "Server=mysql;Port=3306;Database=meio;User ID=meio;Password=${MEIO_DB_PASSWORD:?Defina MEIO_DB_PASSWORD}"
+      MEIO_AMBIENTE: ${MEIO_AMBIENTE:-producao}
+      MEIO_MIGRACOES_APROVADAS: ${MEIO_MIGRACOES_APROVADAS:-}
+      MEIO_MANUTENCAO_ATIVA: ${MEIO_MANUTENCAO_ATIVA:-}
 
 volumes:
   mysql-data:

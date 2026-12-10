@@ -63,13 +63,10 @@ Requisitos iniciais são .NET SDK 10 e, para validar a persistência, um MySQL 8
 ```sh
 dotnet restore Meio.slnx
 dotnet test Meio.slnx
-ASPNETCORE_ENVIRONMENT=Development dotnet ef database update \
-  --project src/backend/Meio.Infrastructure \
-  --startup-project src/backend/Meio.Api
-ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/backend/Meio.Api --urls https://localhost:5080
+dotnet run --project src/backend/Meio.Api --launch-profile "Meio Desenvolvimento"
 ```
 
-A API lê `ConnectionStrings:DefaultConnection` dos **User Secrets** do perfil local em `Development`. Em outra máquina, grave a conexão local por entrada padrão de `dotnet user-secrets set --project src/backend/Meio.Api`, usando um JSON com a chave `ConnectionStrings:DefaultConnection`. O arquivo compartilhado de configuração não contém credenciais.
+O perfil **Meio Desenvolvimento**, disponível também no IDE, aplica as migrações pendentes antes de iniciar a API. Use o banco `meio` em `localhost`, `127.0.0.1` ou `::1`. A API lê `ConnectionStrings:DefaultConnection` dos **User Secrets** do perfil local em `Development`. Em outra máquina, grave a conexão local por entrada padrão de `dotnet user-secrets set --project src/backend/Meio.Api`, usando um JSON com a chave `ConnectionStrings:DefaultConnection`. O arquivo compartilhado de configuração não contém credenciais.
 
 | Endereço | O que verifica |
 | --- | --- |
@@ -91,23 +88,19 @@ O AutoMapper 17.0.0 é usado somente para converter entidades e resultados para 
 
 ## Executar em uma VPS Linux
 
-A imagem .NET é gerada pelo `Dockerfile` e roda com usuário sem privilégios. Em Linux com Docker e Compose, use `.env` fora do controle de versão, com acesso restrito e senhas fortes. Use valores hexadecimais para as senhas desta configuração de exemplo.
+A imagem .NET é gerada pelo `Dockerfile` e roda com usuário sem privilégios. No Linux com Docker Compose, prepare `.env` com as credenciais do banco e `.env.runtime` com a configuração da aplicação. Guarde os dois arquivos fora do Git e com acesso restrito.
 
 ```sh
-docker compose config --quiet
-docker compose up -d --build
-curl --fail http://127.0.0.1:8080/health/ready
+./deploy/publicar.sh
 ```
 
-O Compose publica a API no loopback da VPS e mantém o MySQL na rede interna, com volume persistente. Use proxy reverso com TLS para acesso externo. Um MySQL gerenciado pode substituir o contêiner se a API receber `ConnectionStrings__DefaultConnection` pelo ambiente. O mesmo artefato pode rodar em Linux x64 ou ARM64 quando as imagens estiverem disponíveis para a arquitetura do host. As credenciais do Mac são específicas do ambiente de desenvolvimento.
-
-Gere e revise o SQL com `dotnet ef migrations script`, apontando para os projetos de infraestrutura e API. Aplique a migração com credenciais de implantação, em uma etapa própria, antes de expor a API. O readiness verifica a conexão e a lista de migrações pendentes. O Compose aceita configurações adicionais não versionadas por `.env.runtime` e guarda as chaves de sessão no volume `chaves-api`. Proteja o arquivo de configuração e inclua o volume de chaves no procedimento de backup.
+O comando publica um checkout limpo e mantém o MySQL na rede interna. A API fica no loopback da VPS. Use um proxy reverso com TLS para acesso externo. A publicação roda o bundle com credencial própria e só libera a nova API quando o serviço está pronto. Aprovações, janela de manutenção, migração de volumes existentes e recuperação estão no [guia de migrações automáticas](migracoes-automaticas-operacao.md).
 
 Antes de habilitar clientes reais, homologue as integrações fiscal e comercial, complete as etapas de segurança da tabela acima e ensaie backup e restauração do banco e dos documentos.
 
 ## Verificações realizadas
 
-- 28 testes passaram, incluindo regras de negócio, mapeamentos e integração HTTP com MySQL 8.4 temporário e um provedor OIDC simulado.
+- 30 testes passaram, incluindo regras de negócio, mapeamentos e integração HTTP com MySQL 8.4 temporário e um provedor OIDC simulado.
 - As migrações iniciais e de autenticação foram aplicadas no MySQL temporário. Os testes HTTP cobrem JWT inválido, aceite local dos termos, renovação concorrente, logout em dois navegadores, reentrada e revogação de papel, vínculo e conta. O MFA e a recuperação ainda precisam ser homologados no tenant real do Auth0.
 
 [Microsoft — User Secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets?view=aspnetcore-10.0) · [Oracle — suporte a EF Core](https://dev.mysql.com/doc/connector-net/en/connector-net-entityframework-core.html) · [Docker — imagem oficial do MySQL](https://hub.docker.com/_/mysql)

@@ -109,12 +109,24 @@ public sealed class TestesApi
         Assert.AreEqual(HttpStatusCode.NotFound, simulador.StatusCode);
     }
 
+    [TestMethod]
+    [DataRow("Server=banco-remoto.example.test;Database=meio")]
+    [DataRow("Server=localhost;Database=outra_base")]
+    public void PerfilLocalRecusaDestinoNaoAutorizado(string conexao)
+    {
+        using var fabrica = CriarApi("Development", ("Migracoes:AplicarNoInicio", "true"),
+            ("ConnectionStrings:DefaultConnection", conexao));
+
+        var falha = Assert.ThrowsExactly<InvalidOperationException>(() => fabrica.CreateClient());
+        StringAssert.Contains(falha.Message, "Configure o MySQL local do Meio");
+    }
+
     private static WebApplicationFactory<Program> CriarApi(
         string ambiente,
         params (string Chave, string Valor)[] substituicoes)
     {
         var configuracoes = substituicoes.ToDictionary(item => item.Chave, item => (string?)item.Valor);
-        configuracoes["ConnectionStrings:DefaultConnection"] = "";
+        configuracoes.TryAdd("ConnectionStrings:DefaultConnection", "");
         return new WebApplicationFactory<Program>().WithWebHostBuilder(construtor =>
         {
             construtor.UseEnvironment(ambiente);

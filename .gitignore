@@ -8,3 +8,5 @@ TestResults/
 *.user
 *.pfx
 *.p12
+
+.estado-publicacao/
