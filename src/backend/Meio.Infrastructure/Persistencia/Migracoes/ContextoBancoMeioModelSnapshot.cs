@@ -2,9 +2,9 @@
 using System;
 using Meio.Infrastructure.Persistencia;
 using Microsoft.EntityFrameworkCore;
-using MySql.EntityFrameworkCore.Extensions;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using MySql.EntityFrameworkCore.Extensions;
 
 #nullable disable
 
@@ -778,6 +778,37 @@ namespace Meio.Infrastructure.Persistencia.Migracoes
                     b.ToTable("servicos_prestados", (string)null);
                 });
 
+            modelBuilder.Entity("Meio.Domain.Entidade.SessaoAcesso", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("CredencialProtegida")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("ExpiraEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("RevogadaEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("TokenExpiraEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("UltimaAtividadeEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UsuarioId", "RevogadaEm");
+
+                    b.ToTable("sessoes_acesso", (string)null);
+                });
+
             modelBuilder.Entity("Meio.Domain.Entidade.Tomador", b =>
                 {
                     b.Property<Guid>("Id")
@@ -866,26 +897,44 @@ namespace Meio.Infrastructure.Persistencia.Migracoes
                     b.Property<DateTime?>("EmailConfirmadoEm")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<string>("EmissorIdentidade")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .UseCollation("utf8mb4_bin");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
 
+                    b.Property<bool>("OperadorMei")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("SenhaProtegida")
                         .HasMaxLength(512)
                         .HasColumnType("varchar(512)");
 
-                    b.Property<DateTime>("TermosAceitosEm")
+                    b.Property<DateTime?>("SessoesRevogadasEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("SujeitoIdentidade")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .UseCollation("utf8mb4_bin");
+
+                    b.Property<DateTime?>("TermosAceitosEm")
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("VersaoTermos")
-                        .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("EmissorIdentidade", "SujeitoIdentidade")
                         .IsUnique();
 
                     b.ToTable("usuarios", (string)null);
@@ -1208,6 +1257,15 @@ namespace Meio.Infrastructure.Persistencia.Migracoes
                     b.HasOne("Meio.Domain.Entidade.Empresa", null)
                         .WithMany()
                         .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Meio.Domain.Entidade.SessaoAcesso", b =>
+                {
+                    b.HasOne("Meio.Domain.Entidade.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

@@ -1,4 +1,7 @@
-@endereco = http://localhost:5080
+@endereco = https://localhost:5080
+@sessao = preencha-com-o-cookie-da-sessao-de-teste
+@csrfCookie = preencha-com-o-cookie-csrf-de-teste
+@csrfToken = preencha-com-o-token-csrf-de-teste
 @simulacoes = {{endereco}}/api/development/rule-previews
 
 ### Processo em execução
@@ -95,49 +98,30 @@ Content-Type: application/json
   "unpaidDueDate": "2027-03-01"
 }
 
-### Cadastro local com confirmação habilitada pelas opções de desenvolvimento
-POST {{endereco}}/api/acesso/cadastrar
-Content-Type: application/json
+### Página de acesso. Conclua o Universal Login e o MFA em um navegador.
+GET {{endereco}}/acesso
 
-{
-  "nome": "Pessoa Teste",
-  "email": "mei@example.test",
-  "senha": "senha-teste-123",
-  "versaoTermos": "teste",
-  "aceitouTermos": true
-}
+### Consultar conta. Use valores efêmeros em arquivo local fora do Git.
+GET {{endereco}}/api/acesso/conta
+Cookie: __Host-Meio.Sessao={{sessao}}
 
-### Confirmar cadastro com o código recebido
-POST {{endereco}}/api/acesso/confirmar-email
-Content-Type: application/json
+### Obter token de proteção e o cookie correspondente
+GET {{endereco}}/api/acesso/csrf
+Cookie: __Host-Meio.Sessao={{sessao}}
 
-{
-  "codigo": "{{codigoConfirmacao}}",
-  "senha": "senha-teste-123"
-}
+### Aceitar termos no ambiente de teste
+POST {{endereco}}/api/acesso/termos
+Cookie: __Host-Meio.Sessao={{sessao}}; __Host-Meio.Csrf={{csrfCookie}}
+X-CSRF-TOKEN: {{csrfToken}}
+Content-Type: application/x-www-form-urlencoded
 
-### Entrar
-POST {{endereco}}/api/acesso/entrar
-Content-Type: application/json
+versao=teste&aceitou=sim
 
-{
-  "email": "mei@example.test",
-  "senha": "senha-teste-123"
-}
-
-### Consultar empresas da conta
+### Consultar empresas após o aceite
 GET {{endereco}}/api/mei/empresas
-Authorization: Bearer {{token}}
+Cookie: __Host-Meio.Sessao={{sessao}}
 
-### Consultar o DAS de uma competência
-GET {{endereco}}/api/mei/empresas/{{empresaId}}/das/2026-11-01
-Authorization: Bearer {{token}}
-
-### Pausar o agendamento de uma nota
-PATCH {{endereco}}/api/mei/empresas/{{empresaId}}/agendamentos-nota/{{agendamentoId}}/pausa
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{
-  "pausar": true
-}
+### Encerrar todas as sessões
+POST {{endereco}}/api/acesso/sair
+Cookie: __Host-Meio.Sessao={{sessao}}; __Host-Meio.Csrf={{csrfCookie}}
+X-CSRF-TOKEN: {{csrfToken}}

@@ -15,6 +15,15 @@ internal static class MapeamentoCadastro
         usuario.HasIndex(item => item.Email).IsUnique();
         usuario.Property<string>("SenhaProtegida").HasMaxLength(512);
 
+        usuario.Property(item => item.EmissorIdentidade).HasMaxLength(255).UseCollation("utf8mb4_bin");
+        usuario.Property(item => item.SujeitoIdentidade).HasMaxLength(255).UseCollation("utf8mb4_bin");
+        usuario.HasIndex(item => new { item.EmissorIdentidade, item.SujeitoIdentidade }).IsUnique();
+
+        var sessao = modelo.Tabela<SessaoAcesso>("sessoes_acesso");
+        sessao.Referencia<Usuario>(nameof(SessaoAcesso.UsuarioId));
+        sessao.Property(item => item.CredencialProtegida).HasColumnType("longtext").Metadata.SetMaxLength(null);
+        sessao.HasIndex(item => new { item.UsuarioId, item.RevogadaEm });
+
         var empresa = modelo.Tabela<Empresa>("empresas");
         empresa.Property(item => item.Cnpj).HasMaxLength(14);
         empresa.HasIndex(item => item.Cnpj).IsUnique();

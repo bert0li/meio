@@ -8,25 +8,9 @@ public sealed class RepositorioCadastro(ContextoBancoMeio contexto) : IRepositor
 {
     public Task<Usuario?> BuscarUsuarioAsync(Guid id, CancellationToken cancelamento)
     {
-        return contexto.Set<Usuario>().SingleOrDefaultAsync(
+        return contexto.Set<Usuario>().AsNoTracking().SingleOrDefaultAsync(
             item => item.Id == id && item.DesativadoEm == null,
             cancelamento);
-    }
-
-    public async Task<(Usuario Usuario, string SenhaProtegida)?> BuscarCredencialAsync(
-        string email,
-        CancellationToken cancelamento)
-    {
-        var registro = await contexto.Set<Usuario>().AsNoTracking()
-            .Where(item => item.Email == email && item.DesativadoEm == null)
-            .Select(item => new
-            {
-                Usuario = item,
-                Senha = EF.Property<string>(item, "SenhaProtegida")
-            })
-            .SingleOrDefaultAsync(cancelamento);
-
-        return registro?.Senha is { } senha ? (registro.Usuario, senha) : null;
     }
 
     public Task<bool> TemAcessoAsync(
@@ -54,12 +38,6 @@ public sealed class RepositorioCadastro(ContextoBancoMeio contexto) : IRepositor
         return contexto.Set<Empresa>().AsNoTracking().SingleOrDefaultAsync(
             item => item.Id == empresaId && item.RegimeFiscal == regime,
             cancelamento);
-    }
-
-    public void AdicionarUsuario(Usuario usuario, string senhaProtegida)
-    {
-        contexto.Set<Usuario>().Add(usuario);
-        contexto.Entry(usuario).Property("SenhaProtegida").CurrentValue = senhaProtegida;
     }
 
     public void AdicionarEmpresa(Empresa empresa, VinculoEmpresa vinculo)

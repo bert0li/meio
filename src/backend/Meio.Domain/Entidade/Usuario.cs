@@ -32,16 +32,17 @@ public sealed class Usuario
         get;
         init;
     }
-    public required string VersaoTermos
+
+    public string? VersaoTermos
     {
         get;
-        init;
+        private set;
     }
 
-    public required DateTimeOffset TermosAceitosEm
+    public DateTimeOffset? TermosAceitosEm
     {
         get;
-        init;
+        private set;
     }
 
     public DateTimeOffset? EmailConfirmadoEm
@@ -50,8 +51,43 @@ public sealed class Usuario
         private set;
     }
 
+    public string? EmissorIdentidade
+    {
+        get;
+        init;
+    }
+
+    public string? SujeitoIdentidade
+    {
+        get;
+        init;
+    }
+
+    public bool OperadorMei
+    {
+        get;
+        private set;
+    }
+
+    public DateTimeOffset? SessoesRevogadasEm
+    {
+        get;
+        private set;
+    }
+
     public void ConfirmarEmail(DateTimeOffset confirmadoEm)
     {
         EmailConfirmadoEm ??= confirmadoEm;
+    }
+
+    public void AceitarTermos(string versao, DateTimeOffset instante)
+    {
+        VersaoTermos = versao;
+        TermosAceitosEm = instante;
+    }
+
+    public void RegistrarSaida(DateTimeOffset instante)
+    {
+        SessoesRevogadasEm = instante;
     }
 }

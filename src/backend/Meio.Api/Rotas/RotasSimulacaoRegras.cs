@@ -9,7 +9,8 @@ internal static class RotasSimulacaoRegras
     public static void MapearSimulacoesDeRegras(this WebApplication aplicacao)
     {
         var grupo = aplicacao.MapGroup("/api/development/rule-previews")
-            .WithTags("Revisão de regras");
+            .WithTags("Revisão de regras")
+            .AllowAnonymous();
 
         grupo.MapPost("/eligibility", SimularElegibilidade)
             .WithName("PreviewEligibility")

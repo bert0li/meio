@@ -2,11 +2,11 @@
 
 ## Estado desta entrega
 
-O backend usa .NET 10 e EF Core com o provider oficial da Oracle. A primeira migração cria 23 tabelas. Os endpoints de acesso e operação habilitam-se quando há configuração do MySQL. As simulações de regras continuam disponíveis somente em ambiente de desenvolvimento.
+O backend usa .NET 10 e EF Core com o provider oficial da Oracle. As migrações criam 24 tabelas de aplicação. Os endpoints de acesso e operação habilitam-se quando há configuração do MySQL. As simulações de regras continuam disponíveis somente em ambiente de desenvolvimento.
 
 | Área | Disponível no código | Pendências antes do lançamento |
 | --- | --- | --- |
-| Cadastro e acesso | Confirmação de e-mail, senha protegida, sessão bearer, triagem persistida, cadastro de empresa por operador com referência da verificação e convite gratuito | Configurar SMTP, domínio, termos e operadores. Validar consulta oficial de enquadramento, recuperação de conta, MFA e políticas separadas por perfil |
+| Cadastro e acesso | Login OIDC com Auth0, validação JWT Bearer, aceite dos termos, sessão revogável, triagem e convites | Configurar e homologar tenant Auth0, MFA, recuperação, HTTPS, termos e operadores. Validar consulta oficial de enquadramento |
 | NFS-e | Tomadores CNPJ, serviços, rascunho com chave de idempotência, agendamento, pausa, retomada e consulta de registros | Procuração verificada, assinatura da DPS, fila durável, envio, reconciliação, eventos fiscais e PDF/XML do emissor |
 | DAS e faturamento | Consulta à competência e cálculo da situação a partir de guia e pagamentos persistidos, leitura de receitas e declaração anual | Integra Contador, geração agendada e atualização de guia, conciliação de pagamentos, lembretes, apuração de receita externa e transmissão da declaração |
 | Assinatura | Consultas de assinaturas e cobranças registradas | Checkout, renovação, cancelamento e webhooks autenticados do Asaas. Definir plano, valor e política de atraso |
@@ -66,7 +66,7 @@ dotnet test Meio.slnx
 ASPNETCORE_ENVIRONMENT=Development dotnet ef database update \
   --project src/backend/Meio.Infrastructure \
   --startup-project src/backend/Meio.Api
-ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/backend/Meio.Api --urls http://localhost:5080
+ASPNETCORE_ENVIRONMENT=Development dotnet run --project src/backend/Meio.Api --urls https://localhost:5080
 ```
 
 A API lê `ConnectionStrings:DefaultConnection` dos **User Secrets** do perfil local em `Development`. Em outra máquina, grave a conexão local por entrada padrão de `dotnet user-secrets set --project src/backend/Meio.Api`, usando um JSON com a chave `ConnectionStrings:DefaultConnection`. O arquivo compartilhado de configuração não contém credenciais.
@@ -76,15 +76,14 @@ A API lê `ConnectionStrings:DefaultConnection` dos **User Secrets** do perfil l
 | `/health/live` | O processo responde |
 | `/health/ready` | A conexão autenticada com o MySQL funciona. Retorna `503` enquanto a conexão estiver ausente, indisponível ou com migrações pendentes |
 | `/openapi/v1.json` | Contrato das rotas em Development |
+| `/acesso` | Entrada pelo Auth0, aceite de termos e encerramento das sessões |
 | `/api/development/rule-previews/*` | Simulação local com dados fictícios. Use [Meio.Api.http](../src/backend/Meio.Api/Meio.Api.http) para exercitar as rotas |
 
 Se preferir um MySQL separado para testes locais, prepare um arquivo `.env` a partir de `.env.example` e defina senhas diferentes para usuário e root. Execute `docker compose -f compose.yaml -f compose.dev.yaml up -d mysql`. Configure o User Secret para apontar para `127.0.0.1` na porta padrão local `3307`, com o usuário `meio` do contêiner. O MySQL local informado para o Mac usa a porta padrão `3306`.
 
 ## Cadastro e sessão
 
-Em desenvolvimento, use `Cadastro__VersaoTermos=teste`, `Cadastro__RetornarCodigoEmDesenvolvimento=true` e `Cadastro__PermitirEmpresaDeTeste=true` para executar o roteiro local. Com esses controles, o código de confirmação é devolvido pela API e a empresa de teste pode ser vinculada pelo cliente. Use apenas dados fictícios nesse modo.
-
-Em produção, configure a versão de termos publicada e os parâmetros SMTP e endereço HTTPS da interface pública em `Cadastro`. O endereço `/confirmar-email` na interface deve pedir o código do e-mail e a senha do cadastro e enviá-los ao `POST /api/acesso/confirmar-email`. O código de confirmação expira em 30 minutos. O aplicativo poderá usar `GET /api/acesso/conta` para obter o identificador do titular. O token de acesso obtido em `/api/acesso/entrar` deve ser recebido em HTTPS e enviado em `Authorization: Bearer`. Na primeira implantação, configurar operadores autorizados por `Cadastro__OperadoresMei__0` e chaves seguintes. A conta de cada operador também precisa ter e-mail confirmado.
+O login começa em `/acesso` e usa o Auth0. A página permite aceitar os termos vigentes e sair de todos os dispositivos. O navegador usa HTTPS e cookie de sessão. Configure o tenant, o proxy e as permissões com o [guia de operação da autenticação](autenticacao-auth0-operacao.md). Em Development, `Cadastro__PermitirEmpresaDeTeste=true` habilita o cadastro de uma empresa fictícia por usuário autenticado.
 
 O cadastro de empresa em produção depende de verificação externa de titularidade. Um operador pode registrar o cadastro em `/api/operacao/mei/empresas` com a referência da verificação. Isso não confirma enquadramento fiscal nem habilita integrações automaticamente. Para a gratuidade, o operador cria um convite para a empresa e seu titular autenticado efetua o aceite.
 
@@ -108,7 +107,7 @@ Antes de habilitar clientes reais, homologue as integrações fiscal e comercial
 
 ## Verificações realizadas
 
-- 22 testes passaram. Incluem regras de negócio, validação de CNPJ numérico e alfanumérico, configuração dos perfis AutoMapper, modelo EF Core e endpoints HTTP.
-- Em um banco temporário MySQL 8.4 no Docker Desktop, a migração inicial foi aplicada e a API respondeu com prontidão HTTP `200`. O roteiro HTTP também verificou cadastro, autenticação, isolamento entre empresas, triagem, tomadores, serviços, idempotência de rascunhos, pausa de agendamento e aceite de convite.
+- 28 testes passaram, incluindo regras de negócio, mapeamentos e integração HTTP com MySQL 8.4 temporário e um provedor OIDC simulado.
+- As migrações iniciais e de autenticação foram aplicadas no MySQL temporário. Os testes HTTP cobrem JWT inválido, aceite local dos termos, renovação concorrente, logout em dois navegadores, reentrada e revogação de papel, vínculo e conta. O MFA e a recuperação ainda precisam ser homologados no tenant real do Auth0.
 
 [Microsoft — User Secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets?view=aspnetcore-10.0) · [Oracle — suporte a EF Core](https://dev.mysql.com/doc/connector-net/en/connector-net-entityframework-core.html) · [Docker — imagem oficial do MySQL](https://hub.docker.com/_/mysql)

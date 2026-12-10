@@ -1,10 +1,9 @@
+using System.Net;
 using AutoMapper;
-using System.ComponentModel.DataAnnotations;
-using System.Net.Mail;
-using System.Security.Claims;
 using Meio.Application.Persistencia;
-using Microsoft.AspNetCore.Authentication.BearerToken;
-using Microsoft.Extensions.Options;
+using Meio.Domain.Entidade;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 
 namespace Meio.Api.Seguranca;
 
@@ -12,145 +11,154 @@ internal static class RotasAcesso
 {
     public static void MapearAcesso(this WebApplication aplicacao)
     {
-        var grupo = aplicacao.MapGroup("/api/acesso")
-            .WithTags("Acesso")
-            .RequireRateLimiting("acesso");
+        aplicacao.MapGet("/acesso", ExibirAcesso)
+            .AllowAnonymous()
+            .ExcludeFromDescription();
 
-        grupo.MapPost("/cadastrar", CadastrarAsync).AllowAnonymous();
-        grupo.MapPost("/entrar", EntrarAsync).AllowAnonymous();
-        grupo.MapPost("/confirmar-email", ConfirmarAsync).AllowAnonymous();
-        grupo.MapGet("/conta", ConsultarContaAsync).RequireAuthorization();
+        aplicacao.MapGet("/acesso/entrar", (TimeProvider relogio) => TypedResults.Challenge(
+            AutenticacaoMeio.IniciarFluxo(relogio), [OpenIdConnectDefaults.AuthenticationScheme]))
+            .AllowAnonymous()
+            .RequireRateLimiting("acesso")
+            .ExcludeFromDescription();
+
+        var grupo = aplicacao.MapGroup("/api/acesso").WithTags("Acesso");
+
+        grupo.MapGet("/conta", ConsultarConta)
+            .RequireAuthorization(AutenticacaoMeio.PoliticaSessao)
+            .WithSummary("Consulta a conta autenticada.")
+            .Produces<ContaAcessoDto>();
+
+        grupo.MapGet("/csrf", (HttpContext contexto, IAntiforgery antifalsificacao) =>
+        {
+            contexto.Response.Headers.CacheControl = "no-store";
+            return TypedResults.Ok(new ProtecaoCsrfDto(antifalsificacao.GetAndStoreTokens(contexto).RequestToken!));
+        }).RequireAuthorization(AutenticacaoMeio.PoliticaSessao)
+            .WithSummary("Prepara a proteção das requisições de escrita.");
+
+        grupo.MapPost("/termos", AceitarTermosAsync)
+            .RequireAuthorization(AutenticacaoMeio.PoliticaSessao)
+            .WithSummary("Registra o aceite dos termos vigentes.")
+            .Accepts<IFormCollection>("application/x-www-form-urlencoded")
+            .Produces(StatusCodes.Status303SeeOther)
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        grupo.MapPost("/sair", EncerrarAsync)
+            .RequireAuthorization(AutenticacaoMeio.PoliticaSaida)
+            .WithSummary("Encerra todas as sessões abertas no Meio.")
+            .Produces(StatusCodes.Status303SeeOther)
+            .ProducesProblem(StatusCodes.Status400BadRequest);
     }
 
-    private static async Task<IResult> ConsultarContaAsync(
-        ClaimsPrincipal identidade,
-        IRepositorioCadastro cadastro,
-        IMapper mapeador,
-        CancellationToken cancelamento)
+    private static IResult ConsultarConta(HttpContext contexto, IMapper mapeador)
     {
-        if (!Guid.TryParse(identidade.FindFirstValue(ClaimTypes.NameIdentifier), out var usuarioId))
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        var usuario = await cadastro.BuscarUsuarioAsync(usuarioId, cancelamento);
-        return usuario is null
-            ? TypedResults.Unauthorized()
-            : TypedResults.Ok(mapeador.Map<ContaAcessoDto>(usuario));
+        contexto.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(mapeador.Map<ContaAcessoDto>(ObterUsuario(contexto)));
     }
 
-    private static async Task<IResult> CadastrarAsync(
-        RequisicaoCadastro requisicao,
-        ServicoAcesso servico,
-        ConfirmacaoEmail confirmacao,
-        IOptions<ConfiguracaoCadastro> configuracao,
-        ILogger<ServicoAcesso> registros,
+    private static async Task<IResult> AceitarTermosAsync(
+        HttpContext contexto, IConfiguration configuracao, IRepositorioAcesso acesso, TimeProvider relogio,
         CancellationToken cancelamento)
     {
-        var versao = configuracao.Value.VersaoTermos;
-        if (!confirmacao.Disponivel || string.IsNullOrWhiteSpace(versao))
+        if (!contexto.Request.HasFormContentType)
         {
-            return TypedResults.Problem("O cadastro está indisponível.", statusCode: 503);
+            return TypedResults.Problem("Envie o aceite em um formulário.", statusCode: 400);
         }
 
-        if (!requisicao.AceitouTermos || !string.Equals(requisicao.VersaoTermos, versao, StringComparison.Ordinal))
+        var formulario = await contexto.Request.ReadFormAsync(cancelamento);
+        var versao = configuracao["Cadastro:VersaoTermos"]!;
+        if (formulario["versao"] != versao || formulario["aceitou"] != "sim")
         {
-            return TypedResults.BadRequest("Aceite a versão vigente dos termos.");
+            return TypedResults.Problem("Aceite a versão vigente dos termos.", statusCode: 400);
         }
 
-        if (string.IsNullOrWhiteSpace(requisicao.Nome)
-            || !requisicao.Senha.Any(char.IsLetter)
-            || !requisicao.Senha.Any(char.IsDigit))
-        {
-            return TypedResults.BadRequest("Informe o nome e uma senha com letras e números.");
-        }
-
-        var usuario = await servico.RegistrarAsync(
-            requisicao.Nome,
-            requisicao.Email,
-            requisicao.Senha,
-            versao,
-            cancelamento);
-
-        if (usuario is null)
-        {
-            return TypedResults.Accepted(uri: (string?)null);
-        }
-
-        var codigo = confirmacao.CriarCodigo(usuario.Id);
-        if (confirmacao.UsarCodigoLocal)
-        {
-            return TypedResults.Accepted(uri: (string?)null, value: new CodigoConfirmacaoLocal(codigo));
-        }
-
-        try
-        {
-            await confirmacao.EnviarAsync(usuario.Email, codigo, cancelamento);
-        }
-        catch (SmtpException excecao)
-        {
-            registros.LogWarning("Falha temporária na entrega de confirmação de e-mail. Status {Status}.",
-                excecao.StatusCode);
-        }
-
-        return TypedResults.Accepted(uri: (string?)null);
+        var aceito = await acesso.AceitarTermosAsync(
+            ObterUsuario(contexto).Id, versao, relogio.GetUtcNow(), contexto.TraceIdentifier, cancelamento);
+        return aceito ? RedirecionarAcesso(contexto) : TypedResults.Unauthorized();
     }
 
-    private static async Task<IResult> EntrarAsync(
-        RequisicaoEntrada requisicao,
-        ServicoAcesso servico,
-        CancellationToken cancelamento)
+    private static async Task<IResult> EncerrarAsync(
+        HttpContext contexto, IRepositorioAcesso acesso, TimeProvider relogio, CancellationToken cancelamento)
     {
-        var usuario = await servico.AutenticarAsync(requisicao.Email, requisicao.Senha, cancelamento);
-        if (usuario is null)
-        {
-            return TypedResults.Unauthorized();
-        }
-
-        var identidade = new ClaimsIdentity(
-            [
-                new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
-                new Claim(ClaimTypes.Name, usuario.Nome),
-                new Claim(ClaimTypes.Email, usuario.Email)
-            ],
-            BearerTokenDefaults.AuthenticationScheme);
-        return Results.SignIn(new ClaimsPrincipal(identidade), authenticationScheme: BearerTokenDefaults.AuthenticationScheme);
+        await acesso.EncerrarTodasAsync(
+            ObterUsuario(contexto).Id, relogio.GetUtcNow(), contexto.TraceIdentifier, cancelamento);
+        contexto.Response.Cookies.Delete(AutenticacaoMeio.CookieSessao, AutenticacaoMeio.OpcoesCookie());
+        return RedirecionarAcesso(contexto);
     }
 
-    private static async Task<IResult> ConfirmarAsync(
-        RequisicaoConfirmacao requisicao,
-        ConfirmacaoEmail confirmacao,
-        ServicoAcesso servico,
-        CancellationToken cancelamento)
+    private static IResult ExibirAcesso(
+        HttpContext contexto, IAntiforgery antifalsificacao, IConfiguration configuracao)
     {
-        var usuarioId = confirmacao.LerCodigo(requisicao.Codigo);
-        if (usuarioId is null || !await servico.ConfirmarAsync(usuarioId.Value, requisicao.Senha, cancelamento))
-        {
-            return TypedResults.BadRequest("O código é inválido ou expirou.");
-        }
+        contexto.Response.Headers.CacheControl = "no-store";
+        contexto.Response.Headers.ContentSecurityPolicy = "default-src 'none'; form-action 'self'; frame-ancestors 'none'";
+        var usuario = contexto.Items[typeof(Usuario)] as Usuario;
+        var conteudo = usuario is null
+            ? """
+              <p>Entre com sua conta para acessar o Meio.</p>
+              <a href="/acesso/entrar">Entrar</a>
+              """
+            : ExibirConta(contexto, usuario, antifalsificacao, configuracao);
+        var aviso = contexto.Request.Query.ContainsKey("falha")
+            ? "<p>Não foi possível concluir a entrada. Confira sua conta e tente novamente.</p>"
+            : "";
 
-        return TypedResults.NoContent();
+        return TypedResults.Content($"""
+            <!DOCTYPE html>
+            <html lang="pt-BR">
+                <head>
+                    <meta charset="utf-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1">
+                    <title>Acesso ao Meio</title>
+                </head>
+                <body><main><h1>Acesso ao Meio</h1>{aviso}{conteudo}</main></body>
+            </html>
+            """, "text/html; charset=utf-8");
+    }
+
+    private static string ExibirConta(
+        HttpContext contexto, Usuario usuario, IAntiforgery antifalsificacao, IConfiguration configuracao)
+    {
+        var tokens = antifalsificacao.GetAndStoreTokens(contexto);
+        var protecao = $"""
+            <input type="hidden" name="{WebUtility.HtmlEncode(tokens.FormFieldName)}"
+                value="{WebUtility.HtmlEncode(tokens.RequestToken)}">
+            """;
+        var versao = configuracao["Cadastro:VersaoTermos"];
+        var enderecoTermos = configuracao["Cadastro:EnderecoTermos"];
+        var termos = usuario.VersaoTermos == versao ? "" : Uri.TryCreate(
+            enderecoTermos, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps
+            ? $"""
+               <form action="/api/acesso/termos" method="post">
+                   {protecao}
+                   <input type="hidden" name="versao" value="{WebUtility.HtmlEncode(versao)}">
+                   <label><input type="checkbox" name="aceitou" value="sim" required>
+                       Aceito os <a href="{WebUtility.HtmlEncode(enderecoTermos)}">termos de uso</a>
+                   </label>
+                   <button type="submit">Confirmar</button>
+               </form>
+               """
+            : "<p>Os termos de uso estão indisponíveis.</p>";
+
+        return $"""
+            <p>{WebUtility.HtmlEncode(usuario.Nome)}</p>
+            {termos}
+            <form action="/api/acesso/sair" method="post">
+                {protecao}
+                <button type="submit">Sair de todos os dispositivos</button>
+            </form>
+            """;
+    }
+
+    private static Usuario ObterUsuario(HttpContext contexto) => (Usuario)contexto.Items[typeof(Usuario)]!;
+
+    private static IResult RedirecionarAcesso(HttpContext contexto)
+    {
+        contexto.Response.Headers.Location = "/acesso";
+        return TypedResults.StatusCode(StatusCodes.Status303SeeOther);
     }
 }
 
-/// <summary>Dados de registro de uma conta e aceite dos termos.</summary>
-public sealed record RequisicaoCadastro(
-    [Required, StringLength(150)] string Nome,
-    [Required, EmailAddress, StringLength(254)] string Email,
-    [Required, StringLength(128, MinimumLength = 8)] string Senha,
-    [Required, StringLength(100)] string VersaoTermos,
-    bool AceitouTermos);
-
-/// <summary>Credenciais para obter uma sessão.</summary>
-public sealed record RequisicaoEntrada(
-    [Required, EmailAddress, StringLength(254)] string Email,
-    [Required, StringLength(128)] string Senha);
-
-/// <summary>Código recebido no e-mail e senha escolhida no cadastro.</summary>
-public sealed record RequisicaoConfirmacao(
-    [Required, StringLength(2048)] string Codigo,
-    [Required, StringLength(128)] string Senha);
-
-internal sealed record CodigoConfirmacaoLocal(string Codigo);
-
+/// <summary>Dados da conta autenticada.</summary>
 internal sealed record ContaAcessoDto(Guid Id, string Nome, string Email);
+
+/// <summary>Token a enviar no cabeçalho X-CSRF-TOKEN em requisições de escrita.</summary>
+internal sealed record ProtecaoCsrfDto(string Token);

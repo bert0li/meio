@@ -4,19 +4,18 @@ using Meio.Infrastructure.Persistencia;
 
 namespace Meio.Api;
 
-internal sealed class VerificacaoProntidaoBanco(IServiceScopeFactory fabricaEscopos) : IHealthCheck
+internal sealed class VerificacaoProntidaoBanco(IServiceScopeFactory fabricaEscopos, IConfiguration configuracao) : IHealthCheck
 {
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext contexto, CancellationToken cancelamento = default)
     {
-        await using var escopo = fabricaEscopos.CreateAsyncScope();
-        var banco = escopo.ServiceProvider.GetService<ContextoBancoMeio>();
-
-        if (banco is null)
+        if (string.IsNullOrWhiteSpace(configuracao.GetConnectionString("DefaultConnection")))
         {
             return HealthCheckResult.Unhealthy("MySQL não configurado.");
         }
 
+        await using var escopo = fabricaEscopos.CreateAsyncScope();
+        var banco = escopo.ServiceProvider.GetRequiredService<ContextoBancoMeio>();
         if (!await banco.Database.CanConnectAsync(cancelamento))
         {
             return HealthCheckResult.Unhealthy("MySQL indisponível.");

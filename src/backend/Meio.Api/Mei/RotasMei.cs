@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using AutoMapper;
 using Meio.Api.Rotas;
+using Meio.Api.Seguranca;
 using Meio.Application.Mei;
 using Meio.Application.Persistencia;
 using Meio.Domain.Entidade;
@@ -31,7 +32,7 @@ internal static class RotasMei
         empresa.MapGet("/das/{mes}", ConsultarDasAsync);
 
         var operacao = aplicacao.MapGroup("/api/operacao/mei")
-            .RequireAuthorization("operacao-mei")
+            .RequireAuthorization(AutenticacaoMeio.PoliticaOperacao)
             .WithTags("Operação MEI");
         operacao.MapPost("/empresas", CadastrarEmpresaVerificadaAsync);
         operacao.MapPost("/empresas/{empresaId:guid}/convites", EmitirConviteAsync);

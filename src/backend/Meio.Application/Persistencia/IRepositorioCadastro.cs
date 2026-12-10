@@ -6,10 +6,6 @@ public interface IRepositorioCadastro
 {
     Task<Usuario?> BuscarUsuarioAsync(Guid id, CancellationToken cancelamento);
 
-    Task<(Usuario Usuario, string SenhaProtegida)?> BuscarCredencialAsync(
-        string email,
-        CancellationToken cancelamento);
-
     Task<bool> TemAcessoAsync(Guid usuarioId, Guid empresaId, RegimeFiscal regime, CancellationToken cancelamento);
 
     Task<IReadOnlyList<Empresa>> BuscarEmpresasAsync(
@@ -18,8 +14,6 @@ public interface IRepositorioCadastro
         CancellationToken cancelamento);
 
     Task<Empresa?> BuscarEmpresaAsync(Guid empresaId, RegimeFiscal regime, CancellationToken cancelamento);
-
-    void AdicionarUsuario(Usuario usuario, string senhaProtegida);
 
     void AdicionarEmpresa(Empresa empresa, VinculoEmpresa vinculo);
 

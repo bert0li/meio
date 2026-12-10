@@ -29,20 +29,20 @@ Planejar como a API do Meio validará tokens JWT Bearer e aplicará permissões 
 
 **Revogação na próxima requisição.** Depois que a alteração for gravada, a API aplica o bloqueio da conta, a remoção de vínculo e a retirada da permissão de operador na próxima requisição aplicável, mesmo com um JWT válido.
 
-## Desenho proposto
+## Desenho
 
 ~~~mermaid
 flowchart LR
     N["Navegador no celular ou desktop"] <-->|Login e MFA| A["Auth0"]
     N -->|Cookie de sessão e proteção CSRF| W["Camada web do Meio"]
     A -->|Retorno OIDC e emissão do JWT| W
-    W -->|JWT Bearer e sessão em canal privado| P["API ASP.NET Core"]
+    W -->|JWT Bearer e sessão no mesmo processo| P["API ASP.NET Core"]
     P -->|Sessão, usuário, vínculo e permissão| D[("MySQL")]
     W -->|Sessão web e credenciais protegidas| D
     P -.->|Metadados OIDC e chaves públicas| A
 ~~~
 
-- **Login web.** Usar OpenID Connect com Authorization Code e PKCE. Manter a sessão do navegador em cookie seguro e proteger as requisições de escrita contra CSRF. A camada web envia o JWT de acesso à API no cabeçalho `Authorization`.
+- **Login web.** Usar OpenID Connect com Authorization Code e PKCE. Manter a sessão do navegador em cookie seguro e proteger as requisições de escrita contra CSRF. No piloto, a camada web entrega o JWT de acesso ao middleware Bearer no mesmo processo.
 - **Validação na API.** Usar `Microsoft.AspNetCore.Authentication.JwtBearer` da linha 10 e `AddJwtBearer`. Configurar emissor e audiência distintos por ambiente e validar RS256, assinatura, expiração e identidade do cliente web esperado. Buscar as chaves públicas pelos metadados OIDC confiáveis. A API aceita o token de acesso destinado ao Meio. O token de identidade é usado na camada web. [Microsoft — autenticação JWT Bearer](https://learn.microsoft.com/aspnet/core/security/authentication/configure-jwt-bearer-authentication?view=aspnetcore-10.0) · [Auth0 — token de acesso e token de identidade](https://support.auth0.com/center/s/article/Access-token-vs-ID-token)
 - **Conta e permissões.** Relacionar a identidade do provedor, identificada por `iss` e `sub`, ao `Usuario.Id` local. O Meio continua registrando o aceite dos termos e consultando os vínculos de empresa no banco.
 
@@ -55,7 +55,7 @@ flowchart LR
 ## Proposta para a sessão web
 
 - Manter o JWT de acesso e o token de renovação no servidor web. O navegador recebe apenas o identificador da sessão em cookie `HttpOnly` e `Secure`. Propor JWT de acesso de 10 minutos, sessão web de até 8 horas e encerramento após 30 minutos sem atividade. Usar rotação de tokens de renovação e serializar a renovação por sessão para lidar com abas simultâneas. [Auth0 — gestão de sessões e tokens](https://support.auth0.com/center/s/article/Refresh-token-and-session-management)
-- Persistir as sessões no Meio e revogar as sessões do usuário em uma transação. Em cada chamada protegida, validar o JWT e conferir se a sessão está ativa e se o token apresentado corresponde à sessão. Restringir o acesso à API de usuários à rede privada da implantação. A camada web constrói a chamada interna, com o token da sessão e seu identificador, e o proxy público expõe a camada web em HTTPS. Uma renovação em andamento deve reler a revogação antes de salvar ou usar o token recebido.
+- Persistir as sessões no Meio e revogar as sessões do usuário em uma transação. Em cada chamada protegida, validar o JWT e conferir se a sessão está ativa e se o token apresentado corresponde à sessão. O proxy público expõe a camada web em HTTPS. Na implantação inicial, o middleware valida o token do servidor associado ao cookie apresentado. Uma integração futura por Bearer direto depende de um cliente e de uma política próprios. Uma renovação em andamento deve reler a revogação antes de salvar ou usar o token recebido.
 - Após a revogação local, apagar o cookie do navegador atual e revogar no provedor as credenciais de renovação conhecidas. Tratar falhas do provedor sem reabrir sessões locais. Preservar a sessão de identidade do Auth0 para uma eventual reentrada, iniciada pela ação **Entrar**. Uma sessão revogada leva à tela de saída, onde o usuário pode escolher entrar novamente. [Auth0 — sessão e tokens após logout](https://support.auth0.com/center/s/article/Invalidate-the-API-token-after-user-logout)
 - A reentrada segue o fluxo OIDC normal e cria uma sessão local nova após a validação. O retorno de um fluxo iniciado antes da saída deve ser recusado se a revogação já tiver sido registrada. Testar a reentrada com a sessão do Auth0 ativa e expirada.
 
@@ -80,3 +80,5 @@ flowchart LR
 - Manter segredos, tokens, cookies e cabeçalhos de autorização fora dos logs. Usar User Secrets no Mac e configuração protegida na VPS. Registrar eventos de acesso com identificadores internos e correlação. Proteger e guardar as chaves usadas para credenciais de sessão de acordo com a estratégia de recuperação.
 - Usar como ponto de partida configurável JWT de 10 minutos, sessão de até 8 horas e encerramento após 30 minutos de inatividade. Confirmar os limites e a interação com a sessão do Auth0 em homologação. A revogação no Meio independe desses prazos.
 - Confirmar plano, fatores de MFA, recuperação, região e condições de tratamento de dados do Auth0 antes de contratar e habilitar clientes reais. A transição parte de contas de teste e não inclui migração de senhas.
+
+A configuração e o roteiro de validação da implementação estão no [guia de operação da autenticação](autenticacao-auth0-operacao.md).
