@@ -10,7 +10,15 @@ Selecione **Meio Desenvolvimento** no IDE ou inicie pelo terminal.
 dotnet run --project src/backend/Meio.Api --launch-profile "Meio Desenvolvimento"
 ```
 
-O perfil usa `Development` e `Migracoes:AplicarNoInicio=true`. Use `ConnectionStrings:DefaultConnection` nos User Secrets para o banco `meio` em `localhost`, `127.0.0.1` ou `::1`. A porta pode ser a do MySQL instalado no Mac ou a porta publicada pelo Docker no loopback. Mantenha a conexão local exclusiva para desenvolvimento e use a configuração do [guia do Auth0](autenticacao-auth0-operacao.md) para iniciar os endpoints de acesso. A API encerra a inicialização se o destino estiver incorreto ou a migração falhar. Testes e outros perfis não habilitam esse comportamento automaticamente.
+Para usar hot reload, execute na raiz do repositório.
+
+```sh
+dotnet watch --project src/backend/Meio.Api/Meio.Api.csproj run --launch-profile "Meio Desenvolvimento"
+```
+
+Na pasta `src/backend/Meio.Api`, `dotnet watch run` seleciona esse perfil automaticamente. Sem configuração do Auth0, o perfil local sobe com health checks, OpenAPI e simulações. As rotas de login e de dados MEI só ficam disponíveis quando o Auth0 e os termos estiverem configurados. Se você informar parte da configuração do Auth0, o Meio exige que ela seja completada. Em produção, a validação continua obrigatória para a API com MySQL configurado.
+
+O perfil usa `Development` e `Migracoes:AplicarNoInicio=true`. Use `ConnectionStrings:DefaultConnection` nos User Secrets para o banco `meio` em `localhost`, `127.0.0.1` ou `::1`. A porta pode ser a do MySQL instalado no Mac ou a porta publicada pelo Docker no loopback. Mantenha a conexão local exclusiva para desenvolvimento. Use a configuração do [guia do Auth0](autenticacao-auth0-operacao.md) para habilitar os endpoints de acesso. A API encerra a inicialização se o destino estiver incorreto ou a migração falhar. Testes e outros perfis não habilitam esse comportamento automaticamente.
 
 ## Publicar na VPS
 

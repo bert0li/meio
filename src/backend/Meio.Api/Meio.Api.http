@@ -10,6 +10,9 @@ GET {{endereco}}/health/live
 ### Conexão com o banco de dados
 GET {{endereco}}/health/ready
 
+### Swagger em Development
+GET {{endereco}}/swagger/index.html
+
 ### OpenAPI em Development
 GET {{endereco}}/openapi/v1.json
 

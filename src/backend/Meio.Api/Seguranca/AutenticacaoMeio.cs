@@ -28,15 +28,33 @@ internal static class AutenticacaoMeio
     private const string TermosVigentes = "termos-vigentes";
     private const string Operador = "operador-mei";
 
+    public static bool EstaHabilitada(IConfiguration configuracao, IHostEnvironment ambiente)
+    {
+        if (string.IsNullOrWhiteSpace(configuracao.GetConnectionString("DefaultConnection")))
+        {
+            return false;
+        }
+
+        if (!ambiente.IsDevelopment() || !configuracao.GetValue<bool>("Auth0:PermitirAusenciaEmDesenvolvimento"))
+        {
+            return true;
+        }
+
+        string[] chaves = ["Emissor", "Audiencia", "ClienteId", "SegredoCliente", "OrigemPublica"];
+        return chaves.Any(chave => !string.IsNullOrWhiteSpace(configuracao[$"Auth0:{chave}"]));
+    }
+
     public static void ConfigurarAutenticacao(this WebApplicationBuilder construtor)
     {
         construtor.Services.AddSingleton(servicos =>
             servicos.GetRequiredService<IOptions<ConfiguracaoAuth0>>().Value);
         construtor.Services.AddOptions<ConfiguracaoAuth0>()
             .BindConfiguration("Auth0")
-            .Validate<IConfiguration>((opcoes, configuracao) => SemBanco(configuracao) || opcoes.Valida(),
+            .Validate<IConfiguration, IHostEnvironment>((opcoes, configuracao, ambiente) =>
+                !EstaHabilitada(configuracao, ambiente) || opcoes.Valida(),
                 "Configure o emissor, a audiência e o cliente Auth0.")
-            .Validate<IConfiguration>((_, configuracao) => SemBanco(configuracao)
+            .Validate<IConfiguration, IHostEnvironment>((_, configuracao, ambiente) =>
+                !EstaHabilitada(configuracao, ambiente)
                 || configuracao["Cadastro:VersaoTermos"] is { Length: > 0 and <= 100 } versao
                     && !string.IsNullOrWhiteSpace(versao)
                     && Uri.TryCreate(configuracao["Cadastro:EnderecoTermos"], UriKind.Absolute, out var endereco)
@@ -118,27 +136,26 @@ internal static class AutenticacaoMeio
             });
 
         construtor.Services.AddAuthorization();
-        construtor.Services.AddOptions<AuthorizationOptions>().Configure<IConfiguration>((opcoes, configuracao) =>
-        {
-            if (SemBanco(configuracao))
-            {
-                return;
-            }
-
-            opcoes.DefaultPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser()
-                .RequireClaim(TermosVigentes, "sim").Build();
-            opcoes.FallbackPolicy = opcoes.DefaultPolicy;
-            opcoes.AddPolicy(PoliticaSessao, politica => politica.RequireAuthenticatedUser());
-            opcoes.AddPolicy(PoliticaSaida, politica => politica.AddAuthenticationSchemes(EsquemaSaida)
-                .RequireAuthenticatedUser());
-            opcoes.AddPolicy(PoliticaOperacao, politica => politica.RequireAuthenticatedUser()
-                .RequireClaim(TermosVigentes, "sim").RequireClaim(Operador, "sim"));
-        });
+        construtor.Services.AddOptions<AuthorizationOptions>().Configure<IConfiguration, IHostEnvironment>(
+            ConfigurarPoliticas);
     }
 
-    private static bool SemBanco(IConfiguration configuracao)
+    private static void ConfigurarPoliticas(
+        AuthorizationOptions opcoes, IConfiguration configuracao, IHostEnvironment ambiente)
     {
-        return string.IsNullOrWhiteSpace(configuracao.GetConnectionString("DefaultConnection"));
+        if (!EstaHabilitada(configuracao, ambiente))
+        {
+            return;
+        }
+
+        opcoes.DefaultPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser()
+            .RequireClaim(TermosVigentes, "sim").Build();
+        opcoes.FallbackPolicy = opcoes.DefaultPolicy;
+        opcoes.AddPolicy(PoliticaSessao, politica => politica.RequireAuthenticatedUser());
+        opcoes.AddPolicy(PoliticaSaida, politica => politica.AddAuthenticationSchemes(EsquemaSaida)
+            .RequireAuthenticatedUser());
+        opcoes.AddPolicy(PoliticaOperacao, politica => politica.RequireAuthenticatedUser()
+            .RequireClaim(TermosVigentes, "sim").RequireClaim(Operador, "sim"));
     }
 
     public static async Task ProtegerEscritasAsync(HttpContext contexto, RequestDelegate proximo)

@@ -7,5 +7,6 @@ Backend em .NET 10 para prestadores de serviço MEI.
 - [Autenticação com Auth0](docs/autenticacao-auth0-operacao.md)
 - [Regras de negócio para revisão contábil](docs/regras-de-negocio.md)
 - [Proposta de frontend web](docs/planejamento-frontend-web.md)
+- [Swagger e documentação da API](docs/swagger-api.md)
 - [Exemplos de requisições locais](src/backend/Meio.Api/Meio.Api.http)
 - [Regras de desenvolvimento](AGENTS.md)

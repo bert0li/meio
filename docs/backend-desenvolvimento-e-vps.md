@@ -66,13 +66,16 @@ dotnet test Meio.slnx
 dotnet run --project src/backend/Meio.Api --launch-profile "Meio Desenvolvimento"
 ```
 
+Para usar hot reload, execute `dotnet watch run` na pasta `src/backend/Meio.Api`. Sem Auth0 configurado, o perfil local disponibiliza health checks, OpenAPI e simulações. As rotas autenticadas exigem Auth0 e termos configurados.
+
 O perfil **Meio Desenvolvimento**, disponível também no IDE, aplica as migrações pendentes antes de iniciar a API. Use o banco `meio` em `localhost`, `127.0.0.1` ou `::1`. A API lê `ConnectionStrings:DefaultConnection` dos **User Secrets** do perfil local em `Development`. Em outra máquina, grave a conexão local por entrada padrão de `dotnet user-secrets set --project src/backend/Meio.Api`, usando um JSON com a chave `ConnectionStrings:DefaultConnection`. O arquivo compartilhado de configuração não contém credenciais.
 
 | Endereço | O que verifica |
 | --- | --- |
 | `/health/live` | O processo responde |
 | `/health/ready` | A conexão autenticada com o MySQL funciona. Retorna `503` enquanto a conexão estiver ausente, indisponível ou com migrações pendentes |
-| `/openapi/v1.json` | Contrato das rotas em Development |
+| `/` ou `/swagger` | Swagger UI, em HTTPS local e somente em Development. [Guia](swagger-api.md) |
+| `/openapi/v1.json` | Contrato OpenAPI disponível nas mesmas condições |
 | `/acesso` | Entrada pelo Auth0, aceite de termos e encerramento das sessões |
 | `/api/development/rule-previews/*` | Simulação local com dados fictícios. Use [Meio.Api.http](../src/backend/Meio.Api/Meio.Api.http) para exercitar as rotas |
 

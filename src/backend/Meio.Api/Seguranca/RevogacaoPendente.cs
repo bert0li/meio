@@ -4,14 +4,15 @@ namespace Meio.Api.Seguranca;
 
 internal sealed class RevogacaoPendente(
     IServiceScopeFactory escopos,
-    IConfiguration ambiente,
+    IConfiguration configuracaoAplicacao,
+    IHostEnvironment ambiente,
     ConfiguracaoAuth0 configuracao,
     TimeProvider relogio,
     ILogger<RevogacaoPendente> registros) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken cancelamento)
     {
-        if (string.IsNullOrWhiteSpace(ambiente.GetConnectionString("DefaultConnection")))
+        if (!AutenticacaoMeio.EstaHabilitada(configuracaoAplicacao, ambiente))
         {
             return;
         }

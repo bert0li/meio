@@ -15,4 +15,11 @@
     </PackageReference>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Documentacao/Recursos/*.js;Documentacao/Recursos/*.css">
+      <LogicalName>Meio.Swagger.%(Filename)%(Extension)</LogicalName>
+    </EmbeddedResource>
+    <Content Include="Documentacao/Recursos/LICENSE;Documentacao/Recursos/NOTICE"
+        CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

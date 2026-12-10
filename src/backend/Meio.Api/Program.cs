@@ -1,6 +1,10 @@
+using Meio.Api.Documentacao;
+using Microsoft.OpenApi;
+using Microsoft.AspNetCore.Authorization;
 using Meio.Api.Migracoes;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.Net;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.DataProtection;
@@ -43,6 +47,30 @@ construtor.Services.AddValidation();
 construtor.Services.AddOpenApi(opcoes =>
 {
     opcoes.CreateSchemaReferenceId = ContratoSimulacoes.ObterNomeDoEsquema;
+    opcoes.AddDocumentTransformer((documento, _, _) =>
+    {
+        documento.Info.Title = "API do Meio";
+        documento.Info.Description = "Documentação local dos serviços MEI. Para rotas protegidas, entre no Meio "
+            + "no mesmo navegador. A interface envia a proteção CSRF nas operações de escrita.";
+        documento.Servers = [new OpenApiServer { Url = "/" }];
+        return Task.CompletedTask;
+    });
+    opcoes.AddOperationTransformer((operacao, contexto, _) =>
+    {
+        var metadados = contexto.Description.ActionDescriptor.EndpointMetadata;
+        if (!metadados.OfType<IAllowAnonymous>().Any() && metadados.OfType<IAuthorizeData>().Any())
+        {
+            const string instrucao = "Entre no Meio pelo mesmo navegador para usar a sessão desta operação.";
+            operacao.Description = string.IsNullOrWhiteSpace(operacao.Description)
+                ? instrucao
+                : operacao.Description + "\n\n" + instrucao;
+            operacao.Responses ??= new OpenApiResponses();
+            operacao.Responses.TryAdd("401", new OpenApiResponse { Description = "Sessão ausente ou inválida." });
+            operacao.Responses.TryAdd("403", new OpenApiResponse { Description = "Acesso não autorizado." });
+        }
+
+        return Task.CompletedTask;
+    });
 });
 construtor.Services.Configure<RouteHandlerOptions>(opcoes => opcoes.ThrowOnBadRequest = false);
 construtor.Services.ConfigureHttpJsonOptions(opcoes =>
@@ -124,8 +152,9 @@ if (!string.IsNullOrWhiteSpace(proxyConfiavel))
 
 aplicacao.UseExceptionHandler();
 aplicacao.UseStatusCodePages();
+aplicacao.Use(SwaggerMeio.ProtegerAsync);
 
-if (!string.IsNullOrWhiteSpace(aplicacao.Configuration.GetConnectionString("DefaultConnection")))
+if (AutenticacaoMeio.EstaHabilitada(aplicacao.Configuration, aplicacao.Environment))
 {
     aplicacao.UseAuthentication();
     aplicacao.UseAuthorization();
@@ -136,8 +165,13 @@ if (!string.IsNullOrWhiteSpace(aplicacao.Configuration.GetConnectionString("Defa
 }
 else
 {
-    aplicacao.Services.GetRequiredService<IAuthenticationSchemeProvider>()
-        .RemoveScheme(OpenIdConnectDefaults.AuthenticationScheme);
+    var esquemas = aplicacao.Services.GetRequiredService<IAuthenticationSchemeProvider>();
+    esquemas.RemoveScheme(OpenIdConnectDefaults.AuthenticationScheme);
+    esquemas.RemoveScheme(JwtBearerDefaults.AuthenticationScheme);
+    if (aplicacao.Environment.IsDevelopment())
+    {
+        aplicacao.Logger.LogInformation("Rotas autenticadas indisponíveis neste ambiente. Configure MySQL e Auth0.");
+    }
 }
 
 aplicacao.MapHealthChecks("/health/live", new HealthCheckOptions
@@ -152,6 +186,7 @@ aplicacao.MapHealthChecks("/health/ready", new HealthCheckOptions
 
 if (aplicacao.Environment.IsDevelopment())
 {
+    aplicacao.MapearSwagger(AutenticacaoMeio.EstaHabilitada(aplicacao.Configuration, aplicacao.Environment));
     aplicacao.MapOpenApi().AllowAnonymous();
     aplicacao.MapearSimulacoesDeRegras();
 }
