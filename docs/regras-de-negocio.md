@@ -10,7 +10,7 @@ O Meio ajuda o MEI prestador de serviços a emitir notas, acompanhar o DAS e org
 | Acesso ao Meio | Acesso gratuito por convite e assinatura paga serão liberados juntos. |
 | Mensalidade | A assinatura paga será cobrada pelo Asaas. Cartão de crédito recorrente é o meio inicial proposto. Pix Automático depende da habilitação da conta do Meio. |
 | Emissão de NFS-e | O MEI pode pedir uma nota na hora ou autorizar uma emissão mensal. O Meio usa seu próprio certificado digital com procuração válida para representar o cliente. |
-| Dia da nota mensal | O MEI escolhe um dia de 1 a 28 ou a opção **Último dia do mês**. |
+| Dia do envio mensal | O MEI escolhe um dia de 1 a 28 ou a opção **Último dia do mês**. |
 | DAS | O Meio gera a guia mensal automaticamente. O valor vem do sistema oficial e o MEI paga a guia pelo banco dele. |
 
 **Jornada do cliente:** criação da conta → solicitação da empresa pelo Meio → aprovação cadastral → ativação por convite ou assinatura → cadastros básicos → autorização fiscal e rotinas de NFS-e e DAS.
@@ -28,6 +28,10 @@ O Meio ajuda o MEI prestador de serviços a emitir notas, acompanhar o DAS e org
 | --- | --- |
 | Nota solicitada na hora | O MEI escolhe o tomador, revisa o serviço, o valor, o município e a data da prestação e confirma o pedido. O Meio envia ao emissor nacional e mostra o resultado. |
 | Nota mensal | O MEI autoriza o agendamento com tomador, serviço e valor. Pode editar ou pausar os próximos envios. A especificação prevê aviso na véspera. Na opção **Último dia do mês**, a data segue o calendário, inclusive em fevereiro. |
+| Data da prestação na nota mensal | O MEI define a regra ao configurar o agendamento. O Meio segue com a emissão automática quando a regra se aplica. Se houver uma exceção, o titular corrige a data e confirma o envio daquela nota em uma ação separada. |
+| Alteração do agendamento | Mudar o tomador, o serviço, o valor ou a regra da data da prestação exige nova autorização do titular para os próximos envios com esses dados. Mudar apenas o dia de envio mantém a autorização vigente. |
+| Autorização pendente no dia do envio | O Meio segura a nota daquele mês e avisa o titular. A nota fica visível como pendente de autorização, sem transmissão ao emissor. |
+| Envio de nota retida | Reautorizar o agendamento libera os próximos envios programados. A nota retida exige revisão e confirmação próprias do titular, após as validações fiscais para emissão depois da data programada. |
 | Procuração vencida ou revogada | A emissão pelo Meio fica suspensa até a regularização da autorização. |
 | Pedido repetido ou emissor indisponível | Repetir o mesmo pedido não deve gerar outra nota. Se houver dúvida sobre o resultado, o Meio consulta o emissor antes de tentar novamente. A especificação prevê novas tentativas por até 24 horas em caso de indisponibilidade. |
 | Nota autorizada ou rejeitada | A nota autorizada fica no histórico com PDF e XML. Se houver rejeição, o cliente recebe o motivo em linguagem clara e pode corrigir o pedido ou buscar suporte. |
@@ -59,7 +63,7 @@ Fontes oficiais para revisão. [LC 238/2026 — limites, empregados e vigência]
 ## 6. Pontos para a revisão do contador
 
 1. **Triagem e limite.** Confirmar as regras por ano, os valores proporcionais no ano de abertura, as exceções de empregados e os efeitos de ultrapassar o limite em até ou acima de 20%. Indicar quando orientar o cliente ou encaminhá-lo à contabilidade.
-2. **Nota mensal.** Validar data da prestação e competência, emissão em atraso, cancelamento, substituição e campos de IBS/CBS aplicáveis ao MEI. Confirmar o que deve ser reautorizado quando o cliente altera o agendamento.
+2. **Nota mensal.** Validar data da prestação e competência, emissão em atraso, cancelamento, substituição e campos de IBS/CBS aplicáveis ao MEI.
 3. **Total de receitas.** Definir como incorporar faturamento anterior, notas emitidas fora do Meio e cancelamentos retroativos, inclusive quando o ano já tiver sido declarado.
 4. **DAS.** Confirmar como tratar pagamento ainda não localizado, guia atualizada, feriados bancários e débitos de competências anteriores ou em dívida ativa.
 5. **Pessoa física e declaração anual.** Validar as regras da virada de 2026 para 2027, a possibilidade de documento consolidado, o uso da DASN-SIMEI, o tratamento do relatório mensal e o procedimento de retificação.

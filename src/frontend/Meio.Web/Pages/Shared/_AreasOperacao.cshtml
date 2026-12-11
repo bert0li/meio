@@ -23,5 +23,20 @@
     <partial name="_ConsultaPainel" model='("encaminhamentos", "Encaminhamentos à AGB")' />
 </section>
 <section data-area-operacao="usuarios" hidden>
-    <partial name="_ConsultaPainel" model='("usuarios", "Usuários internos")' />
+    <button class="botao" type="button" id="novo-operador">Novo operador</button>
+    <partial name="_ConsultaPainel" model='("usuarios", "Usuários operadores")' />
+    <template id="modelo-formulario-operador">
+        <form>
+            <div class="campos">
+                <label>Nome <input name="nome" maxlength="150" required></label>
+                <label>E-mail <input name="email" type="email" maxlength="254" required></label>
+            </div>
+            <label class="meio-opcao">
+                <input type="checkbox" name="ehAdm">
+                <span>Administrador?</span>
+            </label>
+            <button class="botao" type="submit"></button>
+            <button class="botao botao-contorno" type="button" data-cancelar-janela>Cancelar</button>
+        </form>
+    </template>
 </section>

@@ -4,5 +4,9 @@
   "20261210123006_IdentidadePropria": "manutencao",
   "20261210133559_EntradaEmpresaEAtivacao": "comum",
   "20261210152108_ExigirPerfilDaContaIdentidade": "manutencao",
-  "20261210160629_AmpliarCadastrosEAtendimentoMei": "comum"
+  "20261210160629_AmpliarCadastrosEAtendimentoMei": "comum",
+  "20261210180432_EmissaoNfseSimulada": "comum",
+  "20261211005008_AdministracaoOperadores": "comum",
+  "20261211141416_DasSimulado": "comum",
+  "20261211142237_GeracaoMensalDasSimulado": "comum"
 }

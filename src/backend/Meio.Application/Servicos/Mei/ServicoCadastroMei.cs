@@ -52,6 +52,12 @@ public sealed class ServicoCadastroMei(
         Guid? operadorId = null,
         string? referenciaVerificacao = null)
     {
+        if (await cadastro.BuscarUsuarioAsync(usuarioId, cancelamento)
+            is not { OperadorMei: false, EmailConfirmadoEm: not null })
+        {
+            return ResultadoOperacao<Empresa>.Erro(FalhaOperacao.NaoEncontrado, "Titular não encontrado.");
+        }
+
         cnpj = ValidadorCnpj.Normalizar(cnpj);
         if (!ValidadorCnpj.EhValido(cnpj) || string.IsNullOrWhiteSpace(razaoSocial)
             || dataAbertura > DateOnly.FromDateTime(relogio.GetUtcNow().UtcDateTime))

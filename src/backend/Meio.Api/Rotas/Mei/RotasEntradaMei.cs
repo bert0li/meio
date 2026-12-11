@@ -12,7 +12,8 @@ internal static class RotasEntradaMei
 {
     public static void MapearEntradaMei(this WebApplication aplicacao)
     {
-        var titular = aplicacao.MapGroup("/api/mei/solicitacao").RequireAuthorization().WithTags("Cadastro MEI");
+        var titular = aplicacao.MapGroup("/api/mei/solicitacao")
+            .RequireAuthorization(AutenticacaoMeio.PoliticaTitular).WithTags("Cadastro MEI");
         titular.MapGet("", ConsultarAsync).WithSummary("Consulta a solicitação do titular.");
         titular.MapPost("", EnviarAsync).WithSummary("Envia ou corrige uma solicitação de empresa.");
 
@@ -22,7 +23,8 @@ internal static class RotasEntradaMei
         operacao.MapPatch("/{id:guid}", DecidirAsync).WithSummary("Registra a decisão do operador.");
 
         var empresa = aplicacao.MapGroup("/api/mei/empresas/{empresaId:guid}/ativacao")
-            .RequireAuthorization().AddEndpointFilter<FiltroEmpresaMei>().WithTags("Ativação MEI");
+            .RequireAuthorization(AutenticacaoMeio.PoliticaTitular)
+            .AddEndpointFilter<FiltroEmpresaMei>().WithTags("Ativação MEI");
         empresa.MapGet("", ConsultarAtivacaoAsync).WithSummary("Consulta a situação de acesso e o checkout.");
         empresa.MapPost("/checkout", IniciarCheckoutAsync).WithSummary("Abre ou retoma o checkout mensal.");
 

@@ -15,6 +15,7 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Meio.Tests" />
     <EmbeddedResource Include="Documentacao/Recursos/*.js;Documentacao/Recursos/*.css">
       <LogicalName>Meio.Swagger.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>

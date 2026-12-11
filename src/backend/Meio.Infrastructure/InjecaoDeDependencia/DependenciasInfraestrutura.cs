@@ -18,6 +18,7 @@ public static class DependenciasInfraestrutura
 
         servicos.AddScoped<IRepositorioAcesso, RepositorioAcesso>();
         servicos.AddScoped<IRepositorioCadastro, RepositorioCadastro>();
+        servicos.AddScoped<IRepositorioDasSimulado, RepositorioDasSimulado>();
         servicos.AddScoped<IUnidadeDeTrabalho, UnidadeDeTrabalho>();
         servicos.AddScoped(typeof(IRepositorioDaEmpresa<>), typeof(RepositorioDaEmpresa<>));
     }

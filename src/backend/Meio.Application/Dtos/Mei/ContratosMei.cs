@@ -79,7 +79,8 @@ public sealed record PedidoNotaMeiDto(
     string DescricaoServicoNaEmissao,
     decimal Valor,
     DateOnly DataPrestacao,
-    SituacaoPedidoNotaFiscal Situacao);
+    SituacaoPedidoNotaFiscal Situacao,
+    bool Simulada);
 
 /// <summary>Programação mensal de uma nota.</summary>
 public sealed record AgendamentoMeiDto(
@@ -88,7 +89,12 @@ public sealed record AgendamentoMeiDto(
     Guid ServicoPrestadoId,
     decimal Valor,
     int? DiaDoMes,
-    DateTimeOffset? PausadoEm);
+    DateTimeOffset? PausadoEm,
+    ProgramacaoPrestacao? RegraPrestacao,
+    int? DiaPrestacao,
+    DateOnly? InicioSimulacao,
+    bool ReautorizacaoPendente,
+    Guid Revisao);
 
 /// <summary>Resultado registrado de uma triagem.</summary>
 public sealed record TriagemMeiDto(
@@ -103,7 +109,8 @@ public sealed record NotaMeiDto(
     Guid PedidoNotaFiscalId,
     string Numero,
     string ChaveAcesso,
-    DateTimeOffset AutorizadaEm);
+    DateTimeOffset AutorizadaEm,
+    bool Simulada);
 
 /// <summary>Dados de uma guia oficial do DAS.</summary>
 public sealed record GuiaDasDto(Guid Id, decimal Valor, DateOnly Vencimento, string? LinhaDigitavel);

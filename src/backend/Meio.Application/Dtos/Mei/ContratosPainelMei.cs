@@ -9,7 +9,8 @@ public sealed record ProcuracaoPainelDto(
 /// <summary>Informações de consulta de um pedido e da nota resultante, quando disponível.</summary>
 public sealed record NotaPainelDto(
     Guid Id, string Tomador, string Descricao, decimal Valor, DateOnly Prestacao, SituacaoPedidoNotaFiscal Situacao,
-    DateTimeOffset SolicitadoEm, string? Numero, string? ChaveAcesso, Guid? DocumentoPdfId, Guid? DocumentoXmlId);
+    DateTimeOffset SolicitadoEm, string? Numero, string? ChaveAcesso, Guid? DocumentoPdfId, Guid? DocumentoXmlId,
+    bool Simulada, bool DataPrestacaoCorrigida);
 
 /// <summary>Evento fiscal armazenado para consulta.</summary>
 public sealed record EventoNotaPainelDto(TipoEventoNotaFiscal Tipo, DateTimeOffset RegistradoEm, string? Motivo);
@@ -34,7 +35,8 @@ public sealed record EncaminhamentoPainelDto(string Nome, string? Email, string 
     bool Autorizado);
 
 /// <summary>Conta com atribuição interna já cadastrada.</summary>
-public sealed record UsuarioInternoPainelDto(Guid Id, string Nome, string Email, DateTimeOffset? DesativadoEm);
+public sealed record UsuarioInternoPainelDto(
+    Guid Id, string Nome, string Email, DateTimeOffset? DesativadoEm, bool EhAdm, DateTimeOffset? EmailConfirmadoEm);
 
 /// <summary>Dados para abrir um atendimento.</summary>
 public sealed record AbrirChamadoMei(string Assunto, string Mensagem);
@@ -61,3 +63,9 @@ public sealed record ResumoPainelDto(int Ano, decimal ReceitaRegistrada, decimal
 
 /// <summary>Consentimento para pedir contato da equipe contábil.</summary>
 public sealed record PedirEncaminhamentoMei(string Motivo, bool AutorizaContato);
+
+/// <summary>Dados de um novo operador e sua permissão administrativa.</summary>
+public sealed record CadastrarOperadorDto(string Nome, string Email, bool EhAdm);
+
+/// <summary>Dados editáveis de um operador.</summary>
+public sealed record EditarOperadorDto(string Nome, bool EhAdm);

@@ -1,7 +1,12 @@
 @page "/painel"
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Ambiente
+@inject IConfiguration Configuracao
 @{
     Layout = "_Painel";
     ViewData["Titulo"] = "Minha empresa";
+    var dasSimulado = Ambiente.EnvironmentName == "Development"
+        && Configuracao.GetValue<bool>("Das:Simulacao:Habilitada");
+    ViewData["DasSimulado"] = dasSimulado;
 }
 <div class="cabecalho-painel">
     <p id="saudacao">Área do titular</p>
@@ -22,22 +27,35 @@
         <h3>Últimas notas autorizadas</h3>
         <div id="ultimas-notas-empresa"></div>
     </article>
+    @if (dasSimulado)
+    {
+        <article class="card meio-cartao" data-ativo hidden>
+            <h2>DAS do mês</h2>
+            <p>Consulte a competência mais recente e as guias de teste.</p>
+            <button class="botao botao-contorno" id="abrir-das" type="button">Abrir DAS</button>
+        </article>
+    }
     <article class="card meio-cartao" id="orientacao-cnpj" hidden>
         <details>
             <summary>Preciso abrir um CNPJ ou falar com a equipe contábil</summary>
             <p>Se você ainda não tem CNPJ, consulte o
                 <a href="https://www.gov.br/empresas-e-negocios/pt-br/empreendedor" target="_blank" rel="noopener">Portal do Empreendedor</a>.
             </p>
-            <form id="pedir-encaminhamento">
+            <button class="botao botao-contorno" id="abrir-encaminhamento" type="button">Solicitar contato</button>
+            <form id="pedir-encaminhamento" hidden>
                 <label>Motivo <textarea name="motivo" required maxlength="500"></textarea></label>
-                <label><input name="autorizaContato" type="checkbox" required> Autorizo contato contábil sobre este pedido</label>
+                <label class="meio-opcao">
+                    <input name="autorizaContato" type="checkbox" required>
+                    <span>Autorizo contato contábil sobre este pedido</span>
+                </label>
                 <button class="botao" type="submit">Solicitar contato</button>
             </form>
         </details>
     </article>
     <article class="card meio-cartao" id="pedido-empresa" hidden>
-        <h2>Solicitar cadastro</h2>
-        <form id="formulario-empresa" method="post">
+        <h2>Solicitação da empresa</h2>
+        <button class="botao" type="button" id="abrir-pedido-empresa">Solicitar cadastro</button>
+        <form id="formulario-empresa" method="post" hidden>
             <div class="campos">
                 <label>CNPJ <input name="cnpj" maxlength="18" required></label>
                 <label>Razão social <input name="razaoSocial" maxlength="200" required></label>
@@ -51,15 +69,41 @@
             </div>
             <fieldset class="campos-confirmacao">
                 <legend>Informe a situação da empresa</legend>
-                <label><input type="checkbox" name="cnpjAtivo"> CNPJ ativo</label>
-                <label><input type="checkbox" name="enquadradaComoMei"> Enquadrada como MEI</label>
-                <label><input type="checkbox" name="empresariaIndividual"> Empresário individual</label>
-                <label><input type="checkbox" name="ocupacaoPermitida"> Ocupação permitida para MEI</label>
-                <label><input type="checkbox" name="atendePessoasFisicas"> Atende pessoas físicas</label>
-                <label><input type="checkbox" name="participaDeOutraEmpresa"> Participa de outra empresa</label>
+                <label class="meio-opcao">
+                    <input type="checkbox" name="cnpjAtivo">
+                    <span>CNPJ ativo</span>
+                </label>
+                <label class="meio-opcao">
+                    <input type="checkbox" name="enquadradaComoMei">
+                    <span>Enquadrada como MEI</span>
+                </label>
+                <label class="meio-opcao">
+                    <input type="checkbox" name="empresariaIndividual">
+                    <span>Empresário individual</span>
+                </label>
+                <label class="meio-opcao">
+                    <input type="checkbox" name="ocupacaoPermitida">
+                    <span>Ocupação permitida para MEI</span>
+                </label>
+                <label class="meio-opcao">
+                    <input type="checkbox" name="atendePessoasFisicas">
+                    <span>Atende pessoas físicas</span>
+                </label>
+                <label class="meio-opcao">
+                    <input type="checkbox" name="participaDeOutraEmpresa">
+                    <span>Participa de outra empresa</span>
+                </label>
             </fieldset>
-            <button class="botao" type="submit">Enviar para análise</button>
+            <button class="botao" type="submit">Revisar cadastro</button>
         </form>
+        <section id="revisao-empresa" hidden>
+            <h3 tabindex="-1">Revisão do cadastro</h3>
+            <div id="dados-revisao-empresa"></div>
+            <div class="meio-janela-acoes">
+                <button class="botao" type="button" id="confirmar-pedido-empresa">Enviar para análise</button>
+                <button class="botao botao-contorno" type="button" id="corrigir-pedido-empresa">Voltar e corrigir</button>
+            </div>
+        </section>
     </article>
     <article class="card meio-cartao" id="ativacao" hidden>
         <h2>Ativação do acesso</h2>
@@ -80,22 +124,21 @@
         </div>
         <div id="lista-tomadores"></div>
     </article>
-    <article class="card meio-cartao" id="edicao-tomadores" hidden>
-        <h2 id="titulo-tomadores"></h2>
-        <form id="formulario-tomadores" method="post">
-            <div class="campos">
-                <label>CNPJ <input name="cnpj" maxlength="18" required></label>
-                <label>Nome <input name="nome" maxlength="200" required></label>
-                <label>Código do município (IBGE) <input name="codigoMunicipio" maxlength="7" inputmode="numeric"></label>
-                <label>E-mail <input name="email" type="email" maxlength="254"></label>
-                <label>Telefone <input name="telefone" type="tel" maxlength="20"></label>
-                <label>Endereço <input name="endereco" maxlength="500"></label>
-                <label>Observação interna <textarea name="observacao" maxlength="1000"></textarea></label>
-            </div>
-            <div class="acoes"><button class="botao" type="submit">Salvar tomador</button>
-                <button class="botao botao-contorno" type="button" data-cancelar="tomadores">Voltar</button></div>
-        </form>
-    </article>
+    <form id="formulario-tomadores" method="post" hidden>
+        <div class="campos">
+            <label>CNPJ <input name="cnpj" maxlength="18" required></label>
+            <label>Nome <input name="nome" maxlength="200" required></label>
+            <label>Código do município (IBGE) <input name="codigoMunicipio" maxlength="7" inputmode="numeric"></label>
+            <label>E-mail <input name="email" type="email" maxlength="254"></label>
+            <label>Telefone <input name="telefone" type="tel" maxlength="20"></label>
+            <label>Endereço <input name="endereco" maxlength="500"></label>
+            <label>Observação interna <textarea name="observacao" maxlength="1000"></textarea></label>
+        </div>
+        <div class="meio-janela-acoes">
+            <button class="botao" type="submit">Salvar tomador</button>
+            <button class="botao botao-contorno" type="button" data-cancelar-janela>Cancelar</button>
+        </div>
+    </form>
 </section>
 <section data-pagina="servicos" aria-labelledby="titulo-painel" hidden>
     <article class="card meio-cartao">
@@ -105,25 +148,28 @@
         </div>
         <div id="lista-servicos"></div>
     </article>
-    <article class="card meio-cartao" id="edicao-servicos" hidden>
-        <h2 id="titulo-servicos"></h2>
-        <form id="formulario-servicos" method="post">
-            <div class="campos">
-                <label>Nome <input name="nome" maxlength="40" required></label>
-                <label>Código de tributação nacional
-                    <input name="codigoTributacaoNacional" maxlength="6" inputmode="numeric" required>
-                </label>
-                <label>Código do município (IBGE)
-                    <input name="codigoMunicipio" maxlength="7" inputmode="numeric" required>
-                </label>
-                <label>Descrição para a nota <textarea name="descricao" maxlength="1000"></textarea></label>
-                <label>Valor padrão (R$) <input name="valorPadrao" type="number" min="0.01" step="0.01"></label>
-            </div>
-            <div class="acoes"><button class="botao" type="submit">Salvar serviço</button>
-                <button class="botao botao-contorno" type="button" data-cancelar="servicos">Voltar</button></div>
-        </form>
-    </article>
+    <form id="formulario-servicos" method="post" hidden>
+        <div class="campos">
+            <label>Nome <input name="nome" maxlength="40" required></label>
+            <label>Código de tributação nacional
+                <input name="codigoTributacaoNacional" maxlength="6" inputmode="numeric" required>
+            </label>
+            <label>Código do município (IBGE)
+                <input name="codigoMunicipio" maxlength="7" inputmode="numeric" required>
+            </label>
+            <label>Descrição para a nota <textarea name="descricao" maxlength="1000"></textarea></label>
+            <label>Valor padrão (R$) <input name="valorPadrao" type="number" min="0.01" step="0.01"></label>
+        </div>
+        <div class="meio-janela-acoes">
+            <button class="botao" type="submit">Salvar serviço</button>
+            <button class="botao botao-contorno" type="button" data-cancelar-janela>Cancelar</button>
+        </div>
+    </form>
 </section>
 
 <partial name="_PrepararNota" />
 <partial name="_AreasTitular" />
+@if (dasSimulado)
+{
+    <partial name="_DasSimulado" />
+}

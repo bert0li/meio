@@ -1,6 +1,6 @@
 namespace Meio.Domain.Entidade;
 
-/// <summary>NFS-e autorizada pelo emissor oficial.</summary>
+/// <summary>Resultado autorizado da emissão oficial ou simulada.</summary>
 public sealed class NotaFiscal : IEntidadeDaEmpresa
 {
     public required Guid Id
@@ -37,6 +37,11 @@ public sealed class NotaFiscal : IEntidadeDaEmpresa
     {
         get;
         init;
+    }
+
+    public bool Simulada
+    {
+        get; init;
     }
 
     public Guid? DocumentoXmlId

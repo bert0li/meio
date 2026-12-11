@@ -15,7 +15,8 @@ internal static class RotasMei
 {
     public static void MapearMei(this WebApplication aplicacao)
     {
-        var mei = aplicacao.MapGroup("/api/mei").WithTags("MEI").RequireAuthorization();
+        var mei = aplicacao.MapGroup("/api/mei").WithTags("MEI")
+            .RequireAuthorization(AutenticacaoMeio.PoliticaTitular);
         mei.MapGet("/empresas", ListarEmpresasAsync);
         mei.MapPost("/triagens", RegistrarTriagemAsync);
 
@@ -156,19 +157,13 @@ internal static class RotasMei
             return TypedResults.Forbid();
         }
 
-        var titular = await cadastro.BuscarUsuarioAsync(requisicao.TitularId, cancelamento);
-        if (titular?.EmailConfirmadoEm is null)
-        {
-            return TypedResults.NotFound();
-        }
-
         if (string.IsNullOrWhiteSpace(requisicao.ReferenciaVerificacao))
         {
             return TypedResults.Problem("Informe a referência da verificação da titularidade.", statusCode: 400);
         }
 
         var resultado = await servico.CadastrarEmpresaAsync(
-            titular.Id,
+            requisicao.TitularId,
             requisicao.Cnpj,
             requisicao.RazaoSocial,
             requisicao.NomeFantasia,

@@ -7,7 +7,7 @@ namespace Meio.Api.Servicos.Acesso;
 
 internal sealed class CorreioIdentidade(
     IOptions<ConfiguracaoCorreio> opcoes,
-    ILogger<CorreioIdentidade> registros)
+    ILogger<CorreioIdentidade> registros) : ICorreioIdentidade
 {
     private readonly ConfiguracaoCorreio configuracao = opcoes.Value;
 
@@ -67,4 +67,19 @@ internal sealed class CorreioIdentidade(
             registros.LogWarning("Falha no envio de mensagem de identidade. Código SMTP {Codigo}.", excecao.StatusCode);
         }
     }
+}
+
+internal interface ICorreioIdentidade
+{
+    bool UsaCaixaLocal
+    {
+        get;
+    }
+
+    bool UsaSmtpLocal
+    {
+        get;
+    }
+
+    Task EnviarAsync(string destinatario, string assunto, string destino, CancellationToken cancelamento);
 }

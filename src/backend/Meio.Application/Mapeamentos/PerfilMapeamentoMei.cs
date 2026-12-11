@@ -12,7 +12,8 @@ public sealed class PerfilMapeamentoMei : Profile
     /// <summary>Configura os mapas unidirecionais do domínio para os DTOs.</summary>
     public PerfilMapeamentoMei()
     {
-        CreateMap<Usuario, ContaAcessoDto>();
+        CreateMap<Usuario, ContaAcessoDto>()
+            .ForMember(item => item.TermosVigentes, opcoes => opcoes.Ignore());
         CreateMap<Empresa, EmpresaMeiDto>();
         CreateMap<Convite, ConviteMeiDto>();
         CreateMap<Tomador, TomadorMeiDto>();

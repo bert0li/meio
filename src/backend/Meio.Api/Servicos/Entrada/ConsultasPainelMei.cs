@@ -31,7 +31,8 @@ internal sealed class ConsultasPainelMei(ContextoBancoMeio banco, TimeProvider r
                select new NotaPainelDto(pedido.Id, pedido.NomeTomadorNaEmissao, pedido.DescricaoServicoNaEmissao,
                    pedido.Valor, pedido.DataPrestacao, pedido.Situacao, pedido.SolicitadoEm,
                    nota == null ? null : nota.Numero, nota == null ? null : nota.ChaveAcesso,
-                   nota == null ? null : nota.DocumentoPdfId, nota == null ? null : nota.DocumentoXmlId);
+                   nota == null ? null : nota.DocumentoPdfId, nota == null ? null : nota.DocumentoXmlId,
+                   pedido.Simulada, pedido.DataPrestacaoCorrigida);
     }
 
     public IQueryable<EventoNotaPainelDto> Eventos(Guid empresaId, Guid pedidoId) =>

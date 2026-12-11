@@ -20,6 +20,11 @@ public sealed class UnidadeDeTrabalho(ContextoBancoMeio contexto) : IUnidadeDeTr
             await contexto.SaveChangesAsync(cancelamento);
             return true;
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            contexto.ChangeTracker.Clear();
+            return false;
+        }
         catch (DbUpdateException excecao) when (excecao.InnerException is MySqlException { Number: 1062 })
         {
             contexto.ChangeTracker.Clear();

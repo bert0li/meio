@@ -6,6 +6,7 @@ namespace Meio.Api.Rotas.Acesso;
 
 internal static class RotasIdentidade
 {
+    private const string AtivacaoOperador = "/identidade/ativar-operador";
     private const string Cadastro = "/identidade/cadastrar";
     private const string Recuperacao = "/identidade/recuperar";
     private const string Redefinicao = "/identidade/redefinir";
@@ -28,6 +29,10 @@ internal static class RotasIdentidade
         grupo.MapGet("/confirmar", (HttpContext contexto, IAntiforgery protecao, string id, string codigo) =>
             Formulario(contexto, protecao, "Confirmar e-mail", Confirmacao, ocultos: Credencial(id, codigo)));
         grupo.MapPost("/confirmar", ConfirmarAsync);
+        grupo.MapGet("/ativar-operador", (HttpContext contexto, IAntiforgery protecao, string id, string codigo) =>
+            Formulario(contexto, protecao, "Ativar conta de operador", AtivacaoOperador,
+                senhaNova: true, ocultos: Credencial(id, codigo)));
+        grupo.MapPost("/ativar-operador", AtivarOperadorAsync);
         grupo.MapGet("/reenviar-confirmacao", (HttpContext contexto, IAntiforgery protecao) =>
             Formulario(contexto, protecao, "Reenviar confirmação de e-mail", Reenvio, email: true));
         grupo.MapPost("/reenviar-confirmacao", ReenviarConfirmacaoAsync);
@@ -44,7 +49,7 @@ internal static class RotasIdentidade
     }
 
     private static async Task<IResult> CadastrarAsync(
-        HttpContext contexto, IAntiforgery protecao, ServicoContas contas, CorreioIdentidade correio,
+        HttpContext contexto, IAntiforgery protecao, ServicoContas contas, ICorreioIdentidade correio,
         CancellationToken cancelamento)
     {
         var formulario = await LerFormularioAsync(contexto, protecao, cancelamento);
@@ -69,7 +74,7 @@ internal static class RotasIdentidade
     }
 
     private static async Task<IResult> SolicitarRecuperacaoAsync(
-        HttpContext contexto, IAntiforgery protecao, ServicoContas contas, CorreioIdentidade correio,
+        HttpContext contexto, IAntiforgery protecao, ServicoContas contas, ICorreioIdentidade correio,
         CancellationToken cancelamento)
     {
         var formulario = await LerFormularioAsync(contexto, protecao, cancelamento);
@@ -87,7 +92,7 @@ internal static class RotasIdentidade
     }
 
     private static async Task<IResult> ReenviarConfirmacaoAsync(
-        HttpContext contexto, IAntiforgery protecao, ServicoContas contas, CorreioIdentidade correio,
+        HttpContext contexto, IAntiforgery protecao, ServicoContas contas, ICorreioIdentidade correio,
         CancellationToken cancelamento)
     {
         var formulario = await LerFormularioAsync(contexto, protecao, cancelamento);
@@ -114,6 +119,24 @@ internal static class RotasIdentidade
         var confirmado = await contas.ConfirmarAsync(id, formulario["codigo"].ToString(), cancelamento);
         return Mensagem(confirmado ? "E-mail confirmado." : "O código é inválido ou expirou.",
             mostrarReenvio: !confirmado);
+    }
+
+    private static async Task<IResult> AtivarOperadorAsync(
+        HttpContext contexto, IAntiforgery protecao, ServicoContas contas, CancellationToken cancelamento)
+    {
+        var formulario = await LerFormularioAsync(contexto, protecao, cancelamento);
+        if (formulario is null || !Guid.TryParse(formulario["id"], out var id))
+        {
+            return TypedResults.BadRequest();
+        }
+
+        var ativado = await contas.AtivarOperadorAsync(
+            id, formulario["codigo"].ToString(), formulario["senha"].ToString(), cancelamento);
+        return Mensagem(ativado
+                ? "Conta de operador ativada. Entre com a senha que você definiu."
+                : "O link é inválido ou expirou, ou a senha não atende aos critérios. Use ao menos 12 caracteres, "
+                    + "com maiúscula, minúscula, número e símbolo.",
+            mostrarReenvio: !ativado);
     }
 
     private static async Task<IResult> RedefinirAsync(HttpContext contexto, IAntiforgery protecao, ServicoContas contas,
@@ -180,7 +203,7 @@ internal static class RotasIdentidade
             """);
     }
 
-    private static string? OrientacaoDeEntrega(CorreioIdentidade correio)
+    private static string? OrientacaoDeEntrega(ICorreioIdentidade correio)
     {
         if (correio.UsaCaixaLocal)
         {

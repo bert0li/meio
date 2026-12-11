@@ -9,10 +9,12 @@ public sealed class Usuario
         init;
     }
 
+    private string nome = "";
+
     public required string Nome
     {
-        get;
-        init;
+        get => nome;
+        init => nome = value;
     }
 
     public required string Email
@@ -30,7 +32,7 @@ public sealed class Usuario
     public DateTimeOffset? DesativadoEm
     {
         get;
-        init;
+        private set;
     }
 
     public string? VersaoTermos
@@ -66,7 +68,27 @@ public sealed class Usuario
     public bool OperadorMei
     {
         get;
-        private set;
+        init;
+    }
+
+    /// <summary>Indica se o operador tem permissão de administração.</summary>
+    public bool EhAdm
+    {
+        get; private set;
+    }
+
+    /// <summary>Atualiza o nome e a permissão administrativa do operador.</summary>
+    public void AtualizarOperador(string nome, bool ehAdm)
+    {
+        this.nome = nome;
+        EhAdm = ehAdm;
+    }
+
+    /// <summary>Inativa o acesso e registra a revogação das sessões.</summary>
+    public void Inativar(DateTimeOffset instante)
+    {
+        DesativadoEm = instante;
+        RegistrarSaida(instante);
     }
 
     public DateTimeOffset? SessoesRevogadasEm

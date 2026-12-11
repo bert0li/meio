@@ -17,7 +17,10 @@ namespace Meio.Api.Seguranca;
 internal static class AutenticacaoMeio
 {
     public const string PoliticaSessao = "sessao-meio";
+    public const string PoliticaTitular = "titular-mei";
     public const string PoliticaOperacao = "operacao-mei";
+    public const string PoliticaAdministracao = "administracao-operadores";
+    private const string Administrador = "operador-administrador";
     private const string TermosVigentes = "termos-vigentes";
     private const string Operador = "operador-mei";
 
@@ -62,7 +65,8 @@ internal static class AutenticacaoMeio
         construtor.Services.Configure<DataProtectionTokenProviderOptions>(opcoes =>
             opcoes.TokenLifespan = TimeSpan.FromHours(1));
         construtor.Services.AddScoped<ServicoContas>();
-        construtor.Services.AddScoped<CorreioIdentidade>();
+        construtor.Services.AddScoped<ServicoOperadores>();
+        construtor.Services.AddScoped<ICorreioIdentidade, CorreioIdentidade>();
         construtor.Services.AddSingleton(_ => PartitionedRateLimiter.Create<Guid, Guid>(id =>
             RateLimitPartition.GetFixedWindowLimiter(id, _ => new FixedWindowRateLimiterOptions
             {
@@ -116,9 +120,21 @@ internal static class AutenticacaoMeio
             .RequireClaim(TermosVigentes, "sim").Build();
         opcoes.FallbackPolicy = opcoes.DefaultPolicy;
         opcoes.AddPolicy(PoliticaSessao, politica => politica.RequireAuthenticatedUser());
+        opcoes.AddPolicy(PoliticaTitular, politica => politica.RequireAuthenticatedUser()
+            .RequireClaim(TermosVigentes, "sim").RequireClaim(Operador, "nao"));
         opcoes.AddPolicy(PoliticaOperacao, politica => politica.RequireAuthenticatedUser()
             .RequireClaim(TermosVigentes, "sim").RequireClaim(Operador, "sim"));
+        opcoes.AddPolicy(PoliticaAdministracao, politica => politica.RequireAuthenticatedUser()
+            .RequireClaim(TermosVigentes, "sim").RequireClaim(Operador, "sim").RequireClaim(Administrador, "sim"));
     }
+
+    public static bool PodeAdministrar(ClaimsPrincipal usuario) => usuario.HasClaim(Administrador, "sim")
+        && usuario.HasClaim(Operador, "sim") && usuario.HasClaim(TermosVigentes, "sim");
+
+    public static bool TemTermosVigentes(ClaimsPrincipal usuario) => usuario.HasClaim(TermosVigentes, "sim");
+
+    public static bool AceitouTermos(Usuario usuario, string? versao) =>
+        usuario.VersaoTermos == versao && usuario.TermosAceitosEm.HasValue;
 
     private static async Task ValidarSessaoAsync(TokenValidatedContext contexto)
     {
@@ -149,13 +165,14 @@ internal static class AutenticacaoMeio
         var sessaoLocal = new ClaimsIdentity(
             [new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString())],
             JwtBearerDefaults.AuthenticationScheme);
-        if (usuario.OperadorMei)
+        sessaoLocal.AddClaim(new Claim(Operador, usuario.OperadorMei ? "sim" : "nao"));
+        if (usuario is { OperadorMei: true, EhAdm: true })
         {
-            sessaoLocal.AddClaim(new Claim(Operador, "sim"));
+            sessaoLocal.AddClaim(new Claim(Administrador, "sim"));
         }
 
         var versao = http.RequestServices.GetRequiredService<IConfiguration>()["Cadastro:VersaoTermos"];
-        if (usuario.VersaoTermos == versao && usuario.TermosAceitosEm.HasValue)
+        if (AceitouTermos(usuario, versao))
         {
             sessaoLocal.AddClaim(new Claim(TermosVigentes, "sim"));
         }

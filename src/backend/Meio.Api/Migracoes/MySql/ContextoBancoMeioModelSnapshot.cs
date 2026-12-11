@@ -33,14 +33,34 @@ namespace Meio.Api.Migracoes.MySql
                     b.Property<Guid>("AutorizadoPorUsuarioId")
                         .HasColumnType("char(36)");
 
+                    b.Property<string>("DadosFiscaisSimulacao")
+                        .HasMaxLength(4000)
+                        .HasColumnType("varchar(4000)");
+
                     b.Property<int?>("DiaDoMes")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DiaPrestacao")
                         .HasColumnType("int");
 
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("char(36)");
 
+                    b.Property<DateTime?>("InicioSimulacao")
+                        .HasColumnType("date");
+
                     b.Property<DateTime?>("PausadoEm")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("ReautorizacaoPendente")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int?>("RegraPrestacao")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("Revisao")
+                        .IsConcurrencyToken()
+                        .HasColumnType("char(36)");
 
                     b.Property<Guid>("ServicoPrestadoId")
                         .HasColumnType("char(36)");
@@ -470,6 +490,54 @@ namespace Meio.Api.Migracoes.MySql
                     b.ToTable("encaminhamentos", (string)null);
                 });
 
+            modelBuilder.Entity("Meio.Domain.Entidade.EventoDasSimulado", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid?>("GuiaId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime?>("LimiteAcolhimento")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("MesReferencia")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("OcorridoEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Revisao")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<Guid?>("UsuarioId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<decimal?>("Valor")
+                        .HasPrecision(19, 2)
+                        .HasColumnType("decimal(19,2)");
+
+                    b.Property<DateTime?>("Vencimento")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("EmpresaId", "Id");
+
+                    b.HasIndex("EmpresaId", "MesReferencia", "Revisao")
+                        .IsUnique();
+
+                    b.ToTable("eventos_das_simulado", (string)null);
+                });
+
             modelBuilder.Entity("Meio.Domain.Entidade.EventoNotaFiscal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -655,6 +723,9 @@ namespace Meio.Api.Migracoes.MySql
                     b.Property<Guid>("PedidoNotaFiscalId")
                         .HasColumnType("char(36)");
 
+                    b.Property<bool>("Simulada")
+                        .HasColumnType("tinyint(1)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ChaveAcesso")
@@ -739,7 +810,12 @@ namespace Meio.Api.Migracoes.MySql
                         .HasColumnType("date");
 
                     b.Property<DateTime>("DataPrestacao")
+                        .IsConcurrencyToken()
                         .HasColumnType("date");
+
+                    b.Property<bool>("DataPrestacaoCorrigida")
+                        .IsConcurrencyToken()
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<string>("DescricaoServicoNaEmissao")
                         .IsRequired()
@@ -754,6 +830,9 @@ namespace Meio.Api.Migracoes.MySql
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("char(36)");
 
+                    b.Property<bool>("EnvioSimuladoConfirmado")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("IdentificadorDps")
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
@@ -766,7 +845,11 @@ namespace Meio.Api.Migracoes.MySql
                     b.Property<Guid>("ServicoPrestadoId")
                         .HasColumnType("char(36)");
 
+                    b.Property<bool>("Simulada")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<int>("Situacao")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.Property<DateTime>("SolicitadoEm")
@@ -792,6 +875,8 @@ namespace Meio.Api.Migracoes.MySql
 
                     b.HasIndex("EmpresaId", "AgendamentoNotaFiscalId", "CompetenciaAgendamento")
                         .IsUnique();
+
+                    b.HasIndex("Simulada", "Situacao", "SolicitadoEm");
 
                     b.ToTable("pedidos_nota_fiscal", (string)null);
                 });
@@ -1068,6 +1153,12 @@ namespace Meio.Api.Migracoes.MySql
                     b.Property<DateTime?>("DesativadoEm")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<ulong>("EhAdm")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit(1)")
+                        .HasDefaultValue(0ul)
+                        .HasColumnName("ehAdm");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(254)
@@ -1115,6 +1206,8 @@ namespace Meio.Api.Migracoes.MySql
 
                     b.HasIndex("EmissorIdentidade", "SujeitoIdentidade")
                         .IsUnique();
+
+                    b.HasIndex("OperadorMei", "EhAdm");
 
                     b.ToTable("usuarios", (string)null);
                 });
@@ -1667,6 +1760,15 @@ namespace Meio.Api.Migracoes.MySql
                     b.HasOne("Meio.Domain.Entidade.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Meio.Domain.Entidade.EventoDasSimulado", b =>
+                {
+                    b.HasOne("Meio.Domain.Entidade.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

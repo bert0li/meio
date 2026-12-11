@@ -19,6 +19,8 @@
             <option value="NaFila">Na fila</option><option value="Autorizado">Autorizadas</option>
             <option value="Rejeitado">Rejeitadas</option><option value="ResultadoIncerto">Resultado em verificação</option>
             <option value="EnvioCancelado">Envio cancelado</option>
+            <option value="AguardandoAutorizacao">Aguardando autorização</option>
+            <option value="RevisarPrestacao">Revisar prestação</option>
         </select>
     </article>
     <partial name="_ConsultaPainel" model='("notas", "Notas de serviço")' />
@@ -55,8 +57,11 @@
 </section>
 <section data-pagina="chamados" hidden>
     <article class="card meio-cartao">
-        <h2>Abrir chamado</h2>
-        <form id="abrir-chamado">
+        <div class="meio-cartao-topo">
+            <h2>Atendimento</h2>
+            <button class="botao" id="novo-chamado" type="button">Abrir chamado</button>
+        </div>
+        <form id="abrir-chamado" hidden>
             <label>Assunto
                 <select name="assunto" required>
                     <option>Cadastro</option><option>Nota</option><option>DAS</option>

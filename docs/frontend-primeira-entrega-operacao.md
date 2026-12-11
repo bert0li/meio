@@ -2,24 +2,24 @@
 
 A página pública abre em `/`, a entrada em `/acesso`, o painel do titular em `/painel` e o painel do operador em `/operacao`. As páginas funcionam no navegador de desktop e celular. O Swagger continua em `/swagger` no HTTPS local de desenvolvimento.
 
+Depois do aceite dos termos, **Abrir painel** leva cada conta à área do seu perfil. Links diretos para o outro painel são redirecionados. **Minha empresa** é exclusiva do titular. A equipe gerencia empresas pela área de operação e só pode indicar contas de titular no cadastro verificado. A API aplica essa separação também a chamadas diretas. [Separação entre os painéis](planejamento-separacao-paineis.md)
+
 ## Teste no Mac
 
 Abra a pasta raiz do repositório no VS Code, com a extensão C# instalada, e pressione **F5**. A configuração **Meio Desenvolvimento** compila a API e usa o perfil local definido no projeto. As mensagens da aplicação aparecem no terminal integrado.
 
 1. Inicie o MySQL local, confirme a conexão no User Secrets e rode `dotnet run --project src/backend/Meio.Api --launch-profile "Meio Desenvolvimento"`. Esse perfil aplica as migrações automaticamente.
-2. Configure o SMTP de desenvolvimento. Abra `https://localhost:5080` e use **Entrar o sistema**. Crie uma conta de titular e outra para o operador, confirme os e-mails e aceite os termos. [Guia de autenticação](autenticacao-meio-operacao.md#smtp-de-desenvolvimento)
-3. Em uma **base descartável**, use uma sessão administrativa do MySQL para conceder o papel de operador à conta de teste. Substitua o e-mail antes de executar e confirme que a alteração afetou somente essa conta.
+2. Configure o SMTP de desenvolvimento. Abra `https://localhost:5080` e use **Entrar o sistema**. Crie uma conta de titular, confirme o e-mail e aceite os termos. [Guia de autenticação](autenticacao-meio-operacao.md#smtp-de-desenvolvimento)
+3. Configure os dois [operadores iniciais](operadores-iniciais.md) nos User Secrets e reinicie a API. Se você já criou uma conta comum para o operador, escolha outro e-mail para a conta provisionada.
+4. Use perfis de navegador separados para titular e operador. Mantenha aberto o painel do titular que enviou os dados fictícios. Em outro perfil, entre com o operador e abra [Operação](https://localhost:5080/operacao). Em **Solicitações de empresa → Em análise**, localize a empresa pelo CNPJ e clique em **Abrir**. Escolha **Aprovar**, preencha **Referência da verificação de titularidade** com um identificador de teste, como `CONFERENCIA-LOCAL-001`, e clique em **Registrar decisão**. Para testar uma solicitação com pendências, use **Solicitar ajuste**, corrija no painel do titular e retome a análise.
+5. Com a solicitação **Aprovada** aberta, clique em **Emitir convite gratuito**. Volte ao [painel do titular](https://localhost:5080/painel), recarregue a página e clique em **Aceitar convite gratuito** na seção **Ativação do acesso**. Confira a mensagem **Acesso ativo** e verifique após recarregar se **Tomadores** e **Serviços** continuam disponíveis.
+6. Use outra empresa fictícia para testar a assinatura. Depois da ativação, cadastre, consulte e edite um tomador e um serviço. O CNPJ identifica o tomador e permanece fixo na edição.
 
-   ```sql
-   UPDATE usuarios
-   SET OperadorMei = 1
-   WHERE Email = 'operador@example.test'
-     AND EmailConfirmadoEm IS NOT NULL
-     AND DesativadoEm IS NULL;
-   ```
+### Cadastrar um tomador e um serviço no Chrome
 
-4. Use perfis de navegador separados para titular e operador. Pelo painel do titular, envie os dados fictícios da empresa. Pela operação, solicite um ajuste, corrija pelo titular e depois aprove. A aprovação registra a referência da conferência de titularidade.
-5. Emita e aceite um convite para uma empresa de teste. Use outra empresa fictícia para testar a assinatura. Depois da ativação, cadastre, consulte e edite um tomador e um serviço. O CNPJ identifica o tomador e permanece fixo na edição.
+1. Entre como titular da empresa ativa e abra o [painel](https://localhost:5080/painel). Em **Tomadores → Novo tomador**, informe o CNPJ fictício `TESTETOMADOR44` e o nome `Tomador de teste`. O código IBGE, e-mail, telefone, endereço e observação são opcionais. Clique em **Salvar tomador**.
+2. Em **Serviços → Novo serviço**, informe o nome `Serviço de teste`, o código de tributação nacional `010101` e o código IBGE `3550308`. Para testar os campos opcionais, use `Serviço fictício para teste` como descrição e `120,00` como valor padrão. Clique em **Salvar serviço**. Os códigos deste exemplo servem para validar o formulário local.
+3. Confira a mensagem **Cadastro salvo** e o novo registro na lista após cada ação. Recarregue o painel, volte aos dois menus e use **Consultar ou editar** para verificar os dados salvos.
 
 ## Homologação do Asaas
 

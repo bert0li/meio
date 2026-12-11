@@ -11,6 +11,11 @@ public sealed class ServicoDasMei(
     RegrasFiscais regras,
     TimeProvider relogio)
 {
+    private static readonly TimeZoneInfo FusoBrasil = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+
+    internal static DateOnly DataEmBrasilia(DateTimeOffset instante) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instante, FusoBrasil).DateTime);
+
     public async Task<ResumoDas?> ConsultarAsync(Guid empresaId, DateOnly mes, CancellationToken cancelamento)
     {
         var competencia = await competencias.BuscarPrimeiroAsync(
@@ -34,7 +39,7 @@ public sealed class ServicoDasMei(
             item => item.ConfirmadoEm,
             cancelamento);
 
-        var hoje = DateOnly.FromDateTime(relogio.GetUtcNow().UtcDateTime);
+        var hoje = DataEmBrasilia(relogio.GetUtcNow());
         var situacao = regras.AvaliarDas(mes, hoje, guia?.Vencimento, pagamento?.DataPagamento);
         return new ResumoDas(competencia, guia, pagamento, situacao);
     }

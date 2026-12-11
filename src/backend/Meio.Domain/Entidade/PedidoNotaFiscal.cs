@@ -84,13 +84,28 @@ public sealed class PedidoNotaFiscal : IEntidadeDaEmpresa
     public required DateOnly DataPrestacao
     {
         get;
-        init;
+        set;
+    }
+
+    public bool Simulada
+    {
+        get; set;
+    }
+
+    public bool DataPrestacaoCorrigida
+    {
+        get; set;
+    }
+
+    public bool EnvioSimuladoConfirmado
+    {
+        get; set;
     }
 
     public required SituacaoPedidoNotaFiscal Situacao
     {
         get;
-        init;
+        set;
     }
 
     public required DateTimeOffset SolicitadoEm
@@ -114,5 +129,7 @@ public enum SituacaoPedidoNotaFiscal
     ResultadoIncerto,
     Autorizado,
     Rejeitado,
-    EnvioCancelado
+    EnvioCancelado,
+    RevisarPrestacao,
+    AguardandoAutorizacao
 }

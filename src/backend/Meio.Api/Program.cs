@@ -6,8 +6,11 @@ using Meio.Api.Rotas.Acesso;
 using Meio.Api.Rotas.Mei;
 using Meio.Api.Rotas.Simulacoes;
 using Meio.Api.Seguranca;
+using Meio.Api.Servicos.Acesso;
 using Meio.Api.Servicos.Entrada;
+using Meio.Api.Servicos.Fiscal;
 using Meio.Application.InjecaoDeDependencia;
+using Meio.Application.Servicos.Mei;
 using Meio.Infrastructure.InjecaoDeDependencia;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication;
@@ -16,6 +19,13 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 if (args is [MigracaoPublicacao.Conferir or MigracaoPublicacao.Aplicar])
 {
     Environment.ExitCode = await MigracaoPublicacao.ExecutarAsync(args[0] == MigracaoPublicacao.Aplicar);
+    return;
+}
+
+if (args is [HomologacaoNfse.Comando, .. var argumentosHomologacao])
+{
+    var configuracao = WebApplication.CreateBuilder([]).Configuration;
+    Environment.ExitCode = await HomologacaoNfse.ExecutarAsync(configuracao, argumentosHomologacao);
     return;
 }
 
@@ -28,6 +38,23 @@ construtor.Services.AddScoped<ConsultasPainelMei>();
 construtor.Services.AddScoped<ServicoChamadosMei>();
 construtor.Services.AdicionarAplicacao();
 construtor.Services.AdicionarInfraestrutura(FabricaContextoMigracoes.NomeAssemblyMigracoes);
+
+var nfseSimulada = RotasNfseSimulada.Habilitada(construtor.Environment, construtor.Configuration)
+    && AutenticacaoMeio.EstaHabilitada(construtor.Configuration, construtor.Environment);
+if (nfseSimulada)
+{
+    construtor.Services.AddSingleton<EmissorNfseSimulado>();
+    construtor.Services.AddScoped<ServicoNfseSimulada>();
+    construtor.Services.AddHostedService<ProcessadorNfseSimulada>();
+}
+
+var dasSimulado = RotasDasSimulado.Habilitada(construtor.Environment, construtor.Configuration)
+    && AutenticacaoMeio.EstaHabilitada(construtor.Configuration, construtor.Environment);
+if (dasSimulado)
+{
+    construtor.Services.AddScoped<ServicoDasSimulado>();
+    construtor.Services.AddHostedService<ProcessadorDasSimulado>();
+}
 
 var aplicacao = construtor.Build();
 aplicacao.UseForwardedHeaders();
@@ -56,6 +83,15 @@ if (AutenticacaoMeio.EstaHabilitada(aplicacao.Configuration, aplicacao.Environme
     aplicacao.MapearMei();
     aplicacao.MapearEntradaMei();
     aplicacao.MapearPainelMei();
+    if (nfseSimulada)
+    {
+        aplicacao.MapearNfseSimulada();
+    }
+
+    if (dasSimulado)
+    {
+        aplicacao.MapearDasSimulado();
+    }
 }
 else
 {
@@ -87,6 +123,7 @@ if (aplicacao.Environment.IsDevelopment())
 aplicacao.MapRazorPages().AllowAnonymous().ExcludeFromDescription();
 
 await MigracaoLocal.AplicarSeHabilitadaAsync(aplicacao);
+await InicializacaoOperadores.ExecutarAsync(aplicacao);
 aplicacao.Run();
 
 /// <summary>Ponto de entrada da API do Meio e dos testes de integração HTTP.</summary>

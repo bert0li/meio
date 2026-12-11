@@ -6,7 +6,7 @@
 }
 <div class="cabecalho-painel">
     <p>Área do operador</p>
-    <h1>Solicitações de empresa</h1>
+    <h1 id="titulo-painel">Solicitações de empresa</h1>
 </div>
 <article class="card meio-cartao" id="fila-operacao">
     <label class="controle-filtro">Situação
@@ -27,6 +27,7 @@
     </div>
     <dl id="dados-solicitacao" class="dados"></dl>
     <ul id="pendencias-operador" hidden></ul>
+    <button class="botao" type="button" id="abrir-decisao" hidden>Analisar solicitação</button>
     <form id="formulario-decisao" method="post" hidden>
         <div class="campos">
             <label>Decisão

@@ -29,7 +29,10 @@ internal static class RotasAcesso
             .WithSummary("Consome a credencial de renovação e emite um novo par de tokens.")
             .Produces<TokensAcessoDto>().ProducesValidationProblem().ProducesProblem(401);
         grupo.MapGet("/conta", (HttpContext contexto, IMapper mapeador) =>
-            TypedResults.Ok(mapeador.Map<ContaAcessoDto>(ObterUsuario(contexto))))
+            TypedResults.Ok(mapeador.Map<ContaAcessoDto>(ObterUsuario(contexto)) with
+            {
+                TermosVigentes = AutenticacaoMeio.TemTermosVigentes(contexto.User)
+            }))
             .RequireAuthorization(AutenticacaoMeio.PoliticaSessao)
             .WithSummary("Consulta a conta autenticada.");
         grupo.MapPost("/termos", AceitarTermosAsync)
@@ -158,7 +161,7 @@ internal static class RotasAcesso
                     <section id="conta" hidden>
                         <p id="nome"></p>
                         {ExibirTermos(configuracao)}
-                        <p><a class="botao" id="abrir-painel" href="/painel">Abrir painel ↗</a></p>
+                        <p id="atalho-painel" hidden><a class="botao" id="abrir-painel">Abrir painel ↗</a></p>
                         <details>
                             <summary>Alterar senha</summary>
                             <form id="formulario-senha" method="post">
@@ -185,8 +188,9 @@ internal static class RotasAcesso
             ? $"""
                <form id="formulario-termos" method="post">
                    <input type="hidden" name="versao" value="{WebUtility.HtmlEncode(versao)}">
-                   <label><input type="checkbox" name="aceitou" value="sim" required>
-                       Aceito os <a href="{WebUtility.HtmlEncode(endereco)}">termos de uso</a>
+                   <label class="meio-opcao">
+                       <input type="checkbox" name="aceitou" value="sim" required>
+                       <span>Aceito os <a href="{WebUtility.HtmlEncode(endereco)}">termos de uso</a></span>
                    </label>
                    <button class="botao" type="submit">Confirmar</button>
                </form>

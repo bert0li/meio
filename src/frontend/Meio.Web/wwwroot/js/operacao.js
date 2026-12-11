@@ -1,5 +1,6 @@
+import { prepararJanelaFormulario } from "./janelas-painel.js";
 import { prepararAreasOperacao } from "./consultas-painel.js";
-import { avisar, elemento, lidar, mostrarPendencias, requisitar, rotulosSituacao, tabela } from "./painel.js";
+import { avisar, confirmarAcao, elemento, lidar, mostrarPendencias, requisitar, rotulosSituacao, tabela } from "./recursos-painel.js";
 
 const porId = (id) => document.getElementById(id);
 const rota = "/api/operacao/mei/solicitacoes";
@@ -8,14 +9,12 @@ let paginaAtual = 1;
 let areaAtual = "solicitacoes";
 
 export async function iniciarOperacao() {
-    const areas = prepararAreasOperacao();
-    const permissoes = await requisitar("/api/operacao/mei/permissoes-painel");
+    const areas = prepararAreasOperacao(atualizarPermissoes);
+    await atualizarPermissoes();
     for (const botao of document.querySelectorAll("[data-operacao]")) {
-        if (botao.hasAttribute("data-administracao")) {
-            botao.hidden = !permissoes.administracao;
-        }
         botao.addEventListener("click", lidar(async () => {
             areaAtual = botao.dataset.operacao;
+            porId("titulo-painel").textContent = botao.textContent.trim();
             for (const item of document.querySelectorAll("[data-operacao]")) {
                 item.classList.toggle("active", item === botao);
                 if (item === botao) {
@@ -39,19 +38,34 @@ export async function iniciarOperacao() {
     porId("filtro-situacao").addEventListener("change", lidar(() => listar(1)));
     porId("voltar-fila").addEventListener("click", lidar(() => listar(paginaAtual)));
     const formulario = porId("formulario-decisao");
+    const janelaDecisao = prepararJanelaFormulario("Analisar solicitação", formulario, porId("abrir-decisao"));
     formulario.elements.situacao.addEventListener("change", mostrarCampos);
     formulario.addEventListener("submit", lidar(async () => {
         const decisao = Object.fromEntries(new FormData(formulario));
         const resultado = await requisitar(`${rota}/${selecionada.id}`, "PATCH", decisao);
         exibir(resultado);
+        janelaDecisao.fechar();
         avisar("Decisão registrada.");
     }));
-    porId("emitir-convite").addEventListener("click", lidar(async () => {
-        await requisitar(`/api/operacao/mei/empresas/${selecionada.empresaId}/convites`, "POST", {});
-        porId("convite-operacao").hidden = true;
-        avisar("Convite emitido. O titular já pode aceitá-lo no painel.");
-    }));
+    porId("emitir-convite").addEventListener("click", () => {
+        confirmarAcao("Emitir convite gratuito", "O convite ficará disponível no painel do titular.", "Emitir convite",
+            () => requisitar(`/api/operacao/mei/empresas/${selecionada.empresaId}/convites`, "POST", {}), () => {
+                porId("convite-operacao").hidden = true;
+                avisar("Convite emitido. O titular já pode aceitá-lo no painel.");
+            });
+    });
     await listar(1);
+}
+
+async function atualizarPermissoes() {
+    const { administracao } = await requisitar("/api/operacao/mei/permissoes-painel");
+    for (const botao of document.querySelectorAll("[data-operacao][data-administracao]")) {
+        botao.hidden = !administracao;
+        if (!administracao && botao.dataset.operacao === areaAtual) {
+            document.querySelector('[data-operacao="solicitacoes"]').click();
+        }
+    }
+    return administracao;
 }
 
 async function listar(pagina) {
@@ -91,7 +105,7 @@ function exibir(pedido) {
     formulario.reset();
     formulario.elements.situacao.querySelector('option[value="Aprovada"]').disabled = pedido.triagem.pendencias.length > 0;
     formulario.elements.situacao.value = pedido.triagem.pendencias.length > 0 ? "AjusteSolicitado" : "Aprovada";
-    formulario.hidden = pedido.situacao !== "EmAnalise";
+    porId("abrir-decisao").hidden = pedido.situacao !== "EmAnalise";
     mostrarCampos();
     porId("convite-operacao").hidden = pedido.situacao !== "Aprovada";
 }

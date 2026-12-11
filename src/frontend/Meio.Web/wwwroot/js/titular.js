@@ -1,6 +1,8 @@
+import { agruparAcoes, criarJanela, prepararJanelaFormulario } from "./janelas-painel.js";
+import { prepararDasSimulado } from "./das-simulado.js";
 import { prepararTelaNota } from "./preparar-nota.js";
 import { dataPainel, descrever, prepararAreasTitular } from "./consultas-painel.js";
-import { avisar, lidar, moeda, mostrarPendencias, requisitar, rotulosSituacao, tabela } from "./painel.js";
+import { avisar, confirmarAcao, lidar, moeda, mostrarPendencias, requisitar, rotulosSituacao, tabela } from "./recursos-painel.js";
 
 const efeitos = {
     Preparando: "O checkout está sendo preparado. Atualize a situação em instantes.",
@@ -31,31 +33,41 @@ let empresaId;
 let ativacao;
 let aba = "empresa";
 let areasTitular;
+const janelasCadastro = {};
 const paginas = { tomadores: 1, servicos: 1 };
 
 const porId = (id) => document.getElementById(id);
 const rota = (sufixo) => `/api/mei/empresas/${empresaId}/${sufixo}`;
 
 export async function iniciarTitular(conta) {
-    areasTitular = prepararAreasTitular(rota, conta);
-    areasTitular["preparar-nota"] = prepararTelaNota(rota, abrirAba);
+    const telaNota = prepararTelaNota(rota, abrirAba);
+    areasTitular = prepararAreasTitular(rota, conta, telaNota.editarAgendamento);
+    if (porId("abrir-das")) {
+        areasTitular.das = prepararDasSimulado(rota);
+        porId("abrir-das").addEventListener("click", lidar(() => abrirAba("das")));
+    }
     porId("saudacao").textContent = "Olá, " + conta.nome;
-    porId("link-operacao").hidden = !conta.operadorMei;
-    porId("pedir-encaminhamento").addEventListener("submit", lidar(async (evento) => {
+    const encaminhamento = porId("pedir-encaminhamento");
+    const janelaContato = prepararJanelaFormulario("Solicitar contato contábil", encaminhamento,
+        porId("abrir-encaminhamento"));
+    encaminhamento.addEventListener("submit", lidar(async (evento) => {
         const formulario = evento.currentTarget;
         await requisitar("/api/mei/encaminhamentos", "POST", {
             motivo: formulario.elements.motivo.value,
             autorizaContato: formulario.elements.autorizaContato.checked
         });
         formulario.reset();
+        janelaContato.fechar();
         avisar("Pedido de contato registrado.");
     }));
-    porId("formulario-empresa").addEventListener("submit", lidar(enviarSolicitacao));
-    porId("aceitar-convite").addEventListener("click", lidar(async () => {
-        await requisitar(rota("convites/" + ativacao.conviteDisponivelId + "/aceite"), "POST");
-        await carregarAtivacao();
-        avisar("Convite aceito. Sua empresa está ativa.");
-    }));
+    prepararSolicitacaoEmpresa();
+    porId("aceitar-convite").addEventListener("click", () => {
+        confirmarAcao("Aceitar convite gratuito", "O aceite ativa o acesso desta empresa ao Meio.", "Aceitar convite",
+            () => requisitar(rota("convites/" + ativacao.conviteDisponivelId + "/aceite"), "POST"), async () => {
+                await carregarAtivacao();
+                avisar("Convite aceito. Sua empresa está ativa.");
+            });
+    });
     porId("assinar-plano").addEventListener("click", lidar(async () => {
         const novaAtivacao = await requisitar(rota("ativacao/checkout"), "POST");
         preencherAtivacao(novaAtivacao);
@@ -74,11 +86,10 @@ export async function iniciarTitular(conta) {
         botao.addEventListener("click", lidar(() => abrirAba(botao.dataset.aba)));
     }
     for (const tipo of Object.keys(configuracoes)) {
+        const formulario = porId("formulario-" + tipo);
+        janelasCadastro[tipo] = prepararJanelaFormulario(configuracoes[tipo].novo, formulario);
         document.querySelector(`[data-novo="${tipo}"]`).addEventListener("click", () => editar(tipo));
-        document.querySelector(`[data-cancelar="${tipo}"]`).addEventListener("click", () => {
-            porId("edicao-" + tipo).hidden = true;
-        });
-        porId("formulario-" + tipo).addEventListener("submit", lidar(() => salvar(tipo)));
+        formulario.addEventListener("submit", lidar(() => salvar(tipo)));
     }
 
     await carregarEmpresa();
@@ -114,6 +125,8 @@ async function carregarEmpresa() {
     mostrarPendencias(porId("pendencias-titular"), pedido?.triagem);
     porId("pedido-empresa").hidden = Boolean(pedido && pedido.situacao !== "AjusteSolicitado");
 
+    porId("abrir-pedido-empresa").textContent = pedido?.situacao === "AjusteSolicitado"
+        ? "Corrigir solicitação" : "Solicitar cadastro";
     if (pedido?.situacao === "AjusteSolicitado") {
         const formulario = porId("formulario-empresa");
         for (const [nome, valor] of Object.entries(pedido.dados)) {
@@ -127,18 +140,62 @@ async function carregarEmpresa() {
     }
 }
 
-async function enviarSolicitacao() {
+function prepararSolicitacaoEmpresa() {
     const formulario = porId("formulario-empresa");
-    const dados = Object.fromEntries(new FormData(formulario));
-    for (const campo of camposBooleanos) {
-        dados[campo] = formulario.elements[campo].checked;
+    const revisao = porId("revisao-empresa");
+    const abrir = porId("abrir-pedido-empresa");
+    const conteudo = document.createElement("div");
+    conteudo.append(formulario, revisao);
+    agruparAcoes(formulario);
+    const janela = criarJanela("Solicitar cadastro da empresa", conteudo, { tamanho: "ampla" });
+
+    function exibirFormulario() {
+        formulario.hidden = false;
+        revisao.hidden = true;
     }
-    for (const campo of ["estabelecimentos", "empregados", "faturamentoProjetado"]) {
-        dados[campo] = Number(dados[campo]);
+
+    abrir.addEventListener("click", () => {
+        exibirFormulario();
+        janela.definirTitulo(abrir.textContent);
+        janela.abrir({ foco: formulario.elements.cnpj });
+    });
+    porId("corrigir-pedido-empresa").addEventListener("click", () => {
+        exibirFormulario();
+        formulario.elements.cnpj.focus();
+    });
+
+    function dadosEmpresa() {
+        const dados = Object.fromEntries(Array.from(formulario.elements)
+            .filter(campo => campo.name && campo.type !== "hidden")
+            .map(campo => [campo.name, campo.value]));
+        for (const campo of camposBooleanos) {
+            dados[campo] = formulario.elements[campo].checked;
+        }
+        for (const campo of ["estabelecimentos", "empregados", "faturamentoProjetado"]) {
+            dados[campo] = Number(dados[campo]);
+        }
+        return dados;
     }
-    await requisitar("/api/mei/solicitacao", "POST", dados);
-    await carregarEmpresa();
-    avisar("Solicitação enviada para análise.");
+
+    formulario.addEventListener("submit", lidar(() => {
+        const dados = dadosEmpresa();
+        const lista = porId("dados-revisao-empresa");
+        lista.replaceChildren();
+        descrever(lista, Object.entries(dados).map(([nome, valor]) => {
+            const rotulo = formulario.elements[nome].labels?.[0]?.textContent.trim() ?? nome;
+            const exibicao = typeof valor === "boolean" ? (valor ? "Sim" : "Não") : valor;
+            return [rotulo, exibicao === "" ? null : exibicao];
+        }));
+        formulario.hidden = true;
+        revisao.hidden = false;
+        revisao.querySelector("h3").focus();
+    }));
+    porId("confirmar-pedido-empresa").addEventListener("click", lidar(async () => {
+        await requisitar("/api/mei/solicitacao", "POST", dadosEmpresa());
+        janela.fechar();
+        await carregarEmpresa();
+        avisar("Solicitação enviada para análise.");
+    }));
 }
 
 async function carregarAtivacao() {
@@ -201,7 +258,7 @@ async function abrirAba(nome) {
         botao.classList.toggle("active", atual);
         if (atual) {
             botao.setAttribute("aria-current", "page");
-            porId("titulo-painel").textContent = botao.textContent;
+            porId("titulo-painel").textContent = botao.querySelector(".meio-rotulo-menu")?.textContent ?? botao.textContent;
         } else {
             botao.removeAttribute("aria-current");
         }
@@ -221,11 +278,11 @@ async function listar(tipo, pagina) {
     paginas[tipo] = pagina;
     const config = configuracoes[tipo];
     tabela(porId("lista-" + tipo), config.colunas, itens, config.dados,
-        async (item) => editar(tipo, await requisitar(rota(`${tipo}/${item.id}`))),
+        async (item, disparador) => editar(tipo, await requisitar(rota(`${tipo}/${item.id}`)), disparador),
         "Consultar ou editar", pagina, nova => listar(tipo, nova));
 }
 
-function editar(tipo, item) {
+function editar(tipo, item, disparador) {
     const formulario = porId("formulario-" + tipo);
     formulario.reset();
     formulario.dataset.id = item?.id ?? "";
@@ -238,11 +295,9 @@ function editar(tipo, item) {
             campo.value = valor ?? "";
         }
     }
-    porId("titulo-" + tipo).textContent = item ? configuracoes[tipo].editar : configuracoes[tipo].novo;
-    const secao = porId("edicao-" + tipo);
-    secao.hidden = false;
-    secao.scrollIntoView({ block: "nearest" });
-    formulario.querySelector("input:not([readonly])").focus();
+    const janela = janelasCadastro[tipo];
+    janela.definirTitulo(item ? configuracoes[tipo].editar : configuracoes[tipo].novo);
+    janela.abrir({ disparador, foco: formulario.querySelector("input:not([readonly])") });
 }
 
 async function salvar(tipo) {
@@ -259,7 +314,10 @@ async function salvar(tipo) {
     }
 
     await requisitar(rota(id ? `${tipo}/${id}` : tipo), id ? "PATCH" : "POST", dados);
-    porId("edicao-" + tipo).hidden = true;
-    await listar(tipo, id ? paginas[tipo] : 1);
+    try {
+        await listar(tipo, paginas[tipo]);
+    } finally {
+        janelasCadastro[tipo].fechar();
+    }
     avisar("Cadastro salvo.");
 }

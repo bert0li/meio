@@ -16,10 +16,12 @@ internal sealed class ServicoContas(
     ContextoBancoMeio banco,
     UserManager<ContaIdentidade> contas,
     ConfiguracaoIdentidade configuracao,
-    CorreioIdentidade correio,
+    ICorreioIdentidade correio,
     PartitionedRateLimiter<Guid> limiteReenvio,
     TimeProvider relogio)
 {
+    private const string FinalidadeAtivacaoOperador = "ativar-operador-inicial";
+
     public static bool EmailValido(string email)
     {
         return email.Length is > 0 and <= 254 && new EmailAddressAttribute().IsValid(email);
@@ -33,23 +35,7 @@ internal sealed class ServicoContas(
             return false;
         }
 
-        var id = Guid.NewGuid();
-        var conta = new ContaIdentidade
-        {
-            Id = id,
-            Email = email,
-            UserName = email,
-            LockoutEnabled = true,
-            Perfil = new Usuario
-            {
-                Id = id,
-                Nome = nome,
-                Email = email,
-                CriadoEm = relogio.GetUtcNow(),
-                EmissorIdentidade = configuracao.Emissor,
-                SujeitoIdentidade = id.ToString()
-            }
-        };
+        var conta = CriarConta(nome, email);
         foreach (var validador in contas.PasswordValidators)
         {
             if (!(await validador.ValidateAsync(contas, conta, senha)).Succeeded)
@@ -63,23 +49,124 @@ internal sealed class ServicoContas(
             return true;
         }
 
+        var resultado = await GravarContaAsync(conta, senha, cancelamento);
+        if (resultado == ResultadoGravacao.Criada)
+        {
+            await EnviarConfirmacaoAsync(conta, cancelamento);
+        }
+
+        return resultado != ResultadoGravacao.Invalida;
+    }
+
+    public async Task<ResultadoContaOperador> CriarAdministradorInicialAsync(
+        string nome, string email, string? senhaDesenvolvimento, CancellationToken cancelamento)
+    {
+        if (await contas.FindByEmailAsync(email) is { } existente)
+        {
+            return await ClassificarOperadorExistenteAsync(existente.Id, cancelamento);
+        }
+
+        var conta = PrepararOperador(nome, email, ehAdm: true, senhaDesenvolvimento is not null);
+        var resultado = await GravarContaAsync(conta, senhaDesenvolvimento, cancelamento);
+        if (resultado == ResultadoGravacao.Duplicada)
+        {
+            var criadaPorOutraInstancia = await contas.FindByEmailAsync(email);
+            return criadaPorOutraInstancia is null
+                ? ResultadoContaOperador.Conflito
+                : await ClassificarOperadorExistenteAsync(criadaPorOutraInstancia.Id, cancelamento);
+        }
+
+        if (resultado == ResultadoGravacao.Invalida)
+        {
+            return ResultadoContaOperador.Invalido;
+        }
+
+        if (senhaDesenvolvimento is null)
+        {
+            await EnviarAtivacaoOperadorAsync(conta, cancelamento);
+        }
+
+        return ResultadoContaOperador.Criado;
+    }
+
+    public ContaIdentidade PrepararOperador(string nome, string email, bool ehAdm, bool emailConfirmado = false)
+    {
+        var conta = CriarConta(nome, email, operador: true, emailConfirmado);
+        conta.Perfil!.AtualizarOperador(nome, ehAdm);
+        return conta;
+    }
+
+    public async Task<ResultadoContaOperador> GravarOperadorAsync(
+        ContaIdentidade conta, CancellationToken cancelamento)
+    {
+        return await GravarContaAsync(conta, null, cancelamento) switch
+        {
+            ResultadoGravacao.Criada => ResultadoContaOperador.Criado,
+            ResultadoGravacao.Duplicada => ResultadoContaOperador.Conflito,
+            _ => ResultadoContaOperador.Invalido
+        };
+    }
+
+    private ContaIdentidade CriarConta(string nome, string email, bool operador = false, bool emailConfirmado = false)
+    {
+        var agora = relogio.GetUtcNow();
+        var id = Guid.NewGuid();
+        var perfil = new Usuario
+        {
+            Id = id,
+            Nome = nome,
+            Email = email,
+            CriadoEm = agora,
+            EmissorIdentidade = configuracao.Emissor,
+            SujeitoIdentidade = id.ToString(),
+            OperadorMei = operador
+        };
+        if (emailConfirmado)
+        {
+            perfil.ConfirmarEmail(agora);
+        }
+
+        return new ContaIdentidade
+        {
+            Id = id,
+            Email = email,
+            UserName = email,
+            LockoutEnabled = true,
+            EmailConfirmed = emailConfirmado,
+            Perfil = perfil
+        };
+    }
+
+    private async Task<ResultadoGravacao> GravarContaAsync(
+        ContaIdentidade conta, string? senha, CancellationToken cancelamento)
+    {
         cancelamento.ThrowIfCancellationRequested();
         try
         {
             // O armazenamento do Identity persiste a conta e o perfil relacionado no mesmo salvamento.
-            var resultado = await contas.CreateAsync(conta, senha);
-            if (!resultado.Succeeded)
+            var resultado = senha is null ? await contas.CreateAsync(conta) : await contas.CreateAsync(conta, senha);
+            if (resultado.Succeeded)
             {
-                return resultado.Errors.Any(erro => erro.Code is "DuplicateEmail" or "DuplicateUserName");
+                return ResultadoGravacao.Criada;
             }
+
+            return resultado.Errors.Any(erro => erro.Code is "DuplicateEmail" or "DuplicateUserName")
+                ? ResultadoGravacao.Duplicada
+                : ResultadoGravacao.Invalida;
         }
         catch (DbUpdateException excecao) when (excecao.InnerException is MySqlException { Number: 1062 })
         {
-            return true;
+            banco.ChangeTracker.Clear();
+            return ResultadoGravacao.Duplicada;
         }
+    }
 
-        await EnviarConfirmacaoAsync(conta, cancelamento);
-        return true;
+    private async Task<ResultadoContaOperador> ClassificarOperadorExistenteAsync(Guid id, CancellationToken cancelamento)
+    {
+        return await banco.Set<Usuario>().AnyAsync(
+            item => item.Id == id && item.OperadorMei && item.EhAdm && item.DesativadoEm == null, cancelamento)
+            ? ResultadoContaOperador.Existente
+            : ResultadoContaOperador.Conflito;
     }
 
     public async Task SolicitarConfirmacaoAsync(string email, CancellationToken cancelamento)
@@ -89,8 +176,9 @@ internal sealed class ServicoContas(
             return;
         }
 
-        if (!await banco.Set<Usuario>().AnyAsync(
-                usuario => usuario.Id == conta.Id && usuario.DesativadoEm == null, cancelamento))
+        var perfil = await banco.Set<Usuario>().AsNoTracking().SingleOrDefaultAsync(
+            usuario => usuario.Id == conta.Id && usuario.DesativadoEm == null, cancelamento);
+        if (perfil is null)
         {
             return;
         }
@@ -98,7 +186,14 @@ internal sealed class ServicoContas(
         using var permissao = limiteReenvio.AttemptAcquire(conta.Id);
         if (permissao.IsAcquired)
         {
-            await EnviarConfirmacaoAsync(conta, cancelamento);
+            if (AguardandoAtivacao(conta, perfil))
+            {
+                await EnviarAtivacaoOperadorAsync(conta, cancelamento);
+            }
+            else
+            {
+                await EnviarConfirmacaoAsync(conta, cancelamento);
+            }
         }
     }
 
@@ -112,13 +207,46 @@ internal sealed class ServicoContas(
         }
 
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
-        if (!(await contas.ConfirmEmailAsync(conta, token)).Succeeded)
+        var usuario = await banco.Set<Usuario>().SingleAsync(item => item.Id == id, cancelamento);
+        if (AguardandoAtivacao(conta, usuario) || !(await contas.ConfirmEmailAsync(conta, token)).Succeeded)
         {
             return false;
         }
 
-        var usuario = await banco.Set<Usuario>().SingleAsync(item => item.Id == id, cancelamento);
         usuario.ConfirmarEmail(relogio.GetUtcNow());
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return true;
+    }
+
+    public async Task<bool> AtivarOperadorAsync(Guid id, string codigo, string senha, CancellationToken cancelamento)
+    {
+        var token = Decodificar(codigo);
+        if (token is null || senha.Length is < 12 or > 128)
+        {
+            return false;
+        }
+
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        var perfis = await banco.Set<Usuario>().FromSqlInterpolated(
+            $"SELECT * FROM usuarios WHERE Id = {id} FOR UPDATE").ToListAsync(cancelamento);
+        var perfil = perfis.SingleOrDefault();
+        if (perfil is not { DesativadoEm: null }
+            || await contas.FindByIdAsync(id.ToString()) is not { } conta
+            || !AguardandoAtivacao(conta, perfil)
+            || !await contas.VerifyUserTokenAsync(conta, TokenOptions.DefaultProvider, FinalidadeAtivacaoOperador, token))
+        {
+            return false;
+        }
+
+        // AddPasswordAsync troca o carimbo de segurança e persiste a identidade dentro desta transação.
+        conta.EmailConfirmed = true;
+        if (!(await contas.AddPasswordAsync(conta, senha)).Succeeded)
+        {
+            return false;
+        }
+
+        perfil.ConfirmarEmail(relogio.GetUtcNow());
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
         return true;
@@ -198,6 +326,15 @@ internal sealed class ServicoContas(
         await EnviarAsync(conta, codigo, "/identidade/confirmar", "Confirme seu e-mail no Meio", cancelamento);
     }
 
+    private static bool AguardandoAtivacao(ContaIdentidade conta, Usuario perfil) =>
+        perfil.OperadorMei && perfil.EmailConfirmadoEm is null && !conta.EmailConfirmed && conta.PasswordHash is null;
+
+    public async Task EnviarAtivacaoOperadorAsync(ContaIdentidade conta, CancellationToken cancelamento)
+    {
+        var codigo = await contas.GenerateUserTokenAsync(conta, TokenOptions.DefaultProvider, FinalidadeAtivacaoOperador);
+        await EnviarAsync(conta, codigo, "/identidade/ativar-operador", "Ative sua conta de operador do Meio", cancelamento);
+    }
+
     private Task EnviarAsync(
         ContaIdentidade conta, string codigo, string rota, string assunto, CancellationToken cancelamento)
     {
@@ -225,4 +362,19 @@ internal sealed class ServicoContas(
             return null;
         }
     }
+
+    private enum ResultadoGravacao
+    {
+        Criada,
+        Duplicada,
+        Invalida
+    }
+}
+
+internal enum ResultadoContaOperador
+{
+    Criado,
+    Existente,
+    Conflito,
+    Invalido
 }

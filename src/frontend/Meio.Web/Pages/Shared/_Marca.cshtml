@@ -1,3 +1,6 @@
-<a class="marca" href="/" aria-label="Meio — página inicial">
-    <span aria-hidden="true">Mei<span class="marca-selo"></span></span>
+@{
+    var destino = ViewData["DestinoMarca"] as string;
+}
+<a class="marca" href="@(destino ?? "/")" aria-label="@(destino is null ? "Meio — página inicial" : "Meio — abrir painel")">
+    <span aria-hidden="true"><span class="marca-nome">Mei</span><span class="marca-selo"></span></span>
 </a>

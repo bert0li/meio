@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Meio.Api.Middleware;
 using Meio.Api.Seguranca;
+using Meio.Api.Servicos.Acesso;
 using Meio.Api.Servicos.Entrada;
 using Meio.Application.Dtos.Mei;
 using Meio.Domain.Entidade;
@@ -17,9 +18,11 @@ internal static class RotasPainelMei
 
     public static void MapearPainelMei(this WebApplication aplicacao)
     {
-        var titular = aplicacao.MapGroup("/api/mei/empresas/{empresaId:guid}").RequireAuthorization()
+        var titular = aplicacao.MapGroup("/api/mei/empresas/{empresaId:guid}")
+            .RequireAuthorization(AutenticacaoMeio.PoliticaTitular)
             .AddEndpointFilter<FiltroEmpresaMei>().WithTags("Painel do titular");
-        aplicacao.MapPost("/api/mei/encaminhamentos", PedirEncaminhamentoAsync).RequireAuthorization()
+        aplicacao.MapPost("/api/mei/encaminhamentos", PedirEncaminhamentoAsync)
+            .RequireAuthorization(AutenticacaoMeio.PoliticaTitular)
             .WithTags("Cadastro MEI");
         titular.MapGet("/painel/resumo", ConsultarResumoAsync);
         titular.MapGet("/procuracoes", ListarProcuracoesAsync);
@@ -62,10 +65,37 @@ internal static class RotasPainelMei
         operacao.MapPatch("/chamados/{id:guid}", (Guid id, ClaimsPrincipal usuario, AlterarSituacaoChamadoMei dados,
             ServicoChamadosMei servico, CancellationToken ct) => servico.AtualizarAsync(id, IdUsuario(usuario), dados, ct));
 
-        operacao.MapGet("/permissoes-painel", (ClaimsPrincipal usuario, IConfiguration configuracao) =>
-            TypedResults.Ok(new PermissoesPainelDto(PodeAdministrar(usuario, configuracao))));
-        operacao.MapGet("/regras-painel", ConsultarRegras);
-        operacao.MapGet("/usuarios-internos", ConsultarUsuariosAsync);
+        operacao.MapGet("/permissoes-painel", (ClaimsPrincipal usuario) =>
+            TypedResults.Ok(new PermissoesPainelDto(AutenticacaoMeio.PodeAdministrar(usuario))));
+        operacao.MapGet("/regras-painel", (ConjuntoRegrasNegocio regras) => TypedResults.Ok(regras))
+            .RequireAuthorization(AutenticacaoMeio.PoliticaAdministracao);
+        MapearOperadores(operacao);
+    }
+
+    private static void MapearOperadores(RouteGroupBuilder operacao)
+    {
+        var usuarios = operacao.MapGroup("/usuarios-internos")
+            .RequireAuthorization(AutenticacaoMeio.PoliticaAdministracao);
+        usuarios.MapGet("", (ServicoOperadores servico, CancellationToken ct, int pagina = 1) =>
+            servico.ListarAsync(pagina, ct))
+            .WithSummary("Lista os usuários operadores.")
+            .Produces<UsuarioInternoPainelDto[]>().ProducesProblem(400);
+        usuarios.MapGet("/{id:guid}", (Guid id, ServicoOperadores servico, CancellationToken ct) =>
+            servico.DetalharAsync(id, ct))
+            .WithSummary("Consulta os dados de um operador.")
+            .Produces<UsuarioInternoPainelDto>().Produces(404);
+        usuarios.MapPost("", (ClaimsPrincipal autor, CadastrarOperadorDto dados, ServicoOperadores servico,
+            CancellationToken ct) => servico.CadastrarAsync(IdUsuario(autor), dados, ct))
+            .WithSummary("Cadastra um operador e envia o link de ativação.")
+            .Produces<UsuarioInternoPainelDto>(201).ProducesProblem(400).ProducesProblem(409);
+        usuarios.MapPatch("/{id:guid}", (Guid id, ClaimsPrincipal autor, EditarOperadorDto dados,
+            ServicoOperadores servico, CancellationToken ct) => servico.EditarAsync(IdUsuario(autor), id, dados, ct))
+            .WithSummary("Altera o nome e a permissão administrativa de um operador.")
+            .Produces(204).ProducesProblem(400).Produces(404).ProducesProblem(409);
+        usuarios.MapDelete("/{id:guid}", (Guid id, ClaimsPrincipal autor, ServicoOperadores servico,
+            CancellationToken ct) => servico.InativarAsync(IdUsuario(autor), id, ct))
+            .WithSummary("Inativa um operador e revoga suas sessões.")
+            .Produces(204).Produces(404).ProducesProblem(409);
     }
 
     private static async Task<IResult> PedirEncaminhamentoAsync(ClaimsPrincipal usuario,
@@ -228,19 +258,6 @@ internal static class RotasPainelMei
         return ficha is null ? TypedResults.NotFound() : TypedResults.Ok(ficha);
     }
 
-    private static IResult ConsultarRegras(ClaimsPrincipal usuario, IConfiguration configuracao,
-        ConjuntoRegrasNegocio regras) =>
-        PodeAdministrar(usuario, configuracao) ? TypedResults.Ok(regras) : TypedResults.Forbid();
-
-    private static Task<IResult> ConsultarUsuariosAsync(ClaimsPrincipal usuario, IConfiguration configuracao,
-        ContextoBancoMeio banco, CancellationToken cancelamento, int pagina = 1) =>
-        PodeAdministrar(usuario, configuracao)
-            ? PaginarAsync(banco.Set<Usuario>().AsNoTracking().Where(item => item.OperadorMei)
-                .OrderBy(item => item.Nome).ThenBy(item => item.Id)
-                .Select(item => new UsuarioInternoPainelDto(item.Id, item.Nome, item.Email, item.DesativadoEm)),
-                pagina, cancelamento)
-            : Task.FromResult<IResult>(TypedResults.Forbid());
-
     private static async Task<IResult> PaginarAsync<T>(IQueryable<T> consulta, int pagina, CancellationToken cancelamento)
     {
         if (pagina is < 1 or > 10000)
@@ -253,10 +270,6 @@ internal static class RotasPainelMei
     }
 
     private static Guid IdUsuario(ClaimsPrincipal usuario) => Guid.Parse(usuario.FindFirstValue(ClaimTypes.NameIdentifier)!);
-
-    private static bool PodeAdministrar(ClaimsPrincipal usuario, IConfiguration configuracao) =>
-        configuracao.GetSection("Operacao:Administradores").GetChildren()
-            .Any(item => Guid.TryParse(item.Value, out var id) && id == IdUsuario(usuario));
 
     private sealed record PermissoesPainelDto(bool Administracao);
 }

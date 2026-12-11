@@ -6,6 +6,7 @@ const aviso = document.querySelector("#aviso");
 const entrada = document.querySelector("#entrada");
 const painelConta = document.querySelector("#conta");
 const formularioTermos = document.querySelector("#formulario-termos");
+const atalhoPainel = document.querySelector("#atalho-painel");
 const botaoSair = document.querySelector("#sair");
 
 function exibirEntrada() {
@@ -28,8 +29,11 @@ async function exibirConta() {
         const conta = await resposta.json();
         document.querySelector("#nome").textContent = conta.nome;
         if (formularioTermos) {
-            formularioTermos.hidden = conta.versaoTermos === formularioTermos.elements.versao.value;
+            formularioTermos.hidden = conta.termosVigentes;
         }
+
+        document.querySelector("#abrir-painel").href = conta.operadorMei ? "/operacao" : "/painel";
+        atalhoPainel.hidden = !conta.termosVigentes;
         entrada.hidden = true;
         painelConta.hidden = false;
     } catch (erro) {

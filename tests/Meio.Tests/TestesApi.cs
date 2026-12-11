@@ -329,6 +329,7 @@ public sealed class TestesApi
     {
         var configuracoes = substituicoes.ToDictionary(item => item.Chave, item => (string?)item.Valor);
         configuracoes.TryAdd("ConnectionStrings:DefaultConnection", "");
+        configuracoes.TryAdd("OperadoresIniciais:Habilitado", "false");
         return new WebApplicationFactory<Program>().WithWebHostBuilder(construtor =>
         {
             construtor.UseEnvironment(ambiente);

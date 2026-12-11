@@ -1,0 +1,36 @@
+@origem = https://localhost:5080
+@token = TOKEN_DO_OPERADOR_ADMINISTRADOR
+@operadorId = 00000000-0000-0000-0000-000000000000
+
+### Listar operadores
+GET {{origem}}/api/operacao/mei/usuarios-internos?pagina=1
+Authorization: Bearer {{token}}
+
+### Cadastrar operador e enviar link
+POST {{origem}}/api/operacao/mei/usuarios-internos
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "nome": "Operador de teste",
+    "email": "operador@example.test",
+    "ehAdm": false
+}
+
+### Consultar operador. Use o identificador retornado no cadastro
+GET {{origem}}/api/operacao/mei/usuarios-internos/{{operadorId}}
+Authorization: Bearer {{token}}
+
+### Editar nome e permissão
+PATCH {{origem}}/api/operacao/mei/usuarios-internos/{{operadorId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "nome": "Nome atualizado",
+    "ehAdm": true
+}
+
+### Inativar e revogar sessões
+DELETE {{origem}}/api/operacao/mei/usuarios-internos/{{operadorId}}
+Authorization: Bearer {{token}}

@@ -160,6 +160,13 @@ public sealed class ServicoNotasMei(
         }
 
         var chave = dados.ChaveIdempotencia.Trim();
+        if (chave.StartsWith("nfse-sim:", StringComparison.OrdinalIgnoreCase))
+        {
+            return ResultadoOperacao<PedidoNotaFiscal>.Erro(
+                FalhaOperacao.Invalido,
+                "Use uma chave de idempotência própria para o rascunho.");
+        }
+
         var existente = await BuscarPedidoPorChaveAsync(empresaId, chave, cancelamento);
         if (existente is not null)
         {

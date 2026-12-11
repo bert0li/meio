@@ -18,38 +18,38 @@ public sealed class AgendamentoNotaFiscal : IEntidadeDaEmpresa
     public required Guid TomadorId
     {
         get;
-        init;
+        set;
     }
 
     public required Guid ServicoPrestadoId
     {
         get;
-        init;
+        set;
     }
 
     public required Guid AutorizadoPorUsuarioId
     {
         get;
-        init;
+        set;
     }
 
     public required DateTimeOffset AutorizadoEm
     {
         get;
-        init;
+        set;
     }
 
     public required decimal Valor
     {
         get;
-        init;
+        set;
     }
 
     /// <summary>Dia fixo de 1 a 28. Nulo indica o último dia do mês.</summary>
     public int? DiaDoMes
     {
         get;
-        init;
+        set;
     }
 
     public DateTimeOffset? PausadoEm
@@ -58,8 +58,52 @@ public sealed class AgendamentoNotaFiscal : IEntidadeDaEmpresa
         private set;
     }
 
+    public ProgramacaoPrestacao? RegraPrestacao
+    {
+        get; set;
+    }
+
+    public int? DiaPrestacao
+    {
+        get; set;
+    }
+
+    public DateOnly? InicioSimulacao
+    {
+        get; set;
+    }
+
+    public string? DadosFiscaisSimulacao
+    {
+        get; set;
+    }
+
+    public bool ReautorizacaoPendente
+    {
+        get; set;
+    }
+
+    public Guid Revisao
+    {
+        get; private set;
+    }
+
+    public void AtualizarRevisao()
+    {
+        Revisao = Guid.NewGuid();
+    }
+
     public void AlterarPausa(bool pausar, DateTimeOffset agora)
     {
         PausadoEm = pausar ? PausadoEm ?? agora : null;
+        AtualizarRevisao();
     }
+}
+
+/// <summary>Regra da data da prestação configurada pelo titular para o teste da recorrência.</summary>
+public enum ProgramacaoPrestacao
+{
+    DiaDoEnvio,
+    DiaFixo,
+    UltimoDia
 }

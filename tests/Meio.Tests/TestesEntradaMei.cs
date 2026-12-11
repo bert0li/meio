@@ -54,6 +54,7 @@ public sealed partial class TestesIdentidadeMeio
             await banco.Set<Usuario>().Where(item => item.Id == operadorId)
                 .ExecuteUpdateAsync(atualizacao => atualizacao.SetProperty(item => item.OperadorMei, true));
 
+            await VerificarSeparacaoDePapeisAsync(operador, operadorId);
             using var acessoOperacao = await titularConvite.GetAsync("/api/operacao/mei/solicitacoes");
             Assert.AreEqual(HttpStatusCode.Forbidden, acessoOperacao.StatusCode);
             var empresaConvite = await AprovarEmpresaAsync(titularConvite, operador, true);
@@ -104,6 +105,24 @@ public sealed partial class TestesIdentidadeMeio
         {
             caixa.Delete(recursive: true);
         }
+    }
+
+    private static async Task VerificarSeparacaoDePapeisAsync(HttpClient operador, Guid operadorId)
+    {
+        const string solicitacao = "/api/mei/solicitacao";
+        using var consulta = await operador.GetAsync(solicitacao);
+        Assert.AreEqual(HttpStatusCode.Forbidden, consulta.StatusCode);
+        using var envio = await operador.PostAsync(solicitacao, null);
+        Assert.AreEqual(HttpStatusCode.Forbidden, envio.StatusCode);
+        using var empresas = await operador.GetAsync("/api/mei/empresas");
+        Assert.AreEqual(HttpStatusCode.Forbidden, empresas.StatusCode);
+        using var fila = await operador.GetAsync("/api/operacao/mei/solicitacoes");
+        Assert.AreEqual(HttpStatusCode.OK, fila.StatusCode);
+
+        using var vinculo = await operador.PostAsJsonAsync("/api/operacao/mei/empresas",
+            new RequisicaoEmpresaVerificadaMei(operadorId, "11222333000181", "Empresa de teste", null,
+                new DateOnly(2025, 1, 1), "CONFERENCIA-PERFIL-OPERADOR"));
+        Assert.AreEqual(HttpStatusCode.NotFound, vinculo.StatusCode);
     }
 
     private static async Task VerificarPainelAsync(

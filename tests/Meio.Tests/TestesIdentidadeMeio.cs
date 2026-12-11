@@ -257,6 +257,7 @@ public sealed partial class TestesIdentidadeMeio
                     ["ConnectionStrings:DefaultConnection"] = conexao,
                     ["SegurancaApi:RequisicoesLoginPorMinuto"] = "120",
                     ["Migracoes:AplicarNoInicio"] = "false",
+                    ["OperadoresIniciais:Habilitado"] = "false",
                     ["Cadastro:VersaoTermos"] = "teste",
                     ["Cadastro:EnderecoTermos"] = "https://localhost:5080/acesso/termos-de-teste",
                     ["Correio:DiretorioLocal"] = caixa,

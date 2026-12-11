@@ -1,5 +1,6 @@
+import { agruparAcoes, criarJanela } from "./janelas-painel.js";
 import { dataPainel, descrever } from "./consultas-painel.js";
-import { lidar, moeda, requisitar } from "./painel.js";
+import { lidar, moeda, requisitar } from "./recursos-painel.js";
 
 const porId = (id) => document.getElementById(id);
 const tamanhoPagina = 20;
@@ -63,6 +64,9 @@ function prepararSeletor(cadastro, rota, obterRotulo) {
     return {
         consultar,
         selecionado: () => selecao,
+        selecionar(item) {
+            selecao = item;
+        },
         limpar() {
             sequencia++;
             selecao = undefined;
@@ -81,6 +85,7 @@ export function prepararTelaNota(rota, abrirAba) {
     const confirmar = porId("confirmar-preparacao-nota");
     const corrigir = porId("corrigir-preparacao-nota");
     const campos = formulario.elements;
+    const modoSimulado = formulario.dataset.nfseSimulada === "true";
     const dadosServico = porId("dados-servico-nota");
     const tomadores = prepararSeletor("tomadores", rota, (item) => `${item.nome} · ${item.cnpj}`);
     const servicos = prepararSeletor("servicos", rota, (item) => item.nome);
@@ -88,18 +93,40 @@ export function prepararTelaNota(rota, abrirAba) {
     let pedido;
     let tentativa;
     let finalidadeSalva;
+    let agendaEditada;
+    let atualizarAgenda;
+    const fluxo = porId("fluxo-preparar-nota");
+    const janela = criarJanela("Preparar NFS-e", fluxo, { tamanho: "ampla" });
+    fluxo.hidden = false;
+    agruparAcoes(formulario);
+    porId("abrir-preparacao-nota").addEventListener("click", lidar(async evento => {
+        const disparador = evento.currentTarget;
+        if (agendaEditada) {
+            limpar();
+        }
+        janela.definirTitulo("Preparar NFS-e");
+        await carregar();
+        janela.abrir({ disparador });
+    }));
 
     function alternarFinalidade() {
         const agendar = campos.finalidade.value === "agendamento";
-        for (const rotulo of formulario.querySelectorAll("[data-campo-rascunho], [data-campo-agendamento]")) {
-            rotulo.hidden = rotulo.hasAttribute("data-campo-rascunho") ? agendar : !agendar;
-            rotulo.querySelector("input, select, textarea").disabled = rotulo.hidden;
+        for (const rotulo of formulario.querySelectorAll(
+            "[data-campo-rascunho], [data-campo-agendamento], [data-regra-prestacao], [data-dia-prestacao]")) {
+            const exibir = rotulo.hasAttribute("data-campo-rascunho") ? !agendar
+                : rotulo.hasAttribute("data-dia-prestacao") ? agendar && campos.regraPrestacao.value === "DiaFixo"
+                    : agendar;
+            rotulo.hidden = !exibir;
+            rotulo.querySelector("input, select, textarea").disabled = !exibir;
         }
     }
 
     function limpar() {
         pedido = undefined;
         tentativa = undefined;
+        agendaEditada = undefined;
+        atualizarAgenda = undefined;
+        campos.finalidade.disabled = false;
         formulario.reset();
         campos.dataPrestacao.max = dataBrasil.format(new Date());
         campos.dataPrestacao.value = campos.dataPrestacao.max;
@@ -121,6 +148,7 @@ export function prepararTelaNota(rota, abrirAba) {
     }
 
     campos.finalidade.addEventListener("change", alternarFinalidade);
+    campos.regraPrestacao?.addEventListener("change", alternarFinalidade);
     campos.servicoPrestadoId.addEventListener("change", () => {
         const servico = servicos.selecionado();
         if (servico) {
@@ -135,6 +163,7 @@ export function prepararTelaNota(rota, abrirAba) {
         const tomador = tomadores.selecionado();
         const servico = servicos.selecionado();
         const agendar = campos.finalidade.value === "agendamento";
+        const emitir = campos.finalidade.value === "emitir";
         const valor = campos.valor.valueAsNumber;
         const descricao = campos.descricao.value.trim();
         if (!tomador || !servico || !Number.isSafeInteger(Math.round(valor * 100)) || !formulario.checkValidity()
@@ -145,6 +174,13 @@ export function prepararTelaNota(rota, abrirAba) {
         const dados = { tomadorId: tomador.id, servicoPrestadoId: servico.id, valor };
         if (agendar) {
             dados.diaDoMes = campos.diaDoMes.value === "ultimo" ? null : Number(campos.diaDoMes.value);
+            if (modoSimulado) {
+                dados.regraPrestacao = campos.regraPrestacao.value;
+                dados.diaPrestacao = dados.regraPrestacao === "DiaFixo" ? campos.diaPrestacao.valueAsNumber : null;
+            }
+            if (agendaEditada) {
+                dados.revisao = agendaEditada.revisao;
+            }
         } else {
             dados.dataPrestacao = campos.dataPrestacao.value;
             dados.descricao = descricao;
@@ -156,8 +192,13 @@ export function prepararTelaNota(rota, abrirAba) {
             tentativa = { assinatura, id: crypto.randomUUID() };
         }
 
-        pedido = { caminho, agendar, dados };
-        pedido.dados[agendar ? "identificadorPedido" : "chaveIdempotencia"] = tentativa.id;
+        pedido = { caminho, agendar, emitir, dados, metodo: "POST" };
+        if (agendar && modoSimulado) {
+            pedido.caminho = rota(`nfse-simulada/agendamentos/${agendaEditada?.id ?? tentativa.id}`);
+            pedido.metodo = agendaEditada ? "PATCH" : "POST";
+        } else {
+            pedido.dados[agendar ? "identificadorPedido" : "chaveIdempotencia"] = tentativa.id;
+        }
         const resumo = porId("dados-revisao-nota");
         resumo.replaceChildren();
         descrever(resumo, [
@@ -170,10 +211,17 @@ export function prepararTelaNota(rota, abrirAba) {
                 ? [["Recorrência", dados.diaDoMes == null ? "Último dia do mês" : `Dia ${dados.diaDoMes} de cada mês`]]
                 : [["Data da prestação", dataPainel(dados.dataPrestacao)], ["Descrição", descricao]])
         ]);
-        confirmar.textContent = agendar ? "Registrar agendamento" : "Salvar rascunho";
+        if (agendar && modoSimulado) {
+            const regra = dados.regraPrestacao === "DiaFixo" ? `Dia ${dados.diaPrestacao}`
+                : dados.regraPrestacao === "UltimoDia" ? "Último dia do mês" : "Dia programado para envio";
+            descrever(resumo, [["Regra da data da prestação", regra]]);
+        }
+        confirmar.textContent = agendar
+            ? (agendaEditada ? "Salvar alterações" : modoSimulado ? "Autorizar agendamento simulado" : "Registrar agendamento")
+            : emitir ? "Confirmar emissão simulada" : "Salvar rascunho";
         formulario.hidden = true;
         revisao.hidden = false;
-        revisao.querySelector("h2").focus();
+        revisao.querySelector("h3").focus();
     }));
 
     corrigir.addEventListener("click", () => {
@@ -186,34 +234,75 @@ export function prepararTelaNota(rota, abrirAba) {
         const envio = pedido;
         corrigir.disabled = true;
         try {
-            await requisitar(envio.caminho, "POST", envio.dados);
+            const salvo = await requisitar(envio.caminho, envio.metodo, envio.dados);
             if (pedido !== envio || empresaAtual !== rota("")) {
                 return;
             }
+            if (envio.emitir) {
+                await requisitar(rota(`nfse-simulada/pedidos/${salvo.id}/confirmar`), "POST");
+                if (pedido !== envio || empresaAtual !== rota("")) {
+                    return;
+                }
+            }
 
             finalidadeSalva = envio.agendar ? "conta" : "notas";
-            porId("titulo-resultado-nota").textContent = envio.agendar ? "Agendamento registrado" : "Rascunho salvo";
+            porId("titulo-resultado-nota").textContent = envio.agendar
+                ? (agendaEditada ? "Alterações registradas" : "Agendamento registrado")
+                : envio.emitir ? "Emissão simulada solicitada" : "Rascunho salvo";
             porId("texto-resultado-nota").textContent = envio.agendar
-                ? "Consulte ou pause o agendamento em Conta. O envio automático ainda está indisponível."
-                : "Consulte o rascunho em Notas. Nenhuma nota foi enviada ao emissor nacional.";
+                ? (modoSimulado ? "Acompanhe o agendamento, as autorizações e o teste de envio em Conta."
+                    : "Consulte ou pause o agendamento em Conta. O envio automático ainda está indisponível.")
+                : envio.emitir ? "Acompanhe a nota em Notas. A emissão é apenas de teste."
+                    : "Consulte o rascunho em Notas.";
             porId("consultar-preparacao-nota").textContent = envio.agendar ? "Consultar agendamentos" : "Consultar notas";
             revisao.hidden = true;
             resultado.hidden = false;
             porId("titulo-resultado-nota").focus();
+            await atualizarAgenda?.();
         } finally {
             corrigir.disabled = false;
         }
     }));
 
-    porId("consultar-preparacao-nota").addEventListener("click", lidar(() => abrirAba(finalidadeSalva)));
+    porId("consultar-preparacao-nota").addEventListener("click", lidar(() => {
+        janela.fechar();
+        return abrirAba(finalidadeSalva);
+    }));
     porId("reiniciar-preparacao-nota").addEventListener("click", lidar(async () => {
         limpar();
+        janela.definirTitulo("Preparar NFS-e");
         await carregar();
         campos.finalidade.focus();
     }));
     for (const botao of document.querySelectorAll("[data-abrir-cadastro]")) {
-        botao.addEventListener("click", lidar(() => abrirAba(botao.dataset.abrirCadastro)));
+        botao.addEventListener("click", lidar(() => {
+            janela.fechar();
+            return abrirAba(botao.dataset.abrirCadastro);
+        }));
     }
 
-    return carregar;
+    async function editarAgendamento(item, disparador, atualizar) {
+        await carregar();
+        limpar();
+        const [tomador, servico] = await Promise.all([
+            requisitar(rota(`tomadores/${item.tomadorId}`)),
+            requisitar(rota(`servicos/${item.servicoPrestadoId}`))
+        ]);
+        agendaEditada = item;
+        atualizarAgenda = atualizar;
+        campos.finalidade.value = "agendamento";
+        campos.finalidade.disabled = true;
+        campos.valor.value = item.valor;
+        campos.diaDoMes.value = item.diaDoMes ?? "ultimo";
+        campos.regraPrestacao.value = item.regraPrestacao ?? "DiaDoEnvio";
+        campos.diaPrestacao.value = item.diaPrestacao ?? "";
+        tomadores.selecionar(tomador);
+        servicos.selecionar(servico);
+        alternarFinalidade();
+        await carregar();
+        janela.definirTitulo("Editar agendamento");
+        janela.abrir({ disparador, foco: campos.valor });
+    }
+
+    return { editarAgendamento };
 }

@@ -32,7 +32,8 @@ export function iniciarBuscaTelas() {
         opcoes = [...document.querySelectorAll("#navegacao-painel .nav-link, .sidebar-footer a")]
             .filter((item) => !item.closest("[hidden]") && !item.disabled)
             .filter((item) => {
-                const texto = semAcentos(`${item.textContent} ${item.dataset.busca ?? ""}`);
+                const nome = item.querySelector(".meio-rotulo-menu")?.textContent ?? item.textContent;
+                const texto = semAcentos(`${nome} ${item.dataset.busca ?? ""}`);
                 return termos.every((termo) => texto.includes(termo));
             });
         resultados.replaceChildren(...opcoes.map((item, indice) => {
@@ -40,7 +41,7 @@ export function iniciarBuscaTelas() {
             linha.id = `busca-tela-${indice}`;
             linha.dataset.indice = indice;
             linha.setAttribute("role", "option");
-            linha.textContent = item.textContent.trim();
+            linha.textContent = (item.querySelector(".meio-rotulo-menu")?.textContent ?? item.textContent).trim();
             return linha;
         }));
         estado.textContent = opcoes.length ? "" : "Nenhuma tela encontrada.";
@@ -49,7 +50,7 @@ export function iniciarBuscaTelas() {
     }
 
     function mostrar() {
-        if (dialogo.open) {
+        if (dialogo.open || abrir.closest("[inert]")) {
             return;
         }
         focoAnterior = document.activeElement;
@@ -63,9 +64,6 @@ export function iniciarBuscaTelas() {
         const destino = opcoes[indice];
         if (destino && !destino.closest("[hidden]")) {
             dialogo.close("navegar");
-            const menu = document.getElementById("menu");
-            menu.classList.remove("aberto");
-            document.getElementById("alternar-menu").setAttribute("aria-expanded", "false");
             destino.click();
             const titulo = document.getElementById("titulo-painel") ?? document.querySelector("#conteudo h1");
             titulo?.setAttribute("tabindex", "-1");

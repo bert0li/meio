@@ -36,6 +36,10 @@ internal sealed class MapeamentoPedidoNotaFiscal : IEntityTypeConfiguration<Pedi
         entidade.HasIndex(item => new { item.EmpresaId, item.ChaveIdempotencia }).IsUnique();
         entidade.HasIndex(item => new { item.EmpresaId, item.AgendamentoNotaFiscalId, item.CompetenciaAgendamento })
             .IsUnique();
+        entidade.Property(item => item.Situacao).IsConcurrencyToken();
+        entidade.Property(item => item.DataPrestacao).IsConcurrencyToken();
+        entidade.Property(item => item.DataPrestacaoCorrigida).IsConcurrencyToken();
+        entidade.HasIndex(item => new { item.Simulada, item.Situacao, item.SolicitadoEm });
         entidade.HasIndex(item => new { item.EmpresaId, item.SolicitadoEm });
     }
 }

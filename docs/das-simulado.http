@@ -1,0 +1,49 @@
+@base = https://localhost:5080
+@empresa = 00000000-0000-0000-0000-000000000000
+@mes = 2026-01-01
+@guia = 00000000-0000-0000-0000-000000000000
+@token = cole-o-token-do-titular
+@das = {{base}}/api/mei/empresas/{{empresa}}/das-simulado
+
+### Consultar histórico
+GET {{das}}?ano=2026
+Authorization: Bearer {{token}}
+
+### Gerar a guia original
+POST {{das}}/{{mes}}/guias
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "guiaAnteriorId": null
+}
+
+### Gerar outra versão de guia vencida, com o ID da versão exibida
+POST {{das}}/{{mes}}/guias
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "guiaAnteriorId": "{{guia}}"
+}
+
+### Baixar o PDF de uma versão
+GET {{das}}/guias/{{guia}}/arquivo
+Authorization: Bearer {{token}}
+
+### Consultar antes de simular no banco e repetir após o registro
+POST {{das}}/{{mes}}/verificacoes-pagamento
+Authorization: Bearer {{token}}
+
+### Simular o recebimento no banco com o ID de uma guia válida
+POST {{das}}/{{mes}}/banco/{{guia}}
+Authorization: Bearer {{token}}
+
+### Competência inválida
+POST {{das}}/9998-12-01/guias
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "guiaAnteriorId": null
+}

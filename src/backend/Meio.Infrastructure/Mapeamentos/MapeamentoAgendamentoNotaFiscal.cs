@@ -9,6 +9,8 @@ internal sealed class MapeamentoAgendamentoNotaFiscal : IEntityTypeConfiguration
     public void Configure(EntityTypeBuilder<AgendamentoNotaFiscal> entidade)
     {
         entidade.MapearTabelaDaEmpresa("agendamentos_nota_fiscal");
+        entidade.Property(item => item.Revisao).IsConcurrencyToken();
+        entidade.Property(item => item.DadosFiscaisSimulacao).HasMaxLength(4000);
 
         entidade.HasOne<Tomador>()
             .WithMany()

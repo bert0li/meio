@@ -80,12 +80,21 @@ docker compose -f compose.smtp.dev.yaml up -d --wait
 
 O Compose publica as portas SMTP e web apenas no endereço local da máquina de desenvolvimento. A API aceita SMTP sem TLS apenas em Development para um endereço IP de loopback e sem credenciais. A captura em arquivos `.eml` deve ser habilitada explicitamente com `Correio:UsarCaixaLocal=true` e é usada nos testes automatizados.
 
+#### Cadastro, confirmação e primeiro login no Chrome
+
+1. Abra uma janela anônima do Chrome com a API no perfil **Meio Desenvolvimento**. Vá para [Criar conta](https://localhost:5080/identidade/cadastrar), informe um nome, um e-mail de teste novo e uma senha com pelo menos 12 caracteres, incluindo maiúscula, minúscula, número e símbolo. Clique em **Criar conta**.
+2. Na mesma janela, abra o [Mailpit](http://localhost:8025/) em outra aba. Localize a mensagem mais recente **Confirme seu e-mail no Meio** pelo endereço informado. Abra o link da mensagem e clique em **Confirmar e-mail** na página do Meio. Confira se aparece **E-mail confirmado.**
+3. Clique em **Entrar no Meio**, informe o mesmo e-mail e senha e clique em **Entrar**. Confira se o nome cadastrado aparece. Para seguir ao painel, marque o aceite dos termos, clique em **Confirmar** e escolha **Abrir painel**. A conta nova pode então solicitar o cadastro da empresa.
+
+Se a mensagem não aparecer, atualize o Mailpit, confira o endereço informado e peça **Reenviar confirmação** na [página de acesso](https://localhost:5080/acesso). O Mailpit captura o e-mail no ambiente local.
+
 ## Publicar na VPS
 
 - Em `.env.runtime`, configure `Identidade__OrigemPublica` com o domínio HTTPS usado no navegador e `Identidade__ChaveAssinatura` com uma chave aleatória em Base64 de pelo menos 32 bytes. Gere uma chave exclusiva por ambiente e compartilhe-a entre instâncias da mesma API. Guarde-a fora do Git.
 - Configure `Correio__Servidor`, `Correio__Porta`, `Correio__Remetente`, `Correio__Usuario` e `Correio__Senha` para SMTP com STARTTLS. Defina os termos reais em `Cadastro__VersaoTermos` e `Cadastro__EnderecoTermos`.
 - Configure `AllowedHosts`, o TLS do proxy reverso e `SegurancaApi__ProxyConfiavel`. Preserve as chaves de Data Protection para os links de confirmação e recuperação.
 - Após a troca do fluxo, os usuários entram novamente com seu e-mail e senha. O novo login reaproveita o banco de contas e sessões. As tabelas do emissor anterior foram preservadas por compatibilidade com as migrações e ficam fora do fluxo ativo.
+- Configure a criação inicial dos operadores e teste o primeiro acesso pela ativação por e-mail. [Operadores iniciais](operadores-iniciais.md#produção-na-vps)
 - Homologue a entrega de e-mail, a recuperação e as permissões por empresa no domínio real. A função de operador é concedida no Meio pelo identificador local do usuário.
 
 [Segurança da API](seguranca-api.md) · [Swagger](swagger-api.md)
