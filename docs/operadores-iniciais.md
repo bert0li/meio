@@ -69,7 +69,7 @@ Substitua as chaves `OperadoresIniciais:Contas:0` e `Contas:1` pela seção `Ope
 
 1. No painel [Operação](https://localhost:5080/operacao), abra **Usuários operadores** e clique em **Novo operador**.
 2. Informe o nome e o e-mail. Marque **Administrador?** quando a pessoa também precisar administrar a equipe e consultar **Regras**.
-3. Clique em **Enviar link de ativação**. No desenvolvimento, abra o [Mailpit](http://localhost:8025). Em produção, o operador recebe o e-mail na própria caixa.
+3. Clique em **Enviar link de ativação**. No desenvolvimento, abra o [smtp4dev](http://localhost:8025). Em produção, o operador recebe o e-mail na própria caixa.
 4. Abra **Ative sua conta de operador do Meio**, defina a senha e faça login. O link vale por uma hora. Se expirar ou a mensagem não chegar, use **Reenviar confirmação** na tela de acesso.
 5. Em **Usuários operadores**, consulte a conta para editar o nome ou a permissão. O e-mail de login permanece fixo.
 6. Use **Inativar operador** para encerrar as sessões e bloquear novos acessos. A conta permanece na lista e no histórico.

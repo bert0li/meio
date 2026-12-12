@@ -7,7 +7,7 @@ Aplicar as migrações versionadas do EF Core automaticamente ao iniciar o ambie
 - Usar as migrações existentes do Meio e o provider oficial da Oracle para MySQL.
 - Automatizar a aplicação no Mac e na VPS, incluindo a primeira instalação e as atualizações.
 
-Hoje o guia orienta a aplicar as migrações separadamente. O Compose aguarda a saúde do MySQL, e a API retorna prontidão `503` enquanto houver migrações pendentes. [Guia do backend](backend-desenvolvimento-e-vps.md) · [Compose](../compose.yaml)
+Hoje o guia orienta a aplicar as migrações separadamente. O Compose aguarda a saúde do MySQL, e a API retorna prontidão `503` enquanto houver migrações pendentes. [Guia do backend](backend-desenvolvimento-e-vps.md) · `compose.yaml`, removido em 12/12/2026. [Publicação em produção](publicacao-producao.md)
 
 ## Fluxos de execução
 

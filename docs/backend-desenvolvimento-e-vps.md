@@ -55,11 +55,12 @@ Os parâmetros estão na seção `RegrasDeNegocio` de [appsettings.json](../src/
 
 Os contratos temporários aceitam fatos de entrada para revisar cenários, como uma data oficial de pagamento que o Serpro já teria confirmado. Os fluxos reais deverão obter esses fatos em fontes autorizadas. Regras ainda sem definição, como o comportamento após perder a data de emissão mensal, ficam indicadas para revisão no resultado ou nesta documentação. Os percentuais e prazos são hipóteses de simulação, inclusive os efeitos de cinco e quinze dias na assinatura.
 
-## Rodar no Mac
+## Rodar na máquina de desenvolvimento
 
-Requisitos iniciais são .NET SDK 10 e, para validar a persistência, um MySQL 8.0 ou posterior. Docker é opcional quando já houver MySQL local. Execute na raiz do projeto.
+O desenvolvimento roda sem Docker, no Windows ou no macOS. Os requisitos são o .NET SDK fixado no `global.json`, o MySQL 8.4 local e as ferramentas do manifesto `.config/dotnet-tools.json`. A instalação passo a passo está no [guia do ambiente de desenvolvimento](ambiente-desenvolvimento.md). Execute na raiz do projeto.
 
 ```sh
+dotnet tool restore
 dotnet restore Meio.slnx
 dotnet test Meio.slnx
 dotnet run --project src/backend/Meio.Api --launch-profile "Meio Desenvolvimento"
@@ -78,7 +79,7 @@ O perfil **Meio Desenvolvimento**, disponível também no IDE, aplica as migraç
 | `/acesso` | Entrada pelo Meio, aceite de termos e encerramento das sessões |
 | `/api/development/rule-previews/*` | Simulação local com dados fictícios. Use [Meio.Api.http](../src/backend/Meio.Api/Meio.Api.http) para exercitar as rotas |
 
-Se preferir um MySQL separado para testes locais, prepare um arquivo `.env` a partir de `.env.example` e defina senhas diferentes para usuário e root. Execute `docker compose -f compose.yaml -f compose.dev.yaml up -d mysql`. Configure o User Secret para apontar para `127.0.0.1` na porta padrão local `3307`, com o usuário `meio` do contêiner. O MySQL local informado para o Mac usa a porta padrão `3306`.
+Os testes de integração usam um banco separado, `meio_teste`, informado na variável `MEIO_TESTE_IDENTIDADE_MYSQL`. O preparo está no [guia do ambiente de desenvolvimento](ambiente-desenvolvimento.md#8-rodar-os-testes-de-integração).
 
 ## Cadastro e sessão
 
@@ -90,13 +91,7 @@ O AutoMapper 17.0.0 é usado somente para converter entidades e resultados para 
 
 ## Executar em uma VPS Linux
 
-A imagem .NET é gerada pelo `Dockerfile` e roda com usuário sem privilégios. No Linux com Docker Compose, prepare `.env` com as credenciais do banco e `.env.runtime` com a configuração da aplicação. Guarde os dois arquivos fora do Git e com acesso restrito.
-
-```sh
-./deploy/publicar.sh
-```
-
-O comando publica um checkout limpo e mantém o MySQL na rede interna. A API fica no loopback da VPS. Use um proxy reverso com TLS para acesso externo. A publicação roda o bundle com credencial própria e só libera a nova API quando o serviço está pronto. Aprovações, janela de manutenção, migração de volumes existentes e recuperação estão no [guia de migrações automáticas](migracoes-automaticas-operacao.md).
+O Docker e o script de publicação foram removidos do repositório em 12/12/2026. Ainda não há processo de publicação. A situação, o que a próxima publicação precisa cobrir e como restaurar a versão anterior pelo Git estão em [Publicação em produção](publicacao-producao.md).
 
 Antes de habilitar clientes reais, homologue as integrações fiscal e comercial, complete as etapas de segurança da tabela acima e ensaie backup e restauração do banco e dos documentos.
 
@@ -105,4 +100,4 @@ Antes de habilitar clientes reais, homologue as integrações fiscal e comercial
 - A suíte verifica regras de negócio, mapeamentos e integração HTTP com MySQL 8.4 temporário.
 - As migrações iniciais e de autenticação foram aplicadas no MySQL temporário. Os testes HTTP cobrem JWT inválido, aceite local dos termos, renovação concorrente, logout em dois navegadores, reentrada e revogação de papel, vínculo e conta. Consulte o guia de autenticação para a homologação vigente.
 
-[Microsoft — User Secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets?view=aspnetcore-10.0) · [Oracle — suporte a EF Core](https://dev.mysql.com/doc/connector-net/en/connector-net-entityframework-core.html) · [Docker — imagem oficial do MySQL](https://hub.docker.com/_/mysql)
+[Microsoft — User Secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets?view=aspnetcore-10.0) · [Oracle — suporte a EF Core](https://dev.mysql.com/doc/connector-net/en/connector-net-entityframework-core.html)

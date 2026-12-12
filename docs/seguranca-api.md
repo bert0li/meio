@@ -15,7 +15,7 @@ Os limites abaixo são por minuto, por IP IPv4 ou prefixo IPv6 `/64`, e por inst
 
 A checagem simples `/health/live` fica fora da cota. O preflight CORS é tratado antes do limitador e termina sem executar a rota. O limite do corpo é de 256 KiB no servidor HTTP. Caso o produto passe a receber arquivos, trate o limite da rota de upload separadamente. [Microsoft — rate limiting](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit?view=aspnetcore-10.0)
 
-O CORS se aplica somente a `/api` e inicia sem origens autorizadas. Se uma integração precisar de chamadas via navegador, configure origens HTTPS exatas, sem barra final, caminho ou curinga. Exemplo em `.env.runtime`.
+O CORS se aplica somente a `/api` e inicia sem origens autorizadas. Se uma integração precisar de chamadas via navegador, configure origens HTTPS exatas, sem barra final, caminho ou curinga. Exemplo de variável de ambiente.
 
 ```dotenv
 SegurancaApi__OrigensCorsPermitidas__0=https://cliente.example.com
@@ -25,10 +25,10 @@ A política permite `GET`, `HEAD`, `POST` e `PATCH`, com os cabeçalhos necessá
 
 ## Configuração obrigatória na VPS
 
-- Ajuste `AllowedHosts` para os hosts exatos do ambiente. Inclua `127.0.0.1` para o teste de prontidão do Compose. A configuração padrão aceita somente loopback.
+- Ajuste `AllowedHosts` para os hosts exatos do ambiente. Inclua `127.0.0.1` se a prontidão for verificada localmente na VPS. A configuração padrão aceita somente loopback.
 - Configure `SegurancaApi__ProxyConfiavel` com o IP do proxy observado pela API. O ASP.NET Core aceita um salto de `X-Forwarded-For` e `X-Forwarded-Proto` apenas desse proxy. Ao configurar o proxy, sobrescreva os dois cabeçalhos com valores do próprio proxy e preserve o host público esperado.
 - Termine o TLS no proxy e mantenha a porta da API no loopback da VPS. A API exige HTTPS em produção. As verificações `/health/live` e `/health/ready` aceitam HTTP para uso interno. Não encaminhe essas verificações no virtual host público se elas forem usadas apenas na VPS.
-- Proteja `.env`, `.env.runtime` e o volume de chaves. A imagem usa um usuário sem privilégios e restringe as permissões do diretório de chaves em volumes novos. Verifique a propriedade e as permissões de volumes existentes sem apagar as chaves em uso.
+- Proteja os arquivos de configuração de produção e o diretório de chaves (`Sessao__DiretorioChaves`). Rode a API com usuário sem privilégios e restrinja as permissões do diretório de chaves sem apagar as chaves em uso.
 - Valide o cadastro, a confirmação por e-mail, a recuperação, o bloqueio e o logout em homologação.
 
 [Microsoft — proxy reverso e cabeçalhos encaminhados](https://learn.microsoft.com/en-us/aspnet/core/host-and-deploy/proxy-load-balancer?view=aspnetcore-10.0)

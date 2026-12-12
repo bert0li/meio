@@ -70,27 +70,28 @@ unset meio_senha_smtp
 
 Reinicie a API depois de configurar o provedor. Para uma conta pendente, peça o reenvio e consulte a caixa de entrada e o lixo eletrônico. O log da API registra o código SMTP em caso de falha, sem gravar o endereço do destinatário, a senha ou o código de confirmação. O reenvio aceita uma tentativa por minuto por conta pendente e dá a mesma resposta pública para qualquer endereço.
 
-### Teste local com Mailpit
+### Teste local com smtp4dev
 
-Se você ainda não configurou um provedor, o perfil de desenvolvimento usa Mailpit através de SMTP. Com o Docker Desktop ativo, rode o comando na raiz e acesse a [caixa SMTP local](http://127.0.0.1:8025). A caixa recebe as mensagens de cadastro, reenvio e recuperação. Para testar a entrega no Outlook, use a configuração do provedor acima. [Documentação do Mailpit](https://mailpit.axllent.org/docs/install/docker/)
+Se você ainda não configurou um provedor, o perfil de desenvolvimento envia para o smtp4dev em `127.0.0.1:1025`. O smtp4dev é uma ferramenta local do projeto e não exige Docker. Rode o comando na raiz, mantenha o terminal aberto e acesse a [caixa SMTP local](http://localhost:8025). A caixa recebe as mensagens de cadastro, reenvio e recuperação. Para testar a entrega no Outlook, use a configuração do provedor acima. [Ambiente de desenvolvimento](ambiente-desenvolvimento.md#6-iniciar-o-smtp-de-desenvolvimento)
 
 ```sh
-docker compose -f compose.smtp.dev.yaml up -d --wait
+dotnet tool restore
+dotnet tool run smtp4dev --smtpport=1025 --urls=http://localhost:8025 --allowremoteconnections- --imapport=1143 --pop3port=1110
 ```
 
-O Compose publica as portas SMTP e web apenas no endereço local da máquina de desenvolvimento. A API aceita SMTP sem TLS apenas em Development para um endereço IP de loopback e sem credenciais. A captura em arquivos `.eml` deve ser habilitada explicitamente com `Correio:UsarCaixaLocal=true` e é usada nos testes automatizados.
+Com esses argumentos, o smtp4dev aceita conexões apenas da própria máquina. A API aceita SMTP sem TLS apenas em Development para um endereço IP de loopback e sem credenciais. A captura em arquivos `.eml` deve ser habilitada explicitamente com `Correio:UsarCaixaLocal=true` e é usada nos testes automatizados.
 
 #### Cadastro, confirmação e primeiro login no Chrome
 
 1. Abra uma janela anônima do Chrome com a API no perfil **Meio Desenvolvimento**. Vá para [Criar conta](https://localhost:5080/identidade/cadastrar), informe um nome, um e-mail de teste novo e uma senha com pelo menos 12 caracteres, incluindo maiúscula, minúscula, número e símbolo. Clique em **Criar conta**.
-2. Na mesma janela, abra o [Mailpit](http://localhost:8025/) em outra aba. Localize a mensagem mais recente **Confirme seu e-mail no Meio** pelo endereço informado. Abra o link da mensagem e clique em **Confirmar e-mail** na página do Meio. Confira se aparece **E-mail confirmado.**
+2. Na mesma janela, abra o [smtp4dev](http://localhost:8025/) em outra aba. Localize a mensagem mais recente **Confirme seu e-mail no Meio** pelo endereço informado. Abra o link da mensagem e clique em **Confirmar e-mail** na página do Meio. Confira se aparece **E-mail confirmado.**
 3. Clique em **Entrar no Meio**, informe o mesmo e-mail e senha e clique em **Entrar**. Confira se o nome cadastrado aparece. Para seguir ao painel, marque o aceite dos termos, clique em **Confirmar** e escolha **Abrir painel**. A conta nova pode então solicitar o cadastro da empresa.
 
-Se a mensagem não aparecer, atualize o Mailpit, confira o endereço informado e peça **Reenviar confirmação** na [página de acesso](https://localhost:5080/acesso). O Mailpit captura o e-mail no ambiente local.
+Se a mensagem não aparecer, confira se o smtp4dev está rodando, atualize a caixa, confira o endereço informado e peça **Reenviar confirmação** na [página de acesso](https://localhost:5080/acesso). O smtp4dev captura o e-mail no ambiente local.
 
 ## Publicar na VPS
 
-- Em `.env.runtime`, configure `Identidade__OrigemPublica` com o domínio HTTPS usado no navegador e `Identidade__ChaveAssinatura` com uma chave aleatória em Base64 de pelo menos 32 bytes. Gere uma chave exclusiva por ambiente e compartilhe-a entre instâncias da mesma API. Guarde-a fora do Git.
+- Na configuração de produção, fora do Git, configure `Identidade__OrigemPublica` com o domínio HTTPS usado no navegador e `Identidade__ChaveAssinatura` com uma chave aleatória em Base64 de pelo menos 32 bytes. Gere uma chave exclusiva por ambiente e compartilhe-a entre instâncias da mesma API. Guarde-a fora do Git.
 - Configure `Correio__Servidor`, `Correio__Porta`, `Correio__Remetente`, `Correio__Usuario` e `Correio__Senha` para SMTP com STARTTLS. Defina os termos reais em `Cadastro__VersaoTermos` e `Cadastro__EnderecoTermos`.
 - Configure `AllowedHosts`, o TLS do proxy reverso e `SegurancaApi__ProxyConfiavel`. Preserve as chaves de Data Protection para os links de confirmação e recuperação.
 - Após a troca do fluxo, os usuários entram novamente com seu e-mail e senha. O novo login reaproveita o banco de contas e sessões. As tabelas do emissor anterior foram preservadas por compatibilidade com as migrações e ficam fora do fluxo ativo.
