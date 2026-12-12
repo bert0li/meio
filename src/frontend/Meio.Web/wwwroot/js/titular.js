@@ -1,5 +1,6 @@
 import { agruparAcoes, criarJanela, prepararJanelaFormulario } from "./janelas-painel.js";
 import { iniciarAjudaPainel } from "./ajuda-painel.js";
+import { carregarIndicadoresTitular } from "./indicadores-titular.js";
 import { prepararDasSimulado } from "./das-simulado.js";
 import { prepararTelaNota } from "./preparar-nota.js";
 import { dataPainel, descrever, prepararAreasTitular } from "./consultas-painel.js";
@@ -206,6 +207,7 @@ function prepararSolicitacaoEmpresa() {
 async function carregarAtivacao() {
     preencherAtivacao(await requisitar(rota("ativacao")));
     porId("resumo-empresa").hidden = !ativacao.ativo;
+    porId("indicadores-titular").hidden = !ativacao.ativo;
     if (ativacao.ativo) {
         await carregarResumoEmpresa();
     }
@@ -216,8 +218,6 @@ async function carregarResumoEmpresa() {
     const dados = porId("dados-resumo-empresa");
     dados.replaceChildren();
     descrever(dados, [
-        [`Receitas registradas em ${resumo.ano}`, moeda.format(resumo.receitaRegistrada)],
-        ["Limite de referência", resumo.limite == null ? "Ano sem parâmetro configurado" : moeda.format(resumo.limite)],
         ["Avisos pendentes", resumo.avisosPendentes],
         ["Serviços cadastrados", resumo.servicos],
         ["Procurações válidas registradas", resumo.procuracoesValidas]
@@ -225,6 +225,7 @@ async function carregarResumoEmpresa() {
     tabela(porId("ultimas-notas-empresa"), ["Número", "Tomador", "Prestação", "Valor"], resumo.ultimasNotas,
         (nota) => [nota.numero, nota.tomador, dataPainel(nota.prestacao), moeda.format(nota.valor)],
         null, "", 1, null, Infinity);
+    await carregarIndicadoresTitular(rota, resumo);
 }
 
 function preencherAtivacao(dados) {

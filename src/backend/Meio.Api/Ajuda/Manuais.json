@@ -250,6 +250,27 @@
   {
     "publico": "ativo",
     "manual": {
+      "id": "ativo-indicadores",
+      "tela": "empresa",
+      "tema": "Minha empresa",
+      "titulo": "Acompanhar faturamento, limite e obrigações",
+      "objetivo": "Veja quanto já faturou no ano, quanto falta até o limite do MEI e o que precisa de atenção.",
+      "passos": [
+        "Abra Minha empresa.",
+        "Confira Faturado, Projeção do ano e Folga até o limite. O faturamento soma notas autorizadas pela data da prestação, receitas sem nota e o faturamento anterior informado.",
+        "No Limite anual do MEI, a barra fica verde até 80%, laranja de 80% a 100% e vermelha acima de 100%. O selo indica se os dados do ano estão completos ou parciais.",
+        "No Faturamento mensal, passe o cursor ou toque em uma barra para ver os valores. Use Ano para comparar com o ano anterior e Ver os valores em tabela para ler os números.",
+        "Confira os cartões de DAS do mês, Declaração anual, Notas e pendências e Maiores tomadores."
+      ],
+      "exemplo": "Se a folga até o limite for de R$ 12.000,00 com dois meses restantes, o painel mostra R$ 6.000,00 por mês.",
+      "resultado": "Você sabe quanto ainda pode faturar no ano e quais obrigações estão pendentes.",
+      "duvida": "Os valores dependem das notas e receitas registradas no Meio. Com o selo Dados parciais do ano, informe o faturamento anterior ao Meio.",
+      "teste": false
+    }
+  },
+  {
+    "publico": "ativo",
+    "manual": {
       "id": "ativo-tomadores",
       "tela": "tomadores",
       "tema": "Cadastros",
@@ -569,6 +590,25 @@
       "resultado": "O painel mostra a situação atual do agendamento e o histórico das notas permanece em Notas.",
       "duvida": null,
       "teste": true
+    }
+  },
+  {
+    "publico": "operacao",
+    "manual": {
+      "id": "operacao-visao-geral",
+      "tela": "visao-geral",
+      "tema": "Empresas",
+      "titulo": "Usar a visão geral da operação",
+      "objetivo": "Encontre os clientes que precisam de ação na carteira.",
+      "passos": [
+        "Abra Visão geral.",
+        "Confira os contadores de solicitações, DAS vencido, notas rejeitadas, chamados e encaminhamentos.",
+        "Clique em um contador para abrir a fila correspondente."
+      ],
+      "exemplo": "Clique em Clientes com DAS vencido para abrir a fila de DAS em atraso.",
+      "resultado": "Você vê a fila com os clientes que precisam de atendimento.",
+      "duvida": null,
+      "teste": false
     }
   },
   {

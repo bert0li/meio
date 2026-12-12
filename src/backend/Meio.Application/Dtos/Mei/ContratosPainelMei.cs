@@ -1,4 +1,5 @@
 using Meio.Domain.Entidade;
+using Meio.Domain.Regras;
 
 namespace Meio.Application.Dtos.Mei;
 
@@ -59,7 +60,48 @@ public sealed record ConversaChamadoMeiDto(ChamadoMeiDto Chamado, IReadOnlyList<
 
 /// <summary>Foto dos dados já disponíveis para o ano e para o cadastro da empresa.</summary>
 public sealed record ResumoPainelDto(int Ano, decimal ReceitaRegistrada, decimal? Limite, int AvisosPendentes,
-    int Servicos, int ProcuracoesValidas, IReadOnlyList<NotaPainelDto> UltimasNotas);
+    int Servicos, int ProcuracoesValidas, IReadOnlyList<NotaPainelDto> UltimasNotas, decimal? Percentual = null,
+    FaixaFaturamento? Faixa = null, bool CoberturaCompleta = false, ProjecaoFaturamento? Projecao = null);
+
+/// <summary>Faturamento de um mês do ano, separado entre notas e demais receitas.</summary>
+public sealed record FaturamentoMesDto(int Mes, decimal Notas, decimal OutrasReceitas);
+
+/// <summary>Série mensal do faturamento registrado e o limite de referência do ano.</summary>
+public sealed record FaturamentoMensalDto(int Ano, decimal? Limite, IReadOnlyList<FaturamentoMesDto> Meses,
+    decimal SemMesDefinido);
+
+/// <summary>Guia da competência anterior e situação do pagamento.</summary>
+public sealed record DasMesPainelDto(DateOnly Competencia, decimal? Valor, DateOnly Vencimento,
+    SituacaoDas Situacao, bool ProcuracaoValida);
+
+/// <summary>Situação da declaração anual referente ao ano anterior.</summary>
+public sealed record DeclaracaoPainelDto(int AnoReferencia, DateOnly Prazo, int DiasRestantes, bool Transmitida,
+    decimal? FaturamentoDeclarado, decimal FaturamentoRegistrado, bool EmDestaque);
+
+/// <summary>Quantidades e valores das notas do mês e do ano e pedidos que dependem do titular.</summary>
+public sealed record NotasIndicadoresDto(int QuantidadeMes, decimal ValorMes, int QuantidadeAno, decimal ValorAno,
+    int Rejeitadas, int AguardandoTitular);
+
+/// <summary>Próximo envio previsto de uma nota agendada.</summary>
+public sealed record ProximaNotaDto(DateOnly Data, string Tomador, decimal Valor, SituacaoAgendamentoNota Situacao,
+    bool ReautorizacaoPendente);
+
+/// <summary>Participação de um tomador no faturamento das notas do ano.</summary>
+public sealed record TomadorParticipacaoDto(string Tomador, decimal Valor, decimal Percentual);
+
+/// <summary>Situação da conta no Meio: convite ou assinatura e atraso da mensalidade.</summary>
+public sealed record ContaPainelDto(bool ConviteAtivo, int? DiasAtraso, bool Aviso, bool Suspensao);
+
+/// <summary>Indicadores fiscais e operacionais do painel do titular.</summary>
+public sealed record IndicadoresTitularDto(DasMesPainelDto Das, DeclaracaoPainelDto? Declaracao,
+    NotasIndicadoresDto Notas, ProximaNotaDto? ProximaNota, IReadOnlyList<TomadorParticipacaoDto> MaioresTomadores,
+    ContaPainelDto Conta);
+
+/// <summary>Contadores da carteira para a visão geral da operação.</summary>
+public sealed record IndicadoresOperacaoDto(int ClientesNaCarteira, int SolicitacoesEmAnalise,
+    int SolicitacoesComAjuste, int? DiasSolicitacaoMaisAntiga, int ClientesComDasVencido, int GuiasVencidas,
+    int ClientesComNotaRejeitada, int NotasRejeitadas, int ChamadosAguardandoEquipe, int ChamadosAguardandoCliente,
+    int EncaminhamentosAutorizados);
 
 /// <summary>Consentimento para pedir contato da equipe contábil.</summary>
 public sealed record PedirEncaminhamentoMei(string Motivo, bool AutorizaContato);

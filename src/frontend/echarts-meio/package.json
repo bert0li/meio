@@ -1,0 +1,12 @@
+{
+  "name": "echarts-meio",
+  "private": true,
+  "description": "Gera o pacote parcial do ECharts usado pelos painéis do Meio.",
+  "scripts": {
+    "gerar": "esbuild entrada.js --bundle --minify --format=esm --outfile=../Meio.Web/wwwroot/lib/echarts/echarts-meio.min.js"
+  },
+  "devDependencies": {
+    "echarts": "6.1.0",
+    "esbuild": "0.28.2"
+  }
+}

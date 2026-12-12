@@ -18,10 +18,11 @@ O cabeçalho do painel do titular e da operação oferece **Buscar telas**. Abra
 | C3 e T5 | Descrição do serviço e dados de contato, endereço e observação do tomador. O CNPJ permanece fixo na edição. |
 | C4 | Orientação de procuração e consulta das autorizações registradas. |
 | C6 | O painel mantém a ativação existente. A Conta consulta assinaturas e cobranças. |
-| T1 | Resumo de receitas registradas no ano, limite de referência, avisos pendentes, serviços e procurações válidas, além das últimas notas autorizadas disponíveis. O valor de receita é o saldo registrado, com cobertura possivelmente parcial. |
+| T1 | Indicadores do ano (faturado, projeção, folga, notas no mês), medidor do limite, gráfico de faturamento mensal, DAS do mês, declaração anual, maiores tomadores e situação da conta, além do resumo da empresa. A cobertura aparece como completa ou parcial. [Indicadores dos painéis](paineis-indicadores.md) |
 | T3 e T4 | Lista filtrável por estado, detalhe, histórico e download dos arquivos existentes quando configurado. |
 | T7, T8, T9 e T10 | Consultas de receitas, documentos, avisos pendentes e resolvidos e declaração anual. A declaração também oferece o acesso ao serviço oficial. |
 | T11 | Perfil, segurança, pausa e retomada de agendamentos registrados, consultas da assinatura e chamados. |
+| Visão geral da operação | Contadores de clientes, solicitações, DAS em atraso, notas rejeitadas, chamados e encaminhamentos. Cada contador abre a fila correspondente. [Indicadores dos painéis](paineis-indicadores.md) |
 | P1 a P4 | Carteira com busca, ficha resumida, fila de guias vencidas já registradas e fila de pedidos rejeitados. |
 | P5 | Titular abre o chamado e responde. Operador consulta, responde e altera a situação, registrando o responsável na primeira atualização. Uma resposta do titular em **Aguardando o cliente** muda a situação para **Em atendimento**. Uma resposta do operador em **Em atendimento** muda a situação para **Aguardando o cliente**. A mensagem e a mudança são gravadas juntas, com auditoria. |
 | P6 a P8 | Consulta administrativa dos parâmetros e usuários internos, além da fila de encaminhamentos. Dados de contato só são exibidos na fila quando existe consentimento registrado. |

@@ -25,6 +25,10 @@ internal static class RotasPainelMei
             .RequireAuthorization(AutenticacaoMeio.PoliticaTitular)
             .WithTags("Cadastro MEI");
         titular.MapGet("/painel/resumo", ConsultarResumoAsync);
+        titular.MapGet("/painel/faturamento-mensal", ConsultarFaturamentoMensalAsync)
+            .WithSummary("Faturamento registrado por mês, separado entre notas e demais receitas.");
+        titular.MapGet("/painel/indicadores", ConsultarIndicadoresAsync)
+            .WithSummary("DAS do mês, declaração anual, notas, próximo envio agendado e situação da conta.");
         titular.MapGet("/procuracoes", ListarProcuracoesAsync);
         titular.MapGet("/painel/notas", ConsultarNotasAsync);
         titular.MapGet("/painel/notas/{id:guid}/eventos", ConsultarEventosAsync);
@@ -47,6 +51,10 @@ internal static class RotasPainelMei
 
         var operacao = aplicacao.MapGroup("/api/operacao/mei").RequireAuthorization(AutenticacaoMeio.PoliticaOperacao)
             .WithTags("Painel de operação");
+        operacao.MapGet("/indicadores", async (ConsultasIndicadoresPainelMei indicadores,
+                ConsultasPainelMei consultas, CancellationToken ct) =>
+                TypedResults.Ok(await indicadores.OperacaoAsync(consultas, ct)))
+            .WithSummary("Contadores da carteira para a visão geral da operação.");
         operacao.MapGet("/clientes", ConsultarClientesAsync);
         operacao.MapGet("/clientes/{id:guid}", ConsultarFichaAsync);
         operacao.MapGet("/das-atrasado", (ConsultasPainelMei consultas, CancellationToken ct, int pagina = 1) =>
@@ -129,24 +137,45 @@ internal static class RotasPainelMei
     }
 
     private static async Task<IResult> ConsultarResumoAsync(Guid empresaId, ConsultasPainelMei consultas,
-        ContextoBancoMeio banco, SimuladorRegrasFiscais regras, TimeProvider relogio, CancellationToken cancelamento)
+        ConsultasIndicadoresPainelMei indicadores, ContextoBancoMeio banco, CancellationToken cancelamento)
     {
         var empresa = await banco.Set<Empresa>().AsNoTracking().SingleAsync(item => item.Id == empresaId, cancelamento);
-        var hoje = DateOnly.FromDateTime(relogio.GetUtcNow().ToOffset(TimeSpan.FromHours(-3)).DateTime);
-        var inicio = new DateOnly(hoje.Year, 1, 1);
-        var receita = await banco.Set<LancamentoReceita>().Where(item => item.EmpresaId == empresaId
-            && item.InicioPeriodo >= inicio && item.FimPeriodo <= hoje).SumAsync(item => item.Valor, cancelamento);
-        var referencia = regras.AvaliarFaturamento(hoje.Year, empresa.DataAbertura, 0, receita, false);
+        var ano = indicadores.Hoje.Year;
+        var faturamento = await indicadores.FaturamentoAsync(empresa, ano, cancelamento);
+        var avaliacao = faturamento.Avaliacao;
         var avisos = await banco.Set<Aviso>().CountAsync(item => item.EmpresaId == empresaId
             && item.ResolvidoEm == null, cancelamento);
         var servicos = await banco.Set<ServicoPrestado>().CountAsync(item => item.EmpresaId == empresaId
             && item.ArquivadoEm == null, cancelamento);
+        var hoje = indicadores.Hoje;
         var procuracoes = await banco.Set<AutorizacaoFiscal>().CountAsync(item => item.EmpresaId == empresaId
             && item.RevogadaEm == null && (item.ValidaAte == null || item.ValidaAte >= hoje), cancelamento);
         var ultimas = await consultas.Notas(empresaId, SituacaoPedidoNotaFiscal.Autorizado)
             .Take(3).ToListAsync(cancelamento);
-        return TypedResults.Ok(new ResumoPainelDto(hoje.Year, receita, referencia.Limite, avisos, servicos,
-            procuracoes, ultimas));
+        return TypedResults.Ok(new ResumoPainelDto(ano, avaliacao.FaturamentoRegistrado, avaliacao.Limite, avisos,
+            servicos, procuracoes, ultimas, avaliacao.Percentual, avaliacao.FaixaIndicativa,
+            avaliacao.CoberturaCompleta, faturamento.Projecao));
+    }
+
+    private static async Task<IResult> ConsultarFaturamentoMensalAsync(Guid empresaId,
+        ConsultasIndicadoresPainelMei indicadores, ContextoBancoMeio banco, CancellationToken cancelamento,
+        int? ano = null)
+    {
+        var anoConsultado = ano ?? indicadores.Hoje.Year;
+        if (anoConsultado is < 2000 or > 9998)
+        {
+            return TypedResults.Problem("Informe um ano entre 2000 e 9998.", statusCode: 400);
+        }
+
+        var empresa = await banco.Set<Empresa>().AsNoTracking().SingleAsync(item => item.Id == empresaId, cancelamento);
+        return TypedResults.Ok(await indicadores.FaturamentoMensalAsync(empresa, anoConsultado, cancelamento));
+    }
+
+    private static async Task<IResult> ConsultarIndicadoresAsync(Guid empresaId,
+        ConsultasIndicadoresPainelMei indicadores, ContextoBancoMeio banco, CancellationToken cancelamento)
+    {
+        var empresa = await banco.Set<Empresa>().AsNoTracking().SingleAsync(item => item.Id == empresaId, cancelamento);
+        return TypedResults.Ok(await indicadores.TitularAsync(empresa, cancelamento));
     }
 
     private static Task<IResult> ListarProcuracoesAsync(Guid empresaId, ContextoBancoMeio banco,

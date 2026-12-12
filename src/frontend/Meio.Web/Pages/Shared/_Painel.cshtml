@@ -18,13 +18,17 @@
         <nav class="sidebar-nav" id="navegacao-painel">
             @if (operacao)
             {
-                <details class="meio-grupo-menu" data-grupo-menu open>
+                <button class="meio-atalho-menu nav-link active" type="button" data-operacao="visao-geral"
+                        data-busca="indicadores painel inicio resumo" aria-current="page" title="Visão geral">
+                    <span class="meio-icone-menu" aria-hidden="true">⌂</span>
+                    <span class="meio-rotulo-menu">Visão geral</span>
+                </button>
+                <details class="meio-grupo-menu" data-grupo-menu>
                     <summary title="Empresas">
                         <span class="meio-icone-menu" aria-hidden="true">▦</span>
                         <span class="meio-rotulo-menu">Empresas</span>
                     </summary>
-                    <button class="nav-link active" type="button" data-operacao="solicitacoes"
-                            aria-current="page">Solicitações de empresa</button>
+                    <button class="nav-link" type="button" data-operacao="solicitacoes">Solicitações de empresa</button>
                     <button class="nav-link" type="button" data-operacao="clientes">Clientes</button>
                 </details>
                 <details class="meio-grupo-menu" data-grupo-menu>

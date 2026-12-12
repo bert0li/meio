@@ -164,4 +164,114 @@ public sealed class TestesRegrasNegocio
         Assert.IsTrue(emAtraso.IndicariaSuspensaoEmissao);
         Assert.AreEqual(15, emAtraso.DiasDeAtraso);
     }
+
+    [TestMethod]
+    public void ProjecaoUsaMediaDosMesesDecorridosEFolgaAteCadaFaixa()
+    {
+        var projecao = _fiscais.ProjetarFaturamento(2027, new(2020, 5, 10), new(2027, 4, 15), 40_000);
+
+        Assert.IsNotNull(projecao);
+        Assert.AreEqual(4, projecao.MesesDecorridos);
+        Assert.AreEqual(12, projecao.MesesAtividade);
+        Assert.AreEqual(9, projecao.MesesRestantes);
+        Assert.AreEqual(120_000m, projecao.FaturamentoProjetado);
+        Assert.AreEqual(FaixaFaturamento.AcimaDoLimite, projecao.FaixaProjetada);
+        Assert.AreEqual(48_000m, projecao.FolgaAteAviso);
+        Assert.AreEqual(70_000m, projecao.FolgaAteLimite);
+        Assert.AreEqual(92_000m, projecao.FolgaAteExcesso);
+        Assert.AreEqual(7_777.78m, projecao.FolgaMensalAteLimite);
+    }
+
+    [TestMethod]
+    public void ProjecaoNoAnoDeAberturaComecaNoMesDeAbertura()
+    {
+        var projecao = _fiscais.ProjetarFaturamento(2027, new(2027, 7, 20), new(2027, 9, 1), 15_000);
+
+        Assert.IsNotNull(projecao);
+        Assert.AreEqual(3, projecao.MesesDecorridos);
+        Assert.AreEqual(6, projecao.MesesAtividade);
+        Assert.AreEqual(30_000m, projecao.FaturamentoProjetado);
+        Assert.AreEqual(40_000.02m, projecao.FolgaAteLimite);
+    }
+
+    [TestMethod]
+    public void ProjecaoDeAnoEncerradoRepeteORegistradoESemParametroRetornaNulo()
+    {
+        var encerrado = _fiscais.ProjetarFaturamento(2027, new(2020, 1, 1), new(2028, 2, 1), 50_000);
+
+        Assert.IsNotNull(encerrado);
+        Assert.AreEqual(50_000m, encerrado.FaturamentoProjetado);
+        Assert.AreEqual(0, encerrado.MesesRestantes);
+        Assert.AreEqual(0m, encerrado.FolgaMensalAteLimite);
+        Assert.IsNull(_fiscais.ProjetarFaturamento(2029, new(2020, 1, 1), new(2029, 2, 1), 1));
+        Assert.IsNull(_fiscais.ProjetarFaturamento(2027, new(2028, 1, 1), new(2027, 2, 1), 1));
+    }
+
+    [TestMethod]
+    public void FolgaNaoFicaNegativaAcimaDoLimite()
+    {
+        var projecao = _fiscais.ProjetarFaturamento(2027, new(2020, 1, 1), new(2027, 12, 1), 115_000);
+
+        Assert.IsNotNull(projecao);
+        Assert.AreEqual(0m, projecao.FolgaAteAviso);
+        Assert.AreEqual(0m, projecao.FolgaAteLimite);
+        Assert.AreEqual(17_000m, projecao.FolgaAteExcesso);
+    }
+
+    [TestMethod]
+    public void CoberturaExigeFaturamentoInformadoSemIntervaloAteOInicioDoAcompanhamento()
+    {
+        DateOnly abertura = new(2020, 3, 1);
+        DateOnly acompanhamento = new(2027, 5, 10);
+
+        Assert.IsTrue(RegrasFiscais.AvaliarCobertura(2027, new(2027, 6, 1), acompanhamento, []));
+        Assert.IsTrue(RegrasFiscais.AvaliarCobertura(2028, abertura, acompanhamento, []));
+        Assert.IsFalse(RegrasFiscais.AvaliarCobertura(2027, abertura, acompanhamento, []));
+        Assert.IsTrue(RegrasFiscais.AvaliarCobertura(2027, abertura, acompanhamento,
+            [new(new(2027, 3, 1), new(2027, 5, 9)), new(new(2027, 1, 1), new(2027, 2, 28))]));
+        Assert.IsFalse(RegrasFiscais.AvaliarCobertura(2027, abertura, acompanhamento,
+            [new(new(2027, 1, 1), new(2027, 2, 27)), new(new(2027, 3, 1), new(2027, 5, 9))]));
+        Assert.IsFalse(RegrasFiscais.AvaliarCobertura(2027, abertura, acompanhamento,
+            [new(new(2027, 1, 1), new(2027, 5, 8))]));
+    }
+
+    [TestMethod]
+    public void NotaAutorizadaEntraNoFaturamentoPelaDataDaPrestacao()
+    {
+        var empresaId = Guid.NewGuid();
+        var pedido = new Meio.Domain.Entidade.PedidoNotaFiscal
+        {
+            Id = Guid.NewGuid(),
+            EmpresaId = empresaId,
+            TomadorId = Guid.NewGuid(),
+            ServicoPrestadoId = Guid.NewGuid(),
+            ChaveIdempotencia = "teste",
+            DocumentoTomadorNaEmissao = "11222333000181",
+            NomeTomadorNaEmissao = "Tomador",
+            DescricaoServicoNaEmissao = "Serviço",
+            CodigoTributacaoNacional = "010101",
+            CodigoMunicipio = "3550308",
+            Valor = 1_250.50m,
+            DataPrestacao = new(2026, 12, 28),
+            Situacao = Meio.Domain.Entidade.SituacaoPedidoNotaFiscal.Autorizado,
+            SolicitadoEm = new(2027, 1, 3, 12, 0, 0, TimeSpan.Zero)
+        };
+        var nota = new Meio.Domain.Entidade.NotaFiscal
+        {
+            Id = Guid.NewGuid(),
+            EmpresaId = empresaId,
+            PedidoNotaFiscalId = pedido.Id,
+            Numero = "1",
+            ChaveAcesso = "chave",
+            AutorizadaEm = new(2027, 1, 3, 12, 0, 0, TimeSpan.Zero)
+        };
+
+        var lancamento = Meio.Domain.Entidade.LancamentoReceita.DaNotaAutorizada(nota, pedido, nota.AutorizadaEm);
+
+        Assert.AreEqual(Meio.Domain.Entidade.OrigemReceita.NotaFiscal, lancamento.Origem);
+        Assert.AreEqual(nota.Id, lancamento.NotaFiscalId);
+        Assert.AreEqual(1_250.50m, lancamento.Valor);
+        Assert.AreEqual(new DateOnly(2026, 12, 28), lancamento.InicioPeriodo);
+        Assert.AreEqual(new DateOnly(2026, 12, 28), lancamento.FimPeriodo);
+    }
 }

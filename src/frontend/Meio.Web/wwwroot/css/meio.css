@@ -572,3 +572,61 @@ body:has(.meio-janela[open]) { overflow: hidden; }
     }
     .campos-confirmacao { row-gap: .15rem; }
 }
+
+/* Indicadores dos painéis do titular e da operação, sobre os componentes do Gentelella. */
+.meio-indicadores > .row { margin-bottom: 1.1rem; }
+.meio-indicadores .row.col-2 { margin-bottom: 0; }
+.meio-indicadores .row.col-2 > .meio-cartao.card { margin: 0; }
+.meio-stat.card { border: 1px solid var(--linha); border-radius: 18px; box-shadow: none; min-width: 0; }
+.meio-stat .stat { align-items: flex-start; padding: 1rem 1.1rem; }
+.meio-stat .stat-icon { font-weight: 700; font-size: .9rem; }
+.meio-stat .stat-value { color: var(--marinho); overflow-wrap: anywhere; }
+.meio-stat .stat-subtext { line-height: 1.4; }
+button.meio-stat { text-align: start; font: inherit; color: inherit; cursor: pointer; padding: 0; width: 100%; }
+button.meio-stat:hover { border-color: var(--azul); }
+button.meio-stat:focus-visible { outline: 3px solid var(--ceu); outline-offset: 2px; }
+.meio-faixa-conta { background: #fff4e5; color: #7a3a00; }
+.meio-medidor { position: relative; margin: .4rem 0 1.4rem; }
+.meio-medidor-barra.progress-thin { height: 12px; border-radius: 6px; background: #edf2f8; }
+.meio-medidor-barra .bar { border-radius: 6px; background: var(--green); }
+.meio-medidor-barra.faixa-atencao .bar { background: var(--orange); }
+.meio-medidor-barra.faixa-excesso .bar { background: var(--red); }
+.meio-medidor-barra.faixa-critica .bar { background: #9b1c1c; }
+.meio-medidor-marcas { position: absolute; inset: 0; pointer-events: none; font-size: .72rem; color: var(--acinzentado); }
+.meio-medidor-marcas span { position: absolute; top: 16px; transform: translateX(-50%); white-space: nowrap; }
+.meio-medidor-marcas span::before {
+    content: ""; position: absolute; top: -18px; left: 50%; width: 2px; height: 16px; background: #9fb3cc;
+}
+.meio-medidor-marcas .marca-aviso { left: 66.667%; }
+.meio-medidor-marcas .marca-limite { left: 83.333%; }
+.meio-medidor-marcas .marca-excesso { left: 100%; transform: translateX(-100%); }
+.meio-medidor-marcas .marca-excesso::before { left: auto; right: 0; }
+.meio-cartao p.meio-texto-limite { margin: 0; padding: .65rem .85rem; border-radius: 12px; background: #eefaf1; color: #135c2b; }
+.meio-cartao p.meio-texto-limite.faixa-atencao { background: #fff4e5; color: #7a3a00; }
+.meio-cartao p.meio-texto-limite.faixa-excesso, .meio-cartao p.meio-texto-limite.faixa-critica { background: #fdecec; color: #8a1c1c; }
+.meio-cartao .meio-ano-grafico { display: flex; align-items: center; gap: .5rem; }
+.meio-cartao .meio-ano-grafico select { width: auto; min-height: 36px; padding: .3rem .6rem; }
+.meio-grafico { width: 100%; height: 300px; }
+.meio-dados-grafico { margin-top: .6rem; }
+.meio-dados-grafico summary { cursor: pointer; font-weight: 650; color: var(--azul); }
+.meio-cartao p.meio-alerta-cartao { margin-top: .75rem; padding: .55rem .75rem; border-radius: 10px; background: #fff4e5; color: #7a3a00; }
+.meio-cartao.meio-destaque { border-color: var(--orange); }
+.meio-lista-tomadores { list-style: none; padding: 0; margin: 0 0 .6rem; display: grid; gap: .75rem; }
+.meio-tomador-topo { display: flex; justify-content: space-between; gap: .75rem; margin-bottom: .3rem; font-size: .9rem; }
+.meio-tomador-nome { font-weight: 650; color: var(--marinho); min-width: 0; overflow-wrap: anywhere; }
+.meio-barra-tomador { background: var(--azul); }
+button.meio-stat .stat-content, button.meio-stat .stat-label, button.meio-stat .stat-value,
+button.meio-stat .stat-subtext { display: block; }
+.meio-texto-indicadores { color: var(--acinzentado); margin-bottom: 1rem; }
+@media (max-width: 768px) {
+    .meio-indicadores .row.col-4, .meio-indicadores .row.col-3 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem;
+    }
+    .meio-stat .stat { padding: .8rem; }
+    .meio-stat .stat-icon { display: none; }
+    .meio-stat .stat-value { font-size: 1.1rem; }
+}
+@media (max-width: 480px) {
+    .meio-grafico { height: 240px; }
+    .meio-cartao.card { padding: 1.1rem; }
+}

@@ -1,15 +1,80 @@
 @page "/operacao"
 @{
     Layout = "_Painel";
-    ViewData["Titulo"] = "Solicitações de empresa";
+    ViewData["Titulo"] = "Visão geral";
     ViewData["Operacao"] = true;
 }
 <div class="cabecalho-painel">
     <p>Área do operador</p>
-    <h1 id="titulo-painel">Solicitações de empresa</h1>
+    <h1 id="titulo-painel">Visão geral</h1>
     <button type="button" class="botao botao-contorno" id="ajuda-da-tela">Ajuda desta tela</button>
 </div>
-<article class="card meio-cartao" id="fila-operacao">
+<section data-area-operacao="visao-geral" id="visao-geral-operacao" class="meio-indicadores" aria-labelledby="titulo-painel">
+    <p class="meio-texto-indicadores">Clientes que precisam de ação. Clique em um indicador para abrir a fila correspondente.</p>
+    <div class="row col-3">
+            <button type="button" class="card meio-stat" data-ir="clientes">
+                <span class="stat">
+                    <span class="stat-icon blue" aria-hidden="true">▦</span>
+                    <span class="stat-content">
+                        <span class="stat-label">Clientes na carteira</span>
+                        <span class="stat-value" id="op-clientes">—</span>
+                        <span class="stat-subtext" id="op-clientes-detalhe"></span>
+                    </span>
+                </span>
+            </button>
+            <button type="button" class="card meio-stat" data-ir="solicitacoes">
+                <span class="stat">
+                    <span class="stat-icon purple" aria-hidden="true">✎</span>
+                    <span class="stat-content">
+                        <span class="stat-label">Solicitações em análise</span>
+                        <span class="stat-value" id="op-solicitacoes">—</span>
+                        <span class="stat-subtext" id="op-solicitacoes-detalhe"></span>
+                    </span>
+                </span>
+            </button>
+            <button type="button" class="card meio-stat" data-ir="das-atrasado">
+                <span class="stat">
+                    <span class="stat-icon red" aria-hidden="true">!</span>
+                    <span class="stat-content">
+                        <span class="stat-label">Clientes com DAS vencido</span>
+                        <span class="stat-value" id="op-das">—</span>
+                        <span class="stat-subtext" id="op-das-detalhe"></span>
+                    </span>
+                </span>
+            </button>
+            <button type="button" class="card meio-stat" data-ir="notas-rejeitadas">
+                <span class="stat">
+                    <span class="stat-icon yellow" aria-hidden="true">✕</span>
+                    <span class="stat-content">
+                        <span class="stat-label">Clientes com nota rejeitada</span>
+                        <span class="stat-value" id="op-rejeitadas">—</span>
+                        <span class="stat-subtext" id="op-rejeitadas-detalhe"></span>
+                    </span>
+                </span>
+            </button>
+            <button type="button" class="card meio-stat" data-ir="chamados">
+                <span class="stat">
+                    <span class="stat-icon teal" aria-hidden="true">✉</span>
+                    <span class="stat-content">
+                        <span class="stat-label">Chamados aguardando a equipe</span>
+                        <span class="stat-value" id="op-chamados">—</span>
+                        <span class="stat-subtext" id="op-chamados-detalhe"></span>
+                    </span>
+                </span>
+            </button>
+            <button type="button" class="card meio-stat" data-ir="encaminhamentos">
+                <span class="stat">
+                    <span class="stat-icon green" aria-hidden="true">↗</span>
+                    <span class="stat-content">
+                        <span class="stat-label">Encaminhamentos à AGB</span>
+                        <span class="stat-value" id="op-encaminhamentos">—</span>
+                        <span class="stat-subtext" id="op-encaminhamentos-detalhe"></span>
+                    </span>
+                </span>
+            </button>
+    </div>
+</section>
+<article class="card meio-cartao" id="fila-operacao" hidden>
     <label class="controle-filtro">Situação
         <select id="filtro-situacao">
             <option value="EmAnalise">Em análise</option>

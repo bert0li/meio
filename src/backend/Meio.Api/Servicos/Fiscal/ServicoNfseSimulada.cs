@@ -350,7 +350,10 @@ internal sealed class ServicoNfseSimulada(
             }
         }
 
-        banco.Add(emissor.Autorizar(pedido, relogio.GetUtcNow()));
+        var agora = relogio.GetUtcNow();
+        var nota = emissor.Autorizar(pedido, agora);
+        banco.Add(nota);
+        banco.Add(LancamentoReceita.DaNotaAutorizada(nota, pedido, agora));
         pedido.Situacao = SituacaoPedidoNotaFiscal.Autorizado;
         await unidade.SalvarAsync(ct);
     }

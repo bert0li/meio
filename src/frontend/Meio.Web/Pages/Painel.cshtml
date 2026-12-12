@@ -22,6 +22,101 @@
             <select id="empresas"></select>
         </label>
     </article>
+    <section id="indicadores-titular" class="meio-indicadores" aria-label="Indicadores da empresa" hidden>
+        <p id="faixa-conta" class="aviso meio-faixa-conta" role="status" hidden></p>
+        <div class="row col-4">
+            <article class="card meio-stat">
+                <div class="stat">
+                    <div class="stat-icon blue" aria-hidden="true">R$</div>
+                    <div class="stat-content">
+                        <div class="stat-label" id="rotulo-faturado">Faturado no ano</div>
+                        <div class="stat-value" id="valor-faturado">—</div>
+                        <div class="stat-subtext" id="detalhe-faturado"></div>
+                    </div>
+                </div>
+            </article>
+            <article class="card meio-stat">
+                <div class="stat">
+                    <div class="stat-icon purple" aria-hidden="true">↗</div>
+                    <div class="stat-content">
+                        <div class="stat-label">Projeção do ano</div>
+                        <div class="stat-value" id="valor-projecao">—</div>
+                        <div class="stat-subtext" id="detalhe-projecao"></div>
+                    </div>
+                </div>
+            </article>
+            <article class="card meio-stat">
+                <div class="stat">
+                    <div class="stat-icon green" aria-hidden="true">⇥</div>
+                    <div class="stat-content">
+                        <div class="stat-label">Folga até o limite</div>
+                        <div class="stat-value" id="valor-folga">—</div>
+                        <div class="stat-subtext" id="detalhe-folga"></div>
+                    </div>
+                </div>
+            </article>
+            <article class="card meio-stat">
+                <div class="stat">
+                    <div class="stat-icon teal" aria-hidden="true">▤</div>
+                    <div class="stat-content">
+                        <div class="stat-label">Notas no mês</div>
+                        <div class="stat-value" id="valor-notas-mes">—</div>
+                        <div class="stat-subtext" id="detalhe-notas-mes"></div>
+                    </div>
+                </div>
+            </article>
+        </div>
+        <article class="card meio-cartao" id="cartao-limite">
+            <div class="meio-cartao-topo">
+                <h2>Limite anual do MEI</h2>
+                <span id="cobertura-limite" class="status"></span>
+            </div>
+            <div class="meio-medidor">
+                <div class="progress-thin meio-medidor-barra" role="progressbar" id="medidor-limite"
+                     aria-valuemin="0" aria-valuemax="120" aria-label="Percentual do limite anual">
+                    <div class="bar" id="barra-limite"></div>
+                </div>
+                <div class="meio-medidor-marcas" aria-hidden="true">
+                    <span class="marca-aviso">80%</span>
+                    <span class="marca-limite">100%</span>
+                    <span class="marca-excesso">120%</span>
+                </div>
+            </div>
+            <p id="texto-limite" class="meio-texto-limite"></p>
+        </article>
+        <article class="card meio-cartao" id="cartao-faturamento-mensal">
+            <div class="meio-cartao-topo">
+                <h2>Faturamento mensal</h2>
+                <label class="meio-ano-grafico">Ano
+                    <select id="ano-faturamento"></select>
+                </label>
+            </div>
+            <div id="grafico-faturamento" class="meio-grafico" role="img"></div>
+            <p id="nota-grafico" class="stat-subtext"></p>
+            <details class="meio-dados-grafico">
+                <summary>Ver os valores em tabela</summary>
+                <div id="tabela-faturamento"></div>
+            </details>
+        </article>
+        <div class="row col-2 meio-cartoes-indicadores">
+            <article class="card meio-cartao" id="cartao-das">
+                <h2>DAS do mês</h2>
+                <div id="dados-das"></div>
+            </article>
+            <article class="card meio-cartao" id="cartao-declaracao">
+                <h2>Declaração anual (DASN-SIMEI)</h2>
+                <div id="dados-declaracao"></div>
+            </article>
+            <article class="card meio-cartao" id="cartao-notas">
+                <h2>Notas e pendências</h2>
+                <div id="dados-notas"></div>
+            </article>
+            <article class="card meio-cartao" id="cartao-tomadores">
+                <h2>Maiores tomadores no ano</h2>
+                <div id="dados-tomadores"></div>
+            </article>
+        </div>
+    </section>
     <article class="card meio-cartao" id="resumo-empresa" hidden>
         <h2>Resumo da empresa</h2>
         <div id="dados-resumo-empresa"></div>
@@ -31,7 +126,7 @@
     @if (dasSimulado)
     {
         <article class="card meio-cartao" data-ativo hidden>
-            <h2>DAS do mês</h2>
+            <h2>Guias do DAS (teste)</h2>
             <p>Consulte a competência mais recente e as guias de teste.</p>
             <button class="botao botao-contorno" id="abrir-das" type="button">Abrir DAS</button>
         </article>

@@ -38,7 +38,7 @@ A classificação **Parcial** compara cada área com tudo que o PDF prevê. Uma 
 
 | Código | Tela | Situação | O que existe e o que falta |
 | --- | --- | --- | --- |
-| T1 | Início | Parcial | Resumo com receitas registradas, limite de referência, avisos pendentes, serviços, procurações e últimas notas autorizadas. Faltam o medidor com projeção, o cartão mensal de DAS e os atalhos fiscais previstos. |
+| T1 | Início | Parcial | Resumo, medidor do limite com projeção e cobertura, gráfico de faturamento mensal, cartões de DAS do mês, declaração anual, notas e maiores tomadores e situação da conta. Faltam os atalhos fiscais previstos. [Indicadores dos painéis](paineis-indicadores.md) |
 | T2 | Emitir nota | Parcial | Formulário com seleção de tomador e serviço, revisão, rascunho e emissão avulsa e mensal simuladas. A nota avulsa chegou a **Autorizada · teste** no Chrome em modo celular. A Produção Restrita tem um comando de homologação separado. Faltam a prova autenticada, a integração da API web com o emissor oficial e os retornos fiscais na tela. A especificação também prevê modelos reutilizáveis e avisos de limite na revisão. [Simulação](emissao-nfse-simulada.md) · [Homologação](homologacao-nfse.md) |
 | T3 | Notas | Parcial | Lista com paginação, filtro por situação e abertura do detalhe. Exibe notas simuladas autorizadas. Faltam busca por número ou cliente, filtros adicionais e agrupamento por mês. |
 | T4 | Detalhe da nota | Parcial | Detalhe, histórico e download de PDF/XML quando os arquivos estão disponíveis. A simulação exibe número e identificador de teste. Faltam os documentos oficiais, ações no emissor como cancelar, corrigir e reenviar, além de compartilhar ou enviar por e-mail. |
@@ -54,7 +54,7 @@ A classificação **Parcial** compara cada área com tudo que o PDF prevê. Uma 
 
 | Código | Tela | Situação | O que existe e o que falta |
 | --- | --- | --- | --- |
-| P1 | Clientes | Parcial | Fila de solicitações e carteira com busca. Faltam indicadores interativos, seleção por filtros avançados e exportação. |
+| P1 | Clientes | Parcial | Visão geral com contadores clicáveis, fila de solicitações e carteira com busca. Faltam filtros avançados, como a faixa de 80% do limite, e exportação. [Indicadores dos painéis](paineis-indicadores.md) |
 | P2 | Ficha do cliente | Parcial | Ficha resumida da carteira e detalhe cadastral com decisão e emissão de convite. Faltam abas fiscais, histórico completo e intervenções de suporte. |
 | P3 | DAS em atraso | Parcial | Fila consultável das guias registradas com vencimento passado e sem pagamento identificado. Faltam registro de contato, nova consulta oficial e envio de guia atualizada. |
 | P4 | Notas rejeitadas | Parcial | Fila consultável dos pedidos rejeitados. Faltam diagnóstico detalhado, tradução de motivos, reenvio e operações de tratamento da rejeição. |

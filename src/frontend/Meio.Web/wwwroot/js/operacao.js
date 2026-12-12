@@ -1,13 +1,14 @@
 import { prepararJanelaFormulario } from "./janelas-painel.js";
 import { iniciarAjudaPainel } from "./ajuda-painel.js";
 import { prepararAreasOperacao } from "./consultas-painel.js";
+import { carregarIndicadoresOperacao } from "./indicadores-operacao.js";
 import { avisar, confirmarAcao, elemento, lidar, mostrarPendencias, requisitar, rotulosSituacao, tabela } from "./recursos-painel.js";
 
 const porId = (id) => document.getElementById(id);
 const rota = "/api/operacao/mei/solicitacoes";
 let selecionada;
 let paginaAtual = 1;
-let areaAtual = "solicitacoes";
+let areaAtual = "visao-geral";
 
 export async function iniciarOperacao() {
     const areas = prepararAreasOperacao(atualizarPermissoes);
@@ -33,6 +34,8 @@ export async function iniciarOperacao() {
             porId("detalhe-operacao").hidden = true;
             if (areaAtual === "solicitacoes") {
                 await listar(paginaAtual);
+            } else if (areaAtual === "visao-geral") {
+                await carregarIndicadoresOperacao();
             } else {
                 await areas[areaAtual]();
             }
@@ -57,7 +60,11 @@ export async function iniciarOperacao() {
                 avisar("Convite emitido. O titular já pode aceitá-lo no painel.");
             });
     });
-    await listar(1);
+    for (const indicador of document.querySelectorAll("[data-ir]")) {
+        indicador.addEventListener("click", () =>
+            document.querySelector(`[data-operacao="${indicador.dataset.ir}"]`)?.click());
+    }
+    await carregarIndicadoresOperacao();
 }
 
 async function atualizarPermissoes() {
@@ -65,7 +72,7 @@ async function atualizarPermissoes() {
     for (const botao of document.querySelectorAll("[data-operacao][data-administracao]")) {
         botao.hidden = !administracao;
         if (!administracao && botao.dataset.operacao === areaAtual) {
-            document.querySelector('[data-operacao="solicitacoes"]').click();
+            document.querySelector('[data-operacao="visao-geral"]').click();
         }
     }
     return administracao;

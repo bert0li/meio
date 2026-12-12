@@ -44,6 +44,7 @@ construtor.WebHost.UseStaticWebAssets();
 construtor.ConfigurarApi();
 construtor.Services.AddSingleton(TimeProvider.System);
 construtor.Services.AddScoped<ConsultasPainelMei>();
+construtor.Services.AddScoped<ConsultasIndicadoresPainelMei>();
 construtor.Services.AddScoped<ServicoChamadosMei>();
 construtor.Services.AdicionarAplicacao();
 construtor.Services.AdicionarInfraestrutura(FabricaContextoMigracoes.NomeAssemblyMigracoes);
