@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plataforma MEI Serviços</title>
+<meta name="claude:search" content="Apresentação interativa em capítulos com a estrutura de uma plataforma por assinatura para microempreendedores individuais prestadores de serviço: cadastro, login, banco de dados, emissão automática de NFS-e nacional, geração e envio do DAS, monitoramento de pagamentos e alertas. Visual azul escuro e azul claro com cartões arredondados, barra de capítulos fixa na parte de baixo e simuladores de limite de faturamento e de rotina mensal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOZ trabalho: documento técnico para quem vai desenvolver, direto e escaneável
+   IDEIA um painel de produto em capítulos, como um caderno de especificação navegável
+   FIGURA cada capítulo tem uma peça viva: linha do tempo, triagem, fluxos, simuladores, diagrama
+   COR azul-marinho profundo como campo, azul-claro como apoio, branco; ciano vivo como destaque
+   TIPO Manrope (títulos) + Inter (texto)
+   LAYOUT um capítulo por tela, rolagem lateral com encaixe, índice fixo embaixo */
+:root{color-scheme:light dark;--bg:light-dark(#f3f7fc,#06142b);--ink:light-dark(#0b1d3a,#e7f0fb);--mut:light-dark(#4a5d7a,#9fb4d1);--card:light-dark(#ffffff,#0d2142);--line:light-dark(#d6e2f1,#1d3561);--navy:#0a2350;--navy2:#103473;--sky:#7cc4ff;--sky2:light-dark(#dcefff,#12315f);--acc:#00a8e8;--ok:light-dark(#127a4a,#5fd39a);--warn:light-dark(#9a5b00,#ffc266);--bad:light-dark(#b42318,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:Manrope,Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h2{font-size:clamp(28px,4vw,42px);text-wrap:balance}
+h3{font-size:19px}
+p{margin:.4em 0}
+a{color:var(--acc)}
+.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+<style>
+.app{display:flex;flex-direction:column;height:100%}
+.deck{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;width:100%;scroll-snap-align:start;overflow-y:auto;padding:clamp(22px,4vw,56px) max(5vw,16px) 40px}
+.wrap{max-width:1180px;margin:0 auto}
+.lead{font-size:17px;max-width:68ch;color:var(--mut);margin-top:12px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));margin-top:24px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px}
+.pill{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--sky2);color:var(--ink);font-size:13px;font-weight:600}
+.src{font-size:13px;color:var(--mut);margin-top:8px}
+.btn{font:600 15px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--acc)}
+.btn:focus-visible,select:focus-visible,input:focus-visible,.chip:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn.on{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+select,input{font:16px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+label{font-size:14px;font-weight:600;display:block;margin-bottom:6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+.nav{flex:none;background:var(--navy);color:#fff;display:flex;align-items:center;gap:8px;padding:8px max(2vw,10px) calc(8px + env(safe-area-inset-bottom,0px))}
+.nav .ix{position:relative;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);padding:0 10px}
+.nav .ix::-webkit-scrollbar{display:none}
+.nav .ix button{flex:none;scroll-snap-align:center}
+.nav .cnt{flex:none;font:600 13px Inter,sans-serif;color:#9fd4ff;min-width:44px;text-align:center}
+.nav button{font:600 14px Inter,sans-serif;color:#cfe6ff;background:transparent;border:0;border-radius:999px;padding:8px 13px;min-height:40px;white-space:nowrap;cursor:pointer}
+.nav button.on{background:var(--sky);color:#06142b}
+.nav .ar{background:#16407f;color:#fff;width:44px;padding:0;flex:none;font-size:18px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;display:flex;gap:10px}.stack td::before{content:attr(data-l);font-weight:600;color:var(--mut);flex:0 0 8.5em}}
+</style>
+</head>
+<body>
+<div class="app">
+<main class="deck" id="deck">
+
+<!-- 0 CAPA -->
+<style>
+.cover{background:linear-gradient(160deg,#0a2350 0%,#103473 62%,#1b5bb5 100%);color:#fff;display:flex}
+.cover .wrap{display:grid;gap:32px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;width:100%;margin:auto}
+.cover h1{font-size:clamp(32px,4.6vw,52px)}
+.logo{display:flex;align-items:flex-end;gap:.04em;font:800 64px/1 Manrope,Inter,sans-serif;letter-spacing:-.03em;color:#fff;margin-bottom:22px}
+.logo svg{width:.63em;height:.63em;margin-bottom:.05em;flex:none}
+.logo.sm{font-size:40px;margin-bottom:16px}
+.cover p{color:#cfe6ff;font-size:18px;max-width:52ch}
+.stackv{display:grid;gap:12px}
+.stackv div{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:14px 18px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:center}
+.stackv b{font-family:Manrope,sans-serif;font-size:17px}
+.stackv span{font-size:13px;color:#9fd4ff;white-space:nowrap}
+.cover .meta{font-size:14px;color:#9fd4ff;margin-top:20px}
+@media(max-width:760px){.cover .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="slide cover" id="capa" data-t="Capa">
+<div class="wrap">
+<div>
+<div class="logo " role="img" aria-label="Meio"><span aria-hidden="true">Mei</span><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#7cc4ff" stroke-width="8"/><polyline points="16,25 22,31 32,19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<h1>Estrutura do sistema</h1>
+<p>Documento de direcionamento para o desenvolvimento: cadastro, login, banco de dados, emissão automática de nota de serviço, DAS mensal, monitoramento de pagamento e alertas.</p>
+<p class="meta">Aplicativo para celular · MEI prestador de serviço · Nota pelo emissor nacional (NFS-e)</p>
+</div>
+<div class="stackv" aria-label="O que o sistema faz">
+<div><b>Cadastra e valida o MEI</b><span>CNPJ, ocupação, limite</span></div>
+<div><b>Emite a NFS-e sozinho</b><span>Sefin Nacional</span></div>
+<div><b>Gera e envia o DAS</b><span>todo mês</span></div>
+<div><b>Confere se pagou</b><span>e cobra o atraso</span></div>
+<div><b>Avisa antes do problema</b><span>limite, prazos, certificado</span></div>
+</div>
+</div>
+</section>
+
+<!-- 1 REGRAS -->
+<style>
+.rg{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));margin-top:22px}
+.rg .card{display:flex;flex-direction:column;gap:8px}
+.rg .n{font:800 14px Manrope,sans-serif;color:var(--acc)}
+.rg .sys{margin-top:auto;background:var(--sky2);border-radius:14px;padding:10px 12px;font-size:14px}
+.rg .sys b{display:block;font-size:12px;color:var(--mut)}
+</style>
+<section class="slide" id="regras" data-t="Regras do MEI">
+<div class="wrap">
+<span class="pill">O básico do MEI</span>
+<h2 style="margin-top:12px">Oito regras que o sistema precisa saber</h2>
+<p class="lead">Valem a partir de 2027. Cada regra vira uma função ou um parâmetro. O resto da legislação fica com a AGB.</p>
+<div class="rg">
+<div class="card"><span class="n">1 · Quem pode ser MEI</span><p>Empresário individual, com ocupação da lista oficial, um só estabelecimento e sem participar de outra empresa.</p><div class="sys"><b>No sistema</b>Triagem no cadastro, com consulta do CNPJ.</div></div>
+<div class="card"><span class="n">2 · Limite de faturamento</span><p>R$ 110 mil em 2027 e R$ 140 mil a partir de 2028. Quem abre no meio do ano tem limite proporcional: R$ 9.166,67 por mês em 2027 e R$ 11.666,67 em 2028.</p><div class="sys"><b>No sistema</b>Medidor de limite. Valores em tabela, com data de vigência.</div></div>
+<div class="card"><span class="n">3 · Estouro do limite</span><p>Até 20% acima: segue MEI até dezembro, paga a diferença e vira microempresa em janeiro. Mais de 20%: perde o MEI desde o início do ano.</p><div class="sys"><b>No sistema</b>Alertas em 80%, 100% e 120%. Encaminha para a AGB.</div></div>
+<div class="card"><span class="n">4 · Nota de serviço</span><p>Sempre pelo emissor nacional (NFS-e). Obrigatória para cliente com CNPJ. Para pessoa física, a declaração anual vale como documento e a nota individual é opcional.</p><div class="sys"><b>No sistema</b>Emissão automática e registro das receitas sem nota.</div></div>
+<div class="card"><span class="n">5 · DAS mensal</span><p>Guia de valor fixo, que vence no dia 20 do mês seguinte. O valor já vem pronto do sistema da Receita.</p><div class="sys"><b>No sistema</b>Gerar, enviar e conferir o pagamento. Não calcula imposto.</div></div>
+<div class="card"><span class="n">6 · Declaração anual</span><p>Uma por ano (DASN-Simei), até 31 de maio, com o faturamento total do ano anterior.</p><div class="sys"><b>No sistema</b>Soma o ano e prepara a declaração.</div></div>
+<div class="card"><span class="n">7 · Empregados</span><p>Até dois, recebendo salário mínimo ou piso da categoria.</p><div class="sys"><b>No sistema</b>Um campo no cadastro e um alerta. Folha de pagamento fica com a AGB.</div></div>
+<div class="card"><span class="n">8 · Quem deixa de ser MEI</span><p>Vira microempresa e passa a precisar de contabilidade.</p><div class="sys"><b>No sistema</b>Encaminhamento automático para a AGB, com o histórico do cliente.</div></div>
+</div>
+<p class="src">Base: Lei Complementar 123/2006 (art. 18-A), Lei Complementar 238/2026 e Resolução CGSN 140/2018 com as alterações de 2026.</p>
+</div>
+</section>
+
+<!-- 2 PUBLICO -->
+<style>
+.tri{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);margin-top:22px}
+.res{border-radius:22px;padding:22px;border:2px solid var(--line);background:var(--card);min-height:190px}
+.res.ok{border-color:var(--ok)}.res.no{border-color:var(--bad)}.res.aj{border-color:var(--warn)}
+.res h3{font-size:22px;margin-bottom:8px}
+.tag{font-weight:700;font-size:14px}
+.ok .tag{color:var(--ok)}.no .tag{color:var(--bad)}.aj .tag{color:var(--warn)}
+.cols2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:18px}
+.cols2 ul{margin:8px 0 0;padding-left:18px}
+@media(max-width:760px){.tri{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="slide" id="publico" data-t="Triagem">
+<div class="wrap">
+<span class="pill">Quem pode ser cliente</span>
+<h2 style="margin-top:12px">A triagem decide: segue no aplicativo ou vai para a AGB</h2>
+<p class="lead">A lista de ocupações do MEI é fechada. Médico, fisioterapeuta, psicólogo, nutricionista, personal trainer, designer e programador não estão nela. Teste as combinações: é esta a lógica da primeira tela do cadastro.</p>
+<div class="tri">
+<div class="card">
+<label for="ocup">Ocupação</label>
+<select id="ocup"></select>
+<div style="height:14px"></div>
+<label for="tipo">Tipo de empresa</label>
+<select id="tipo"><option value="ei">Empresário individual ou já é MEI</option><option value="soc">SLU ou sociedade (LTDA)</option><option value="sem">Ainda não tem CNPJ</option></select>
+<div style="height:14px"></div>
+<label for="fat">Faturamento previsto no ano (R$)</label>
+<input id="fat" type="number" inputmode="numeric" value="60000" min="0" step="1000">
+<div style="height:14px"></div>
+<label for="ano">Ano</label>
+<select id="ano"><option>2027</option><option>2028</option></select>
+<p class="src">Amostra de ocupações. No sistema, a lista oficial completa fica no banco.</p>
+</div>
+<div class="res" id="triRes" aria-live="polite"></div>
+</div>
+<div class="cols2">
+<div class="card"><h3>Entra na primeira versão</h3><ul><li>MEI prestador de serviço, com ocupação da lista oficial</li><li>Nota de serviço pelo emissor nacional</li><li>Microempresa que cabe no limite e é empresário individual: pede o enquadramento como MEI em janeiro</li></ul></div>
+<div class="card"><h3>Fica fora por enquanto</h3><ul><li>Comércio e indústria (nota de mercadoria depende de cada estado)</li><li>Transporte de carga</li><li>Folha de pagamento do empregado do MEI</li></ul></div>
+</div>
+</div>
+</section>
+
+<!-- 3 MODULOS -->
+<style>
+.mods{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));margin-top:22px}
+.mod{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:0;overflow:hidden}
+.mod summary{list-style:none;cursor:pointer;padding:18px 20px;display:flex;gap:14px;align-items:flex-start;min-height:44px}
+.mod summary::-webkit-details-marker{display:none}
+.mod .ic{flex:none;width:42px;height:42px;border-radius:14px;background:var(--navy2);color:#fff;display:grid;place-items:center;font:800 16px Manrope,sans-serif}
+.mod[open] .ic{background:var(--acc)}
+.mod .body{padding:0 20px 18px 76px;font-size:15px}
+.mod .body ul{margin:4px 0;padding-left:18px}
+@media(max-width:600px){.mod .body{padding-left:20px}}
+</style>
+<section class="slide" id="modulos" data-t="Módulos">
+<div class="wrap">
+<span class="pill">O que o sistema faz</span>
+<h2 style="margin-top:12px">Nove módulos, cada um com uma rotina que hoje o MEI faz na mão</h2>
+<p class="lead">Toque em cada módulo para ver o que ele faz e de onde tira a informação.</p>
+<div class="mods" id="mods"></div>
+</div>
+</section>
+
+<!-- TELAS -->
+<style>
+.tel{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));margin-top:22px}
+.tel .card{display:flex;gap:14px;align-items:flex-start}
+.tel .ic{flex:none;width:42px;height:42px;border-radius:14px;background:var(--navy2);color:#fff;display:grid;place-items:center;font:800 16px Manrope,sans-serif}
+.tabbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;background:var(--navy);border-radius:22px;padding:12px}
+.tabbar span{flex:1 1 auto;text-align:center;color:#fff;font-weight:600;font-size:14px;padding:10px 12px;border-radius:14px;background:#16407f}
+</style>
+<section class="slide" id="telas" data-t="Telas">
+<div class="wrap">
+<span class="pill">Telas do aplicativo</span>
+<h2 style="margin-top:12px">Oito telas, pensadas para o celular</h2>
+<p class="lead">O MEI resolve tudo com o polegar. A tela inicial responde três perguntas: quanto já faturei, o DAS está pago e tem algo para eu fazer.</p>
+<div class="tel">
+<div class="card"><span class="ic">1</span><div><h3>Início</h3><p>Faturado no ano e medidor de limite, situação do DAS do mês, avisos pendentes e o botão de emitir nota.</p></div></div>
+<div class="card"><span class="ic">2</span><div><h3>Emitir nota</h3><p>Cliente, serviço e valor. Modelos salvos para repetir com um toque e agendamento mensal.</p></div></div>
+<div class="card"><span class="ic">3</span><div><h3>Notas</h3><p>Lista com situação de cada nota, PDF para compartilhar, cancelar e substituir.</p></div></div>
+<div class="card"><span class="ic">4</span><div><h3>DAS</h3><p>Guia do mês com código de barras para copiar, vencimento e histórico de pagamentos.</p></div></div>
+<div class="card"><span class="ic">5</span><div><h3>Receitas</h3><p>Lançar venda sem nota para pessoa física e ver o total do mês.</p></div></div>
+<div class="card"><span class="ic">6</span><div><h3>Documentos</h3><p>Pasta com notas, guias, comprovantes, certificado de MEI e declaração anual.</p></div></div>
+<div class="card"><span class="ic">7</span><div><h3>Avisos</h3><p>Cada alerta com o que aconteceu e o botão do que fazer.</p></div></div>
+<div class="card"><span class="ic">8</span><div><h3>Conta</h3><p>Dados da empresa, certificado digital, procuração, plano e suporte.</p></div></div>
+</div>
+<div class="tabbar" aria-label="Barra inferior do aplicativo"><span>Início</span><span>Nota</span><span>DAS</span><span>Documentos</span><span>Avisos</span></div>
+<p class="src">Barra inferior com cinco atalhos. Receitas e Conta abrem pela tela inicial. O desenho das telas está no quadro de identidade visual da Meio.</p>
+</div>
+</section>
+
+<!-- 4 CADASTRO -->
+<style>
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+.stepbox{margin-top:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.stepbox ul{margin:6px 0;padding-left:18px}
+.prog{height:10px;border-radius:999px;background:var(--sky2);margin-top:18px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);border-radius:999px;transition:width .35s}
+@media(max-width:760px){.stepbox{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="slide" id="cadastro" data-t="Cadastro e login">
+<div class="wrap">
+<span class="pill">Cadastro e login</span>
+<h2 style="margin-top:12px">Do primeiro acesso ao MEI pronto para emitir: seis etapas</h2>
+<p class="lead">O cadastro precisa terminar com três chaves na mão do sistema: dados validados, procuração eletrônica para a empresa de tecnologia e certificado digital do MEI guardado no cofre. Sem as três, nada é automático.</p>
+<div class="prog"><i id="stProg" style="width:16%"></i></div>
+<div class="steps" id="stBtns"></div>
+<div class="stepbox" id="stBox"></div>
+</div>
+</section>
+
+<!-- NOTA -->
+<style>
+.fx{display:grid;gap:12px;margin-top:22px;counter-reset:fx}
+.fx div{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 18px 14px 64px;position:relative}
+.fx div::before{counter-increment:fx;content:counter(fx);position:absolute;left:14px;top:14px;width:36px;height:36px;border-radius:12px;background:var(--navy2);color:#fff;display:grid;place-items:center;font:800 15px Manrope,sans-serif}
+.fx b{display:block}
+.sit{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sit span{border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;background:var(--sky2)}
+.nt{display:grid;gap:16px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+@media(max-width:760px){.nt{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="slide" id="nota" data-t="Emissão da nota">
+<div class="wrap">
+<span class="pill">Emissão da nota</span>
+<h2 style="margin-top:12px">Do toque no celular à nota autorizada: seis passos</h2>
+<div class="nt">
+<div class="fx">
+<div><b>Pedido</b>Toque no aplicativo, modelo salvo ou agendamento mensal.</div>
+<div><b>Validação</b>Cliente, serviço, valor, certificado válido e espaço no limite do ano.</div>
+<div><b>Montagem e assinatura</b>O sistema monta a declaração de prestação de serviço e assina com o certificado guardado no cofre.</div>
+<div><b>Envio</b>A fila manda para o emissor nacional. Se ele estiver fora do ar, tenta de novo sozinha.</div>
+<div><b>Retorno</b>Autorizada: guarda o XML e o PDF e envia ao cliente. Rejeitada: mostra o motivo e avisa o suporte.</div>
+<div><b>Registro</b>A nota autorizada soma no faturamento e no medidor de limite.</div>
+</div>
+<div>
+<div class="card" style="margin-top:22px"><h3>Situações da nota</h3><div class="sit"><span>Rascunho</span><span>Na fila</span><span>Autorizada</span><span>Rejeitada</span><span>Cancelada</span><span>Substituída</span></div></div>
+<div class="card" style="margin-top:16px"><h3>Regras de segurança</h3><ul style="margin:8px 0 0;padding-left:18px"><li>Cada pedido tem uma chave única: a mesma nota nunca vai duas vezes.</li><li>Nada é emitido sem ação ou agendamento do cliente.</li><li>Cancelamento só dentro do prazo aceito pelo emissor.</li><li>Tudo testado antes no ambiente de testes do emissor nacional.</li></ul></div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 5 ROTINA MENSAL -->
+<style>
+.mes{display:grid;gap:16px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);margin-top:22px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.days div{aspect-ratio:1;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;padding:5px 6px;font-size:13px}
+.days div.ev{background:var(--sky2);border-color:var(--sky)}
+.days div.venc{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+.days div.now{outline:3px solid var(--acc);outline-offset:1px}
+.days small{font-size:10.5px;line-height:1.15;color:inherit;opacity:.85}
+input[type=range]{padding:0;border:0;accent-color:var(--acc);background:transparent}
+.feed{display:grid;gap:10px}
+.feed div{border-radius:16px;padding:12px 14px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.feed b{display:block;font-size:13px;color:var(--mut)}
+@media(max-width:760px){.mes{grid-template-columns:minmax(0,1fr)}.days small{display:none}}
+</style>
+<section class="slide" id="rotina" data-t="Rotina mensal">
+<div class="wrap">
+<span class="pill">Rotina mensal automática</span>
+<h2 style="margin-top:12px">Um mês do MEI dentro da plataforma</h2>
+<p class="lead">Arraste o dia do mês e escolha se o cliente pagou. O painel mostra o que o sistema faz sozinho em cada data. O DAS do MEI vence no dia 20 do mês seguinte ao da competência (dia útil seguinte se cair em fim de semana ou feriado).</p>
+<div class="mes">
+<div class="card">
+<div class="days" id="days"></div>
+<div style="display:grid;gap:12px;grid-template-columns:minmax(0,2fr) minmax(0,1fr);margin-top:16px;align-items:end">
+<div><label for="dia">Dia do mês: <span id="diaV">12</span></label><input id="dia" type="range" min="1" max="30" value="12"></div>
+<div><label for="pagou">Pagou o DAS?</label><select id="pagou"><option value="n">Ainda não</option><option value="s">Sim, dia 15</option></select></div>
+</div>
+</div>
+<div class="feed" id="feed" aria-live="polite"></div>
+</div>
+<p class="src">Calendário ilustrativo de 30 dias. As datas dos lembretes são sugestão de produto e ficam configuráveis.</p>
+</div>
+</section>
+
+<!-- 6 ALERTAS -->
+<style>
+.lim{display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);margin-top:22px}
+.gauge{height:26px;border-radius:999px;background:var(--sky2);position:relative;overflow:hidden;margin:14px 0 8px}
+.gauge i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--acc);transition:width .3s}
+.gauge.w i{background:var(--warn)}.gauge.b i{background:var(--bad)}
+.gnum{font:800 clamp(34px,5vw,52px) Manrope,sans-serif;line-height:1}
+.sev{font-weight:700;white-space:nowrap}
+.s1{color:var(--ok)}.s2{color:var(--warn)}.s3{color:var(--bad)}
+@media(max-width:760px){.lim{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="slide" id="alertas" data-t="Alertas">
+<div class="wrap">
+<span class="pill">Motor de alertas</span>
+<h2 style="margin-top:12px">O alerta mais valioso é o de limite: avisar antes de o MEI estourar</h2>
+<div class="lim">
+<div class="card">
+<label for="lAno">Ano</label><select id="lAno"><option>2027</option><option>2028</option></select>
+<div style="height:12px"></div>
+<label for="lMes">Mês atual</label><select id="lMes"></select>
+<div style="height:12px"></div>
+<label for="lFat">Faturado no ano até agora (R$)</label><input id="lFat" type="number" inputmode="numeric" value="78000" step="1000" min="0">
+</div>
+<div class="card" aria-live="polite">
+<div class="gnum" id="gNum">0%</div>
+<div class="gauge" id="gauge"><i id="gBar"></i></div>
+<div id="gTxt"></div>
+<p class="src">Os avisos em 80% e 100% são escolha de produto. Os 20% acima do limite são a regra do MEI. Para quem abriu a empresa no ano, o sistema usa o limite proporcional.</p>
+</div>
+</div>
+<div class="card scroll" style="margin-top:16px;padding:8px 12px">
+<table class="stack"><thead><tr><th>Alerta</th><th>Gatilho</th><th>Canal</th><th>Gravidade</th></tr></thead><tbody id="alTb"></tbody></table>
+</div>
+</div>
+</section>
+
+<!-- 7 ARQUITETURA -->
+<style>
+.arch{display:grid;gap:16px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);margin-top:22px}
+.layer{border-radius:22px;padding:14px;margin-bottom:10px}
+.layer>b{display:block;font-size:13px;margin-bottom:8px}
+.l1{background:var(--sky2)}
+.l2{background:var(--navy2);color:#fff}
+.l3{background:color-mix(in srgb,var(--navy2) 70%,#000);color:#fff}
+.l4{background:var(--card);border:1px dashed var(--sky)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:600 14px Inter,sans-serif;border-radius:999px;padding:9px 14px;min-height:42px;border:1px solid rgba(124,196,255,.55);background:rgba(255,255,255,.08);color:inherit;cursor:pointer}
+.l1 .chip,.l4 .chip{background:var(--card);border-color:var(--line)}
+.chip.on{background:var(--acc)!important;color:#fff;border-color:var(--acc)}
+.det{position:sticky;top:0}
+.det h3{font-size:22px;margin-bottom:8px}
+@media(max-width:760px){.arch{grid-template-columns:minmax(0,1fr)}.det{position:static}}
+</style>
+<section class="slide" id="arquitetura" data-t="Arquitetura">
+<div class="wrap">
+<span class="pill">Arquitetura</span>
+<h2 style="margin-top:12px">Quatro camadas, e a regra fiscal mora em tabela, não no código</h2>
+<p class="lead">Toque em cada peça. A sugestão é um servidor de aplicação central, uma fila de tarefas para as rotinas mensais e um cofre separado para certificados. A escolha de linguagem e de nuvem fica com quem desenvolve.</p>
+<div class="arch">
+<div id="archL"></div>
+<div class="card det" id="archD" aria-live="polite"></div>
+</div>
+</div>
+</section>
+
+<!-- 8 BANCO -->
+<style>
+.ents{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.ents .chip{background:var(--card);border-color:var(--line)}
+.entbox{margin-top:16px}
+.grp{font-size:13px;font-weight:700;color:var(--mut);margin:14px 0 6px;width:100%}
+</style>
+<section class="slide" id="banco" data-t="Banco de dados">
+<div class="wrap">
+<span class="pill">Banco de dados</span>
+<h2 style="margin-top:12px">Dezenove tabelas, em quatro grupos</h2>
+<p class="lead">Toque numa tabela para ver os campos principais. Toda regra que muda por ano (limite, valor do DAS, ocupações) fica em tabela com início e fim de vigência, para atualizar sem mexer no programa.</p>
+<div class="ents" id="ents"></div>
+<div class="card entbox scroll" id="entBox"></div>
+</div>
+</section>
+
+<!-- 9 INTEGRACOES -->
+<section class="slide" id="integracoes" data-t="Integrações">
+<div class="wrap">
+<span class="pill">Integrações oficiais</span>
+<h2 style="margin-top:12px">Três portas do governo, cada uma com um pré-requisito</h2>
+<p class="lead">Antes de escrever código, é preciso abrir estas portas: são contratos e credenciamentos, não programação.</p>
+<div class="card scroll" style="margin-top:22px;padding:8px 12px">
+<table class="stack"><thead><tr><th>Integração</th><th>Para quê</th><th>Pré-requisito</th><th>Situação</th></tr></thead><tbody>
+<tr><td><b>NFS-e Nacional (Sefin Nacional)</b></td><td>Emitir, consultar e cancelar a nota de serviço do MEI</td><td>Credenciamento prévio no Painel do Contribuinte para emitir por API; nota assinada com certificado digital ICP-Brasil; conexão com certificado</td><td>Confirmado em fonte oficial. Ambiente de produção restrita para testes</td></tr>
+<tr><td><b>Integra Contador (Serpro/Receita)</b></td><td>Gerar DAS do MEI (PGMEI), consultar dívida, parcelamento, CCMEI, caixa postal, procurações e pagamentos</td><td>Contratação na Loja Serpro com e-CNPJ da empresa de tecnologia; cobrança por uso; procuração eletrônica de cada MEI</td><td>Serviços confirmados. Preço por consulta: levantar na contratação</td></tr>
+<tr><td><b>Declaração anual (DASN-Simei)</b></td><td>Entregar a declaração do ano, que também vale como documento fiscal das vendas a pessoa física</td><td>O serviço de transmissão consta no catálogo do Integra Contador; testar se já está liberado</td><td>Até liberar: o sistema monta os números e conduz o MEI na transmissão</td></tr>
+<tr><td><b>Portal do Simples Nacional</b></td><td>Pedido de enquadramento como MEI de quem hoje é microempresa (só em janeiro)</td><td>Ato do contribuinte</td><td>Assistido pelo sistema, sem automação</td></tr>
+</tbody></table>
+</div>
+<div class="grid">
+<div class="card"><h3>Não guardar senha gov.br</h3><p>O acesso aos sistemas da Receita é pela procuração eletrônica à empresa de tecnologia. A senha gov.br do cliente nunca entra no banco.</p></div>
+<div class="card"><h3>Certificado no cofre</h3><p>O certificado A1 do MEI fica criptografado em cofre próprio, com acesso registrado. Vencimento monitorado com 30 dias de antecedência.</p></div>
+<div class="card"><h3>Ambiente de testes primeiro</h3><p>Toda emissão passa antes pela produção restrita da NFS-e. Só depois liga a emissão real.</p></div>
+</div>
+</div>
+</section>
+
+<!-- 11 DECISOES -->
+<section class="slide" id="decisoes" data-t="Decisões em aberto">
+<div class="wrap">
+<span class="pill">Decisões em aberto</span>
+<h2 style="margin-top:12px">Seis decisões que mudam o desenho do sistema</h2>
+<div class="grid">
+<div class="card"><h3>Certificado digital do MEI</h3><p>Sem ele não há emissão automática. O cliente compra por fora ou o aplicativo vende junto, por um parceiro? Enquanto não tiver, a emissão é assistida.</p></div>
+<div class="card"><h3>Campos de IBS e CBS na nota</h3><p>A regra do Simples dispensa o MEI de destacar esses tributos, mas o emissor nacional pode exigir os campos. Deixar o leiaute configurável e validar no ambiente de testes.</p></div>
+<div class="card"><h3>Declaração anual pela integração</h3><p>Se o serviço do Serpro já estiver liberado, a entrega é automática. Se não, fica assistida na primeira versão.</p></div>
+<div class="card"><h3>Custo por chamada do Serpro</h3><p>Define quantas consultas de pagamento por cliente cabem na mensalidade e, portanto, a frequência do monitor.</p></div>
+<div class="card"><h3>Canal de mensagens</h3><p>WhatsApp oficial cobra por mensagem e exige modelos aprovados. E-mail e aviso no aplicativo ficam como base.</p></div>
+<div class="card"><h3>Aplicativo de loja ou site instalável</h3><p>Site que se instala como aplicativo sai mais rápido e mais barato. Aplicativo de loja dá mais presença. A escolha muda prazo e custo.</p></div>
+</div>
+</div>
+</section>
+
+<!-- 13 FASES -->
+<section class="slide" id="fases" data-t="Fases">
+<div class="wrap">
+<span class="pill">Fases</span>
+<h2 style="margin-top:12px">Quatro fases, a primeira sem uma linha de código</h2>
+<div class="steps" id="fsBtns"></div>
+<div class="card" id="fsBox" style="margin-top:16px"></div>
+</div>
+</section>
+
+<!-- 14 PROXIMA TELA + ENCERRAMENTO -->
+<style>
+.end{background:linear-gradient(160deg,#0a2350 0%,#103473 70%,#1b5bb5 100%);color:#fff}
+.end .card{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+.end .lead,.end .src{color:#cfe6ff}
+.end a{color:#9fd4ff}
+.end ol{padding-left:20px;margin:8px 0}
+.end li{margin:6px 0}
+</style>
+<section class="slide end" id="encerramento" data-t="Próximos passos">
+<div class="wrap">
+<div class="logo sm" role="img" aria-label="Meio"><span aria-hidden="true">Mei</span><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" fill="none" stroke="#7cc4ff" stroke-width="8"/><polyline points="16,25 22,31 32,19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<h2>Próximos passos para o Gabriel</h2>
+<p class="lead">Sem código nesta etapa. O retorno esperado é o desenho técnico e a estimativa.</p>
+<div class="grid">
+<div class="card"><h3>Devolver</h3><ol><li>Escolha de linguagem, banco e nuvem</li><li>Desenho das quatro camadas com o cofre de certificados</li><li>Estimativa de prazo e custo da fase 2</li><li>Lista de dúvidas sobre regras do MEI para a AGB</li></ol></div>
+<div class="card"><h3>Testar</h3><ol><li>Emitir uma NFS-e na produção restrita com certificado de teste</li><li>Gerar um DAS de MEI pelo Integra Contador com procuração</li><li>Conferir se a entrega da declaração anual já está liberada na integração</li><li>Medir o custo por chamada do Serpro</li></ol></div>
+<div class="card"><h3>Documentação técnica</h3>
+<p style="font-size:14px"><a href="https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual/manual-contribuintes-emissor-publico-api-sistema-nacional-nfs-e-v1-2-out2025.pdf/@@download/file">Manual da API do emissor nacional (NFS-e)</a><br>
+<a href="https://www.gov.br/nfse/pt-br/nt-2023-001-obrigatoriedade-da-nfs-e-nacional-para-o-mei.pdf">Nota técnica da NFS-e do MEI</a><br>
+<a href="https://apicenter.estaleiro.serpro.gov.br/documentacao/api-integra-contador/pt/catalogo_de_servicos/">Catálogo de serviços do Integra Contador</a><br>
+<a href="https://loja.serpro.gov.br/en/integracontador">Contratação do Integra Contador (Loja Serpro)</a><br>
+<a href="https://normasinternet2.receita.fazenda.gov.br/api/consulta-externa/ato/92278/anexo/81177">Lista oficial de ocupações do MEI</a><br>
+<a href="https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp238.htm">Lei Complementar 238/2026 (novos limites)</a></p></div>
+</div>
+</div>
+</section>
+
+</main>
+<nav class="nav" aria-label="Capítulos">
+<button class="ar" id="prev" aria-label="Capítulo anterior">‹</button>
+<div class="ix" id="ix"></div>
+<span class="cnt" id="cnt" aria-live="polite"></span>
+<button class="ar" id="next" aria-label="Próximo capítulo">›</button>
+</nav>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+
+/* navegação */
+const deck=$('#deck'),slides=[...document.querySelectorAll('.slide')],ix=$('#ix');
+ix.innerHTML=slides.map((s,i)=>`<button data-i="${i}">${esc(s.dataset.t)}</button>`).join('');
+const go=i=>{i=Math.max(0,Math.min(slides.length-1,i));deck.scrollTo({left:slides[i].offsetLeft});};
+let cur=0;
+const mark=i=>{cur=i;$('#cnt').textContent=(i+1)+'/'+slides.length;ix.querySelectorAll('button').forEach((b,k)=>b.classList.toggle('on',k===i));const b=ix.children[i];if(b)ix.scrollTo({left:b.offsetLeft-ix.clientWidth/2+b.offsetWidth/2,behavior:'smooth'});if(slides[i].id&&location.hash!=='#'+slides[i].id)history.replaceState(null,'','#'+slides[i].id);};
+ix.addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.dataset.i)});
+$('#prev').onclick=()=>go(cur-1);$('#next').onclick=()=>go(cur+1);
+document.addEventListener('keydown',e=>{if(e.target.matches('input,select'))return;if(e.key==='ArrowRight')go(cur+1);if(e.key==='ArrowLeft')go(cur-1)});
+const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting&&en.intersectionRatio>.6)mark(slides.indexOf(en.target))})},{root:deck,threshold:[.6]});
+slides.forEach(s=>io.observe(s));
+const fromHash=()=>{const k=slides.findIndex(s=>'#'+s.id===location.hash);if(k>=0){deck.style.scrollBehavior='auto';deck.scrollLeft=slides[k].offsetLeft;deck.style.scrollBehavior='';mark(k)}else mark(0)};
+window.addEventListener('hashchange',fromHash);
+const ro=new ResizeObserver(()=>{deck.style.scrollBehavior='auto';deck.scrollLeft=slides[cur].offsetLeft;deck.style.scrollBehavior=''});ro.observe(deck);
+
+/* triagem */
+const OC=[
+['Cabeleireiro(a)','9602-5/01',1],['Esteticista','9602-5/02',1],['Manicure/pedicure','9602-5/01',1],['Professor(a) particular','8599-6/99',1],['Instrutor(a) de idiomas','8593-7/00',1],['Instrutor(a) de informática','8599-6/03',1],['Fotógrafo(a)','7420-0/01',1],['Editor(a) de vídeo','5912-0/99',1],['Técnico(a) de manutenção de computador','9511-8/00',1],['Cuidador(a) de idosos e enfermos','8712-3/00',1],['Adestrador(a) de animais','9609-2/07',1],['Eletricista em residências','4321-5/00',1],['Encanador','4322-3/01',1],
+['Médico(a)','',0],['Fisioterapeuta','',0],['Psicólogo(a)','',0],['Nutricionista','',0],['Personal trainer','',0],['Designer','',0],['Programador(a)','',0]];
+const oS=$('#ocup');
+oS.innerHTML='<optgroup label="Está na lista do MEI">'+OC.filter(o=>o[2]).map(o=>`<option>${esc(o[0])}</option>`).join('')+'</optgroup><optgroup label="Não está na lista do MEI">'+OC.filter(o=>!o[2]).map(o=>`<option>${esc(o[0])}</option>`).join('')+'</optgroup>';
+const LIM={2027:110000,2028:140000};
+const tri=()=>{const o=OC.find(x=>x[0]===oS.value),f=+$('#fat').value||0,a=+$('#ano').value,tp=$('#tipo').value,L=LIM[a],r=$('#triRes');
+let c,tg,h,p;
+if(!o[2]){c='no';tg='Não pode ser MEI';h='Encaminhar para a AGB';p=`${o[0]} não está na lista de ocupações do MEI. O aplicativo não cria a conta: registra o contato e envia para a AGB, que abre a empresa como microempresa.`}
+else if(f>L){c='no';tg='Acima do limite';h='Encaminhar para a AGB';p=`Faturamento previsto acima de ${brl(L)} em ${a}. Não cabe no MEI: segue para a AGB como microempresa.`}
+else if(tp==='soc'){c='aj';tg='Precisa ajustar a empresa';h='AGB transforma, depois volta ao aplicativo';p=`Só empresário individual pode ser MEI. Uma SLU ou sociedade precisa ser transformada antes. A AGB faz a transformação e o pedido de enquadramento em janeiro; depois o cliente segue no aplicativo.`}
+else if(tp==='sem'){c='ok';tg='Pode ser MEI';h='Abrir o MEI e seguir o cadastro';p=`Ocupação permitida (CNAE ${o[1]}). O aplicativo mostra o passo a passo de abertura no Portal do Empreendedor e continua o cadastro quando o CNPJ sair.`}
+else{c='ok';tg='Pode ser MEI';h='Segue o cadastro no aplicativo';p=`Ocupação permitida (CNAE ${o[1]}) e faturamento dentro do limite de ${brl(L)} em ${a}. Usa ${Math.round(f/L*100)}% do limite: o medidor já começa configurado.`}
+r.className='res '+c;r.innerHTML=`<div class="tag">${esc(tg)}</div><h3>${esc(h)}</h3><p>${esc(p)}</p>`};
+['#ocup','#fat','#ano','#tipo'].forEach(x=>$(x).addEventListener('input',tri));tri();
+
+/* módulos */
+const MD=[
+['Cadastro e triagem','Valida CNPJ, tipo de empresa, situação no SIMEI, ocupação, município e faturamento. Decide: segue como MEI ou vai para a AGB.',['Consulta do CNPJ e do CCMEI','Faturamento do ano informado ou importado das notas','Aceite de termos e da LGPD']],
+['Emissão automática de NFS-e','Gera a nota pela API da Sefin Nacional, com o serviço e o código de tributação nacional já salvos.',['Modelos por cliente tomador (recorrência mensal)','Emissão agendada ou por um toque no celular','Cancelamento e substituição dentro do prazo']],
+['Receitas sem nota','Registra vendas a pessoa física sem nota para fechar o faturamento real do ano.',['Lançamento rápido por valor e data','Alimenta a declaração anual, que vale como documento fiscal dessas vendas','Soma no medidor de limite']],
+['DAS mensal','Gera o DAS do mês pelo PGMEI (Integra Contador) e envia por e-mail e WhatsApp com código de barras e Pix quando disponível.',['Geração no início do mês','Reenvio automático em atraso','DAS de meses em aberto de uma vez']],
+['Monitor de pagamento','Confere se cada DAS foi pago e mantém o histórico de situação por competência.',['Consulta periódica de pagamentos','Situação: em aberto, pago, vencido, em dívida ativa','Painel de inadimplência para o suporte']],
+['Medidor de limite','Soma notas e receitas sem nota e compara com o limite do ano, inclusive o proporcional de abertura.',['Régua de 80%, 100% e 120%','Projeção do ano pelo ritmo atual','Gatilho de proposta da AGB']],
+['Documentos do cliente','Uma pasta por MEI: notas, DAS, comprovantes, CCMEI e relatório mensal de receitas brutas.',['Relatório mensal de receitas','Baixar tudo do ano em um arquivo','Guarda por cinco anos']],
+['Declaração anual','Monta a declaração (DASN-Simei) com os números do sistema. Entrega pela integração quando o serviço estiver liberado; até lá, conduz o MEI na transmissão, até 31 de maio.',['Receita total e com empregado','Lembretes a partir de janeiro','Recibo anexado à pasta']],
+['Suporte e funil AGB','Atendimento de tecnologia (dúvida de uso, emissão rejeitada) e encaminhamento para a AGB quando for caso de contabilidade.',['Chamados com prazo de resposta','Base de respostas prontas','Proposta automática quando passa do limite']]
+];
+$('#mods').innerHTML=MD.map((m,i)=>`<details class="mod"${i<2?' open':''}><summary><span class="ic">${i+1}</span><span><h3>${esc(m[0])}</h3><span class="mut" style="font-size:15px">${esc(m[1])}</span></span></summary><div class="body"><ul>${m[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></details>`).join('');
+
+/* etapas de cadastro */
+const ST=[
+['Criar conta','Login com e-mail e senha',['E-mail confirmado por código','Senha forte e segundo fator por celular','Recuperação de senha por e-mail'],['Perfis: cliente MEI, suporte, administrador e parceiro AGB (somente leitura)','Registro de cada acesso e alteração']],
+['Triagem','Antes de qualquer dado sensível',['CPF do titular e CNPJ, se já tiver','Ocupação escolhida da lista oficial','Tipo de empresa e faturamento previsto no ano'],['Resultado: segue como MEI ou vai para a AGB','Bloqueia ocupação fora da lista e empresa que não é empresário individual']],
+['Dados da empresa','Validação automática',['Consulta do CNPJ e da situação no SIMEI','Município e endereço de prestação','Serviços prestados e código de tributação nacional'],['Natureza jurídica, mês de abertura e CNAE vêm da consulta, não da digitação','Se ainda não tem CNPJ: guia de abertura no Portal do Empreendedor']],
+['Procuração eletrônica','Para gerar DAS e consultar pagamentos',['MEI outorga procuração no e-CAC ao CNPJ da empresa de tecnologia','Sistema confere pelo Integra Contador','Validade monitorada'],['Passo a passo em vídeo curto dentro do app','Sem procuração: DAS em modo manual']],
+['Certificado digital','Para emitir NFS-e automática',['Envio do certificado A1 do MEI e senha','Guardado criptografado no cofre','Alerta 30 dias antes de vencer'],['Opção de compra do certificado por parceiro','Sem certificado: emissão assistida no emissor web']],
+['Assinatura e ativação','Cobrança da plataforma',['Plano e forma de pagamento (cartão, Pix, boleto recorrente)','Primeira nota de teste','Mês de competência inicial'],['Painel do cliente liberado','Rotina mensal agendada na fila']]
+];
+const sB=$('#stBtns'),sX=$('#stBox');
+const st=i=>{sB.querySelectorAll('button').forEach((b,k)=>b.classList.toggle('on',k===i));$('#stProg').style.width=((i+1)/ST.length*100)+'%';const s=ST[i];sX.innerHTML=`<div class="card"><span class="pill">Etapa ${i+1} de ${ST.length}</span><h3 style="margin:10px 0 4px;font-size:22px">${esc(s[0])}</h3><p class="mut">${esc(s[1])}</p><ul>${s[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div class="card"><h3>Regras do sistema</h3><ul>${s[3].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`};
+sB.innerHTML=ST.map((s,i)=>`<button class="btn" data-i="${i}">${i+1}. ${esc(s[0])}</button>`).join('');
+sB.addEventListener('click',e=>{const b=e.target.closest('button');if(b)st(+b.dataset.i)});st(0);
+
+/* rotina mensal */
+const EV={1:'Gera DAS',2:'Envia DAS',5:'Fecha notas',15:'Lembrete',19:'Último aviso',20:'Vence',21:'Confere',25:'Cobra'};
+const daysEl=$('#days');
+const rot=()=>{const d=+$('#dia').value,pg=$('#pagou').value==='s';$('#diaV').textContent=d;
+daysEl.innerHTML=Array.from({length:30},(_,i)=>{const n=i+1,e=EV[n];return `<div class="${n===20?'venc':e?'ev':''}${n===d?' now':''}"><span>${n}</span>${e?`<small>${e}</small>`:''}</div>`}).join('');
+const f=[];
+f.push(['Dia 1',d>=1?'DAS da competência anterior gerado pelo PGMEI e salvo na pasta do cliente.':'']);
+if(d>=2)f.push(['Dia 2','DAS enviado por e-mail e WhatsApp com código de barras.']);
+if(d>=5)f.push(['Dia 5','Relatório mensal de receitas brutas do mês anterior fechado com as notas emitidas.']);
+if(d>=15)f.push(['Dia 15',pg?'Pagamento identificado na consulta. Lembretes cancelados.':'Lembrete: DAS vence em 5 dias.']);
+if(d>=19&&!pg)f.push(['Dia 19','Último aviso: vence amanhã.']);
+if(d>=21)f.push(['Dia 21',pg?'Situação: pago. Nada a fazer.':'Consulta confirma que não pagou. Situação muda para vencido; DAS atualizado com juros e multa é gerado.']);
+if(d>=25&&!pg)f.push(['Dia 25','Suporte recebe o cliente na lista de inadimplência e faz contato.']);
+$('#feed').innerHTML=f.filter(x=>x[1]).map(x=>`<div><b>${x[0]}</b>${esc(x[1])}</div>`).join('')};
+['#dia','#pagou'].forEach(s=>$(s).addEventListener('input',rot));rot();
+
+/* medidor de limite e alertas */
+const MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+$('#lMes').innerHTML=MES.map((m,i)=>`<option value="${i+1}"${i===8?' selected':''}>${m}</option>`).join('');
+const lim=()=>{const a=+$('#lAno').value,m=+$('#lMes').value,v=+$('#lFat').value||0,L=LIM[a],p=v/L,pj=v/m*12,g=$('#gauge');
+$('#gNum').textContent=Math.round(p*100)+'% do limite';$('#gBar').style.width=Math.min(100,p*100)+'%';
+g.className='gauge'+(p>=1?' b':p>=.8?' w':'');
+let t;
+if(p>1.2)t=`<b class="s3">Crítico.</b> Passou de ${brl(L*1.2)}, mais de 20% acima do limite: perde o MEI desde o início do ano. Encaminhar à AGB hoje.`;
+else if(p>1)t=`<b class="s3">Estourou o limite.</b> Ainda dentro dos 20%: segue MEI até dezembro, paga a diferença e vira microempresa em janeiro. Proposta da AGB enviada.`;
+else if(p>=.8)t=`<b class="s2">Atenção.</b> Faltam ${brl(L-v)}. No ritmo atual, o ano fecha em ${brl(pj)}${pj>L?', acima do limite':''}.`;
+else t=`<b class="s1">Tranquilo.</b> Faltam ${brl(L-v)}. Projeção do ano no ritmo atual: ${brl(pj)}${pj>L?', acima do limite: aviso antecipado enviado':''}.`;
+$('#gTxt').innerHTML=t};
+['#lAno','#lMes','#lFat'].forEach(s=>$(s).addEventListener('input',lim));lim();
+const AL=[['Projeção acima do limite','Ritmo do ano projeta faturamento acima do limite','App, e-mail',2],['80% do limite','Soma de notas e receitas sem nota','App, WhatsApp',2],['100% e 120% do limite','Mesma soma','WhatsApp, suporte, AGB',3],['DAS disponível','Dia 2','E-mail, WhatsApp',1],['DAS perto de vencer','Dias 15 e 19 sem pagamento','WhatsApp',2],['DAS vencido','Dia 21 sem pagamento','WhatsApp, suporte',3],['Débito em dívida ativa','Consulta mensal de dívida','Suporte, AGB',3],['Nota rejeitada','Retorno de erro da Sefin Nacional','App, suporte',3],['Certificado vencendo','30 e 7 dias antes','App, e-mail',2],['Procuração vencida ou revogada','Consulta de procurações','App, suporte',3],['DASN-Simei','Janeiro a 31 de maio','E-mail, WhatsApp',2],['Ocupação ou empregado fora da regra','Ocupação fora da lista ou mais de 2 empregados','Suporte, AGB',3],['Mudança de regra','Novo valor cadastrado na tabela de regras','Todos os clientes afetados',1]];
+const SV=['','Informativo','Atenção','Ação imediata'];
+$('#alTb').innerHTML=AL.map(a=>`<tr><td data-l="Alerta"><b>${esc(a[0])}</b></td><td data-l="Gatilho">${esc(a[1])}</td><td data-l="Canal">${esc(a[2])}</td><td data-l="Gravidade"><span class="sev s${a[3]}">${SV[a[3]]}</span></td></tr>`).join('');
+
+/* arquitetura */
+const AR=[
+['l1','Interface do cliente',[['Aplicativo e site','Mesma base para celular e navegador. Telas: painel do mês, emitir nota, DAS, documentos, limite, chamados. Funciona bem no celular, que é onde o MEI está.'],['Painel do suporte','Lista de inadimplentes, notas rejeitadas, certificados vencendo, chamados. Acesso por perfil.'],['Painel AGB','Somente leitura dos clientes encaminhados, com histórico de faturamento para a proposta.']]],
+['l2','Servidor de aplicação',[['Contas e acesso','Login, segundo fator, perfis, registro de acesso. Sessão com expiração curta.'],['Regras fiscais','Lê a tabela de parâmetros por vigência: limite, proporcional, empregados, ocupações. Nenhum número fixo no código.'],['Emissão de NFS-e','Monta a declaração de prestação de serviço, assina com o certificado do cofre, envia, guarda o XML e o PDF.'],['Cobrança da assinatura','Integração com intermediador de pagamento; bloqueio suave por atraso.']]],
+['l3','Fila de tarefas e dados',[['Fila de rotinas','Tarefas agendadas por cliente: gerar DAS, enviar, consultar pagamento, consultar dívida, conferir procuração. Repetição automática quando o serviço do governo cair.'],['Banco de dados','Relacional. Dezenove tabelas, com histórico e trilha de auditoria.'],['Cofre de certificados','Separado do banco principal, criptografado, com acesso só pelo serviço de emissão.'],['Armazenamento de arquivos','XML e PDF de notas, DAS, comprovantes e recibos, por cliente e competência, guardados por cinco anos.']]],
+['l4','Serviços externos',[['Sefin Nacional (NFS-e)','API oficial de emissão. Exige credenciamento no Painel do Contribuinte e certificado ICP-Brasil.'],['Integra Contador (Serpro)','PGMEI para DAS, consulta de dívida, pagamentos, procurações e caixa postal. Contrato pago por uso.'],['Mensageria','E-mail transacional e WhatsApp oficial para envio de DAS e alertas.'],['Intermediador de pagamento','Cartão, Pix e boleto da mensalidade da plataforma.']]]
+];
+const aL=$('#archL'),aD=$('#archD');
+aL.innerHTML=AR.map((l,i)=>`<div class="layer ${l[0]}"><b>${esc(l[1])}</b><div class="chips">${l[2].map((c,j)=>`<button class="chip" data-k="${i}-${j}">${esc(c[0])}</button>`).join('')}</div></div>`).join('');
+const ar=k=>{const [i,j]=k.split('-').map(Number),c=AR[i][2][j];aL.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.k===k));aD.innerHTML=`<span class="pill">${esc(AR[i][1])}</span><h3 style="margin-top:10px">${esc(c[0])}</h3><p>${esc(c[1])}</p>`};
+const toView=el=>{if(innerWidth<760)el.scrollIntoView({block:'nearest',behavior:'smooth'})};
+aL.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){ar(b.dataset.k);toView(aD)}});ar('2-2');
+
+/* banco */
+const DB=[
+['Acesso',[['usuarios','id, e-mail, senha (hash), celular, segundo fator, perfil, situação, criado em'],['sessoes_acesso','id, usuário, dispositivo, IP, início, fim'],['auditoria','id, usuário, tabela, registro, ação, antes, depois, data e hora']]],
+['Cliente',[['empresas_mei','id, usuário, CNPJ, razão social, nome fantasia, CPF do titular, natureza jurídica, mês de abertura, empregados, município, ocupação, CNAE, situação no SIMEI'],['historico_enquadramento','id, empresa, de, até, situação (MEI, microempresa), motivo'],['certificados','id, empresa, referência no cofre, emissor, validade, situação'],['procuracoes','id, empresa, outorgado, serviços, início, fim, última conferência'],['tomadores','id, empresa, CPF ou CNPJ, nome, e-mail, endereço, recorrente (sim ou não)'],['servicos_prestados','id, empresa, descrição, código de tributação nacional, valor padrão']]],
+['Fiscal',[['nfse','id, empresa, tomador, competência, número, chave de acesso, valor, situação, XML, PDF, erro de retorno'],['receitas_sem_nota','id, empresa, data, valor, descrição, tipo de cliente (pessoa física)'],['das_competencias','id, empresa, competência, valor, vencimento, código de barras, PDF, situação'],['pagamentos','id, DAS, data do pagamento, valor pago, origem da consulta'],['dasn_simei','id, empresa, ano, receita total, teve empregado, recibo, data de transmissão']]],
+['Plataforma',[['parametros_regras','id, chave (limite_anual, limite_mensal_abertura, max_empregados, tolerancia_excesso), valor, início da vigência, fim, norma de origem'],['ocupacoes_anexo_xi','id, ocupação, CNAE, ISS (sim ou não), ICMS (sim ou não), início, fim'],['alertas','id, empresa, tipo, gravidade, mensagem, canal, enviado em, lido em, resolvido em'],['assinaturas','id, empresa, plano, valor, forma de pagamento, situação, próximo vencimento'],['chamados','id, empresa, assunto, prioridade, responsável, situação, encaminhado à AGB']]]
+];
+const eE=$('#ents'),eB=$('#entBox');
+eE.innerHTML=DB.map((g,i)=>`<div class="grp">${esc(g[0])}</div>`+g[1].map((t,j)=>`<button class="chip" data-k="${i}-${j}">${esc(t[0])}</button>`).join('')).join('');
+const en=k=>{const [i,j]=k.split('-').map(Number),t=DB[i][1][j];eE.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',b.dataset.k===k));eB.innerHTML=`<span class="pill">${esc(DB[i][0])}</span><h3 style="margin:10px 0">${esc(t[0])}</h3><table><thead><tr><th>Campo</th></tr></thead><tbody>${t[1].split(', ').map(c=>`<tr><td>${esc(c)}</td></tr>`).join('')}</tbody></table>`};
+eE.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){en(b.dataset.k);toView(eB)}});en('3-0');
+
+/* fases */
+const FS=[
+['Fase 1 · Abrir as portas','Contratos e credenciamentos, sem código',['Empresa de tecnologia constituída, com certificado digital próprio','Integra Contador contratado e custo por chamada medido','Credenciamento para emitir nota pela API do emissor nacional','Contrato de adesão e política de dados do aplicativo','Teste manual com 5 MEIs da carteira da AGB']],
+['Fase 2 · Primeira versão','O mínimo que já pode ser vendido',['Cadastro, triagem e login','Emissão automática de nota','DAS mensal gerado e enviado','Monitor de pagamento e alertas de DAS e de limite','Painel do suporte']],
+['Fase 3 · Completar','Fechar o ano do MEI dentro do aplicativo',['Receitas sem nota e relatório mensal','Declaração anual','Pasta de documentos','Encaminhamento automático para a AGB']],
+['Fase 4 · Escalar','Depois do lançamento',['Entrada em volume das microempresas que voltam ao MEI em janeiro','Atendimento por WhatsApp com respostas prontas','Comércio (nota de mercadoria) como produto separado']]
+];
+const fB=$('#fsBtns'),fX=$('#fsBox');
+const fs=i=>{fB.querySelectorAll('button').forEach((b,k)=>b.classList.toggle('on',k===i));const f=FS[i];fX.innerHTML=`<h3 style="font-size:22px">${esc(f[0])}</h3><p class="mut">${esc(f[1])}</p><ul>${f[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`};
+fB.innerHTML=FS.map((f,i)=>`<button class="btn" data-i="${i}">${esc(f[0])}</button>`).join('');
+fB.addEventListener('click',e=>{const b=e.target.closest('button');if(b)fs(+b.dataset.i)});fs(0);
+
+fromHash();
+}
+</script>
+</body>
+</html>
