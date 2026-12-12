@@ -1,4 +1,5 @@
 using System.Net;
+using Meio.Api.Ajuda;
 using Meio.Api.Servicos.Acesso;
 using Microsoft.AspNetCore.Antiforgery;
 
@@ -182,8 +183,6 @@ internal static class RotasIdentidade
         bool email = false, bool senhaNova = false, string ocultos = "")
     {
         contexto.Response.Headers.CacheControl = "no-store";
-        contexto.Response.Headers.ContentSecurityPolicy =
-            "default-src 'none'; style-src 'self'; font-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'";
         var token = protecao.GetAndStoreTokens(contexto);
         var csrf = Oculto(token.FormFieldName, token.RequestToken!);
         var campoNome = nome ? """<p><label>Nome <input name="nome" maxlength="150" required></label></p>""" : "";
@@ -194,6 +193,7 @@ internal static class RotasIdentidade
             ? $"""<p><label>Senha <input type="password" autocomplete="new-password" name="senha" maxlength="128" required></label></p>"""
             : "";
         return Pagina(titulo, $"""
+            {AjudaPublica.Exibir(rota[(rota.LastIndexOf('/') + 1)..])}
             <form action="{rota}" method="post">
                 {csrf}{ocultos}{campoNome}{campoEmail}{campoSenha}
                 <button class="botao" type="submit">{titulo}</button>
@@ -223,6 +223,7 @@ internal static class RotasIdentidade
             <p>{WebUtility.HtmlEncode(mensagem)}</p>
             {complemento}
             {reenvio}
+            {AjudaPublica.Exibir(mostrarReenvio ? "reenviar-confirmacao" : "entrar")}
             <a href="/acesso/entrar">Entrar no Meio</a>
             """);
     }
@@ -232,7 +233,8 @@ internal static class RotasIdentidade
         <html lang="pt-BR">
         <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{titulo} · Meio</title>
-        <link rel="stylesheet" href="/_content/Meio.Web/css/meio.css"></head>
+        <link rel="stylesheet" href="/_content/Meio.Web/css/meio.css">
+        {AjudaPublica.Script}</head>
         <body class="meio-auth"><main class="auth-card">
             <a class="marca" href="/" aria-label="Meio — página inicial">
                 <span aria-hidden="true">Mei<span class="marca-selo"></span></span>

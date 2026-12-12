@@ -58,6 +58,12 @@ public sealed class EventoDasSimulado : IEntidadeDaEmpresa
     {
         get; init;
     }
+
+    /// <summary>Data de arrecadação informada pelo retorno simulado do PAGTOWEB.</summary>
+    public DateOnly? DataPagamento
+    {
+        get; init;
+    }
 }
 
 /// <summary>Ações distintas para emissão, simulação bancária e consulta de pagamento.</summary>

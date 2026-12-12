@@ -59,6 +59,7 @@ export function criarJanela(titulo, conteudo, { tamanho = "", temporaria = false
             janela.showModal();
             area.scrollTop = 0;
             foco.focus({ preventScroll: true });
+            janela.dispatchEvent(new Event("meio-janela-aberta", { bubbles: true }));
         },
         fechar() {
             janela.close();

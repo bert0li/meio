@@ -1,5 +1,6 @@
 using System.Net;
 using AutoMapper;
+using Meio.Api.Ajuda;
 using Meio.Api.Seguranca;
 using Meio.Api.Servicos.Acesso;
 using Meio.Application.Dtos.Acesso;
@@ -138,6 +139,7 @@ internal static class RotasAcesso
                 <link rel="stylesheet" href="/_content/Meio.Web/css/meio.css">
                 <script src="/acesso/sessao.js" defer></script>
                 <script src="/acesso/pagina.js" defer></script>
+                {AjudaPublica.Script}
             </head>
             <body class="meio-auth">
                 <main class="auth-card">
@@ -147,6 +149,7 @@ internal static class RotasAcesso
                     <h1>Acesso ao Meio</h1>
                     <p id="aviso" role="status"></p>
                     <section id="entrada">
+                        {AjudaPublica.Exibir("entrar")}
                         <form id="formulario-entrada" method="post">
                             <p><label>E-mail <input name="email" type="email" autocomplete="username"
                                 maxlength="254" required></label></p>
@@ -160,6 +163,7 @@ internal static class RotasAcesso
                     </section>
                     <section id="conta" hidden>
                         <p id="nome"></p>
+                        {AjudaPublica.Exibir("minha-conta")}
                         {ExibirTermos(configuracao)}
                         <p id="atalho-painel" hidden><a class="botao" id="abrir-painel">Abrir painel ↗</a></p>
                         <details>

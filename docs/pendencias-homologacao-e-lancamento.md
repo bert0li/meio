@@ -1,0 +1,45 @@
+# Meio — pendências de homologação e lançamento
+
+Atualizado em **11/12/2026**. Este checklist reúne o que falta configurar, implementar e validar com serviços externos. A situação reflete o código e os testes registrados no repositório. As contas, credenciais e autorizações externas devem ser confirmadas pelos responsáveis antes de cada teste.
+
+## Próximos testes
+
+| Frente | O que já funciona | O que libera o próximo teste | Como confirmar a conclusão |
+| --- | --- | --- | --- |
+| **Asaas · assinatura mensal** | Convite gratuito validado. Checkout recorrente por cartão e recebimento de eventos implementados. | Conta e chave do **Asaas Sandbox**, domínio HTTPS acessível ao Asaas e webhook configurado. | Uma empresa aprovada contrata pelo Chrome. O webhook confirma o pagamento, libera o acesso e registra a cobrança uma única vez. |
+| **NFS-e · SEFIN Nacional** | Emissão avulsa e agendada simuladas. Comando de homologação, assinatura e validação local da DPS disponíveis. | **e-CNPJ do Meio**, **procuração vigente de NFS-e do MEI de referência** e uma DPS preparada com a contabilidade. | A Produção Restrita autoriza a nota. A consulta pelo identificador da DPS e pela chave recupera a mesma nota. |
+| **DAS · Integra Contador** | T6 simulada com geração mensal, reemissão, histórico, PDF e conciliação. O Trial retornou guia fictícia e um DARF na consulta de pagamentos. | Contrato do Integra Contador, credenciais do Serpro, e-CNPJ do contratante e MEI de referência com representação válida para consultar pagamentos. | Gerar e atualizar uma guia oficial em ambiente controlado e confirmar no PAGTOWEB um DAS pago, comparando com o extrato do PGMEI. |
+| **E-mail · acesso** | Cadastro, confirmação por link e primeiro login testados localmente com Mailpit. | Provedor SMTP, remetente autorizado, domínio HTTPS do Meio e administrador inicial de homologação. | A caixa real recebe confirmação, recuperação de senha e ativação de operador. Os links abrem no domínio certo e funcionam no Chrome. |
+
+## 1. Asaas · terminar configuração e homologação
+
+- [ ] **Configuração.** Criar ou confirmar a conta Sandbox. Configurar `Asaas__Sandbox=true`, `Asaas__ChaveApi`, `Asaas__TokenWebhook`, `Asaas__OrigemRetorno` e o valor fictício em `PlanoMensal__ValorMensal`. Cadastrar `/api/integracoes/asaas/eventos` no domínio de homologação e habilitar os eventos do guia. [Configuração do Meio](frontend-primeira-entrega-operacao.md#homologação-do-asaas) · [Sandbox do Asaas](https://docs.asaas.com/docs/sandbox)
+- [ ] **Teste de ponta a ponta.** Usar uma empresa fictícia aprovada e cartão de teste. Conferir o estado antes do pagamento, o retorno ao painel, a confirmação via webhook, a ativação e a cobrança em **Conta**. Reenviar um evento e verificar que não há duplicidade. Testar checkout cancelado ou expirado, nova tentativa e renovação com o evento recebido no Sandbox. [Eventos de checkout](https://docs.asaas.com/docs/checkout-events)
+- [ ] **Implementação e decisão comercial.** Revisar a gestão da assinatura pelo titular e completar o tratamento de cancelamento, atraso, suspensão e reativação conforme a política aprovada. Definir preço real e regras de renovação e estorno antes de configurar a conta de produção. O valor atual de R$ 39,90 é ilustrativo. Cartão recorrente é o fluxo inicial. Pix Automático e boleto ficam para avaliação separada. [Regras de negócio](regras-de-negocio.md#5-mensalidade-atendimento-e-documentos)
+
+## 2. NFS-e · homologar com o certificado do Meio
+
+- [ ] **Recursos externos.** Providenciar o e-CNPJ do Meio em PFX com chave privada. O MEI de referência concede a procuração específica de NFS-e ao CNPJ do Meio e confirma sua vigência. Preparar, com a contabilidade, os dados do prestador, do tomador CNPJ, da prestação e do serviço, além da série e da numeração reservadas para a prova. [Preparação e comandos](homologacao-nfse.md) · [Portal Nacional da NFS-e](https://www.gov.br/nfse/pt-br/perguntas-frequentes/teste-do-perguntas)
+- [ ] **Prova autenticada.** Validar a DPS com os XSD da Produção Restrita, transmitir, consultar pelo identificador e pela chave, e confirmar a rejeição esperada em cenário separado sem autorização. Conferir a rota efetiva e os retornos do leiaute adotado. [Documentação técnica da Produção Restrita](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita)
+- [ ] **Implementação.** Conectar a emissão oficial à T2 e ao processamento avulso e mensal. Validar vigência da procuração, recuperação após interrupção e conciliação antes de reenviar uma DPS cujo resultado seja incerto. Entregar XML autorizado e DANFSe, tratar rejeições e homologar o cancelamento conforme a regra fiscal aprovada. [Plano da emissão oficial](planejamento-emissao-nfse.md) · [Fluxo já testado em simulação](emissao-nfse-simulada.md)
+
+O certificado usado na integração é o do Meio. O cliente concede a procuração pelo canal oficial.
+
+## 3. DAS · obter acesso contratado e concluir a integração
+
+- [ ] **Recursos externos.** Confirmar a contratação do Integra Contador, obter `Consumer Key` e `Consumer Secret`, preparar o e-CNPJ do contratante e selecionar um MEI de referência com competências em aberto, vencida e paga. Validar a representação para as chamadas. A matriz do Serpro indica a autorização `00004` para `PAGAMENTOS71`. A procuração da NFS-e é específica daquele serviço. [Autenticação do Serpro](https://apicenter.estaleiro.serpro.gov.br/documentacao/api-integra-contador/pt/quick_start/) · [Matriz de serviços e procurações](https://apicenter.estaleiro.serpro.gov.br/documentacao/api-integra-contador/pt/servicos_vs_procuracoes/)
+- [ ] **Prova autenticada.** Gerar o PDF do PGMEI, atualizar uma guia vencida e comparar valores, vencimento, limite de pagamento e número do documento com o portal. Consultar um DAS realmente pago no PAGTOWEB, confirmar cobertura e tempo de atualização do retorno e verificar se a linha digitável corresponde ao mesmo documento, caso seja oferecida. [Plano e contratos da T6](planejamento-das-t6.md)
+- [ ] **Implementação.** Integrar a T6 ao cliente autenticado do Serpro e automatizar a guia do mês anterior com execução recuperável. Guardar PDFs oficiais e suas versões. Ligar **Já paguei**, os avisos e a fila de atrasos à evidência oficial. Tratar resultados vazios, pagamentos parciais, guias anteriores, procuração indisponível e respostas ambíguas. Validar isolamento entre empresas e recuperação após falhas. [DAS simulado](das-simulado.md) · [Resultados do Trial](das-serpro-trial.md)
+
+## 4. Ambiente, acesso e prontidão para o piloto
+
+- [ ] **Homologação e produção.** Definir domínio, VPS com proxy HTTPS e MySQL em rede interna. Configurar origem pública, chave JWT, chaves persistentes do ASP.NET, segredos de cada ambiente e permissões. Testar publicação automática, prontidão, migrações e restauração do banco e dos documentos. [Guia da VPS](backend-desenvolvimento-e-vps.md) · [Publicação e migrações](migracoes-automaticas-operacao.md)
+- [ ] **E-mail, termos e permissões.** Configurar SMTP com remetente autorizado e termos do produto. Homologar cadastro, reenvio de confirmação, recuperação, ativação do primeiro administrador e dos operadores, revogação de sessões e isolamento de dados. Validar os fluxos no Chrome em computador e celular. [Autenticação e SMTP](autenticacao-meio-operacao.md#publicar-na-vps) · [Administrador inicial](operadores-iniciais.md)
+- [ ] **Contabilidade e privacidade.** Validar o procedimento de conferência de titularidade, enquadramento, ocupação e faturamento. Fechar as regras de prestação e nota em atraso, evidência de pagamento do DAS, acesso pós-cancelamento e prazos de guarda por documento. Definir quem acompanha falhas de emissão e conciliação durante o piloto. [Revisão contábil](regras-de-negocio.md#6-pontos-para-a-revisão-do-contador)
+- [ ] **Dependências da implantação.** Confirmar os termos de licenciamento do AutoMapper para o Meio e configurar `AUTOMAPPER_LICENSE_KEY` conforme a modalidade aplicável. Guardar certificados e segredos em armazenamento protegido, fora do Git. [Configuração do backend](backend-desenvolvimento-e-vps.md#cadastro-e-sessão)
+
+**Critério de liberação do piloto.** Confirmar as duas modalidades de acesso, convite e assinatura, no mesmo lançamento. Para habilitar clientes reais, ter evidência das provas autenticadas de NFS-e e DAS, e-mail entregue no domínio do Meio e recuperação da operação testada. Guarde neste checklist a data, o ambiente e o resultado de cada teste concluído.
+
+## Funcionalidades parciais do produto
+
+O [inventário das telas](inventario-de-telas.md) detalha as diferenças em relação à especificação. As principais frentes para priorizar depois das homologações são a consulta oficial de CNPJ, ocupações e procurações, o tratamento de atrasos e rejeições pela operação, os avisos automáticos, as receitas fora do Meio, o armazenamento e a exportação de documentos, a DASN-SIMEI e o acesso restrito da AGB. Tomadores pessoa física e envio de certificado A1 pelo cliente ficam fora do recorte inicial.

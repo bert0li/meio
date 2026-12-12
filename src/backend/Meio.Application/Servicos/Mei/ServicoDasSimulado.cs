@@ -1,4 +1,5 @@
 using Meio.Application.Dtos.Mei;
+using Meio.Application.Interfaces;
 using Meio.Application.Interfaces.Persistencia;
 using Meio.Domain.Entidade;
 using Meio.Domain.Regras;
@@ -11,7 +12,8 @@ public sealed class ServicoDasSimulado(
     IRepositorioDasSimulado repositorio,
     IUnidadeDeTrabalho unidade,
     RegrasFiscais regras,
-    TimeProvider relogio)
+    TimeProvider relogio,
+    IConsultaPagtowebSimulada pagtoweb)
 {
     /// <summary>Consulta o histórico anual de competências concluídas da empresa.</summary>
     public async Task<ResultadoOperacao<AnoDasSimuladoDto>> ConsultarAnoAsync(
@@ -131,6 +133,11 @@ public sealed class ServicoDasSimulado(
                     : Conflito("Já existe um pagamento simulado nesta competência.");
             }
 
+            if (eventos.Any(evento => evento.Tipo == TipoEventoDasSimulado.PagamentoConfirmado))
+            {
+                return Conflito("Esta competência já está paga na simulação.");
+            }
+
             var guia = eventos.SingleOrDefault(evento => evento.Id == guiaId
                 && evento.Tipo == TipoEventoDasSimulado.GuiaEmitida);
             if (guia is null || guia.LimiteAcolhimento < hoje)
@@ -152,6 +159,12 @@ public sealed class ServicoDasSimulado(
     {
         return OperarAsync(empresaId, usuarioId, mes, (novo, eventos, _) =>
         {
+            var confirmado = eventos.LastOrDefault(evento => evento.Tipo == TipoEventoDasSimulado.PagamentoConfirmado);
+            if (confirmado is not null)
+            {
+                return ResultadoOperacao<EventoDasSimulado>.Sucesso(confirmado);
+            }
+
             if (!eventos.Any(evento => evento.Tipo == TipoEventoDasSimulado.GuiaEmitida))
             {
                 return Conflito("Gere a guia de teste antes de consultar o pagamento.");
@@ -164,6 +177,45 @@ public sealed class ServicoDasSimulado(
             var anterior = eventos.LastOrDefault(evento => evento.Tipo == tipo);
             return ResultadoOperacao<EventoDasSimulado>.Sucesso(
                 anterior ?? novo(tipo, banco?.GuiaId, null, null, banco?.Valor));
+        }, cancelamento);
+    }
+
+    /// <summary>Consulta o exemplo do PAGTOWEB e concilia o pagamento com a guia atual.</summary>
+    public Task<ResultadoOperacao<CompetenciaDasSimuladaDto>> ConciliarPagtowebAsync(
+        Guid empresaId,
+        Guid usuarioId,
+        DateOnly mes,
+        Guid guiaId,
+        CancellationToken cancelamento)
+    {
+        return OperarAsync(empresaId, usuarioId, mes, (novo, eventos, hoje) =>
+        {
+            var guia = eventos.LastOrDefault(evento => evento.Tipo == TipoEventoDasSimulado.GuiaEmitida);
+            if (guia is null || guia.Id != guiaId)
+            {
+                return Conflito("A guia mudou. Atualize a competência antes de consultar novamente.");
+            }
+
+            var confirmado = eventos.LastOrDefault(evento => evento.Tipo == TipoEventoDasSimulado.PagamentoConfirmado);
+            if (confirmado is not null)
+            {
+                return ResultadoOperacao<EventoDasSimulado>.Sucesso(confirmado);
+            }
+
+            if (eventos.Any(evento => evento.Tipo == TipoEventoDasSimulado.PagamentoNoBanco))
+            {
+                return Conflito("Use Já paguei para consultar o recebimento registrado no banco simulado.");
+            }
+
+            var emissao = ServicoDasMei.DataEmBrasilia(guia.OcorridoEm);
+            var data = pagtoweb.LocalizarPagamento(guia, emissao, hoje);
+            if (data is null)
+            {
+                return Conflito("O exemplo do PAGTOWEB não retornou um pagamento compatível com esta guia.");
+            }
+
+            return ResultadoOperacao<EventoDasSimulado>.Sucesso(
+                novo(TipoEventoDasSimulado.PagamentoConfirmado, guia.Id, null, null, guia.Valor, data));
         }, cancelamento);
     }
 
@@ -213,7 +265,12 @@ public sealed class ServicoDasSimulado(
         return ResultadoOperacao<CompetenciaDasSimuladaDto>.Sucesso(Descrever(mes, hoje, eventos));
 
         EventoDasSimulado CriarEvento(
-            TipoEventoDasSimulado tipo, Guid? guiaId, DateOnly? vencimento, DateOnly? limite, decimal? valor)
+            TipoEventoDasSimulado tipo,
+            Guid? guiaId,
+            DateOnly? vencimento,
+            DateOnly? limite,
+            decimal? valor,
+            DateOnly? dataPagamento)
         {
             return new()
             {
@@ -227,7 +284,8 @@ public sealed class ServicoDasSimulado(
                 GuiaId = guiaId,
                 Vencimento = vencimento,
                 LimiteAcolhimento = limite,
-                Valor = valor
+                Valor = valor,
+                DataPagamento = dataPagamento
             };
         }
     }
@@ -250,9 +308,9 @@ public sealed class ServicoDasSimulado(
             TipoEventoDasSimulado.PagamentoNaoLocalizado => SituacaoVerificacaoDasSimulada.NaoLocalizado,
             _ => SituacaoVerificacaoDasSimulada.NaoSolicitada
         };
-        var pago = verificacao == SituacaoVerificacaoDasSimulada.Confirmado && banco is not null
-            ? ServicoDasMei.DataEmBrasilia(banco.OcorridoEm)
-            : (DateOnly?)null;
+        var pago = verificacao == SituacaoVerificacaoDasSimulada.Confirmado
+            ? ultimaConsulta?.DataPagamento ?? (banco is null ? null : ServicoDasMei.DataEmBrasilia(banco.OcorridoEm))
+            : null;
         var avaliacao = regras.AvaliarDas(mes, hoje, guias.FirstOrDefault()?.Vencimento, pago);
         return new(mes, hoje, avaliacao.Situacao, verificacao, ultimaConsulta?.OcorridoEm, pago, banco is not null, guias);
     }
@@ -276,7 +334,12 @@ public sealed class ServicoDasSimulado(
         ResultadoOperacao<EventoDasSimulado>.Erro(FalhaOperacao.Conflito, mensagem);
 
     private delegate EventoDasSimulado CriarEventoDas(
-        TipoEventoDasSimulado tipo, Guid? guiaId, DateOnly? vencimento, DateOnly? limite, decimal? valor);
+        TipoEventoDasSimulado tipo,
+        Guid? guiaId,
+        DateOnly? vencimento,
+        DateOnly? limite,
+        decimal? valor,
+        DateOnly? dataPagamento = null);
 
     private delegate ResultadoOperacao<EventoDasSimulado> DecidirEvento(
         CriarEventoDas novo, IReadOnlyList<EventoDasSimulado> eventos, DateOnly hoje);

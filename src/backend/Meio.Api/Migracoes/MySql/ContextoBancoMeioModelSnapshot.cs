@@ -495,6 +495,9 @@ namespace Meio.Api.Migracoes.MySql
                     b.Property<Guid>("Id")
                         .HasColumnType("char(36)");
 
+                    b.Property<DateTime?>("DataPagamento")
+                        .HasColumnType("date");
+
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("char(36)");
 

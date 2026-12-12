@@ -1,0 +1,726 @@
+[
+  {
+    "publico": "painel",
+    "manual": {
+      "id": "painel-ajuda",
+      "tela": "ajuda",
+      "tema": "Ajuda",
+      "titulo": "Usar a Central de ajuda",
+      "objetivo": "Encontre os manuais disponíveis para a sua conta.",
+      "passos": [
+        "Digite uma tarefa ou o nome de um botão em Buscar nos manuais.",
+        "Escolha o título do manual para abrir as instruções.",
+        "Selecione Voltar aos manuais para recuperar os resultados da busca."
+      ],
+      "exemplo": "Digite chamado para encontrar as orientações de atendimento disponíveis ao seu perfil.",
+      "resultado": "Você pode seguir o roteiro do manual ou voltar à busca para consultar outro assunto.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "publico",
+    "manual": {
+      "id": "publico-inicio",
+      "tela": "inicio",
+      "tema": "Acesso",
+      "titulo": "Conhecer o Meio",
+      "objetivo": "Entenda como começar a organizar a sua empresa.",
+      "passos": [
+        "Leia O essencial para começar.",
+        "Consulte o plano mensal apresentado na página.",
+        "Selecione Entrar o sistema para entrar ou criar uma conta."
+      ],
+      "exemplo": "Quem está começando pode criar a conta e enviar o cadastro da empresa depois.",
+      "resultado": "Você chega à tela Acesso ao Meio.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "publico",
+    "manual": {
+      "id": "publico-cadastrar",
+      "tela": "cadastrar",
+      "tema": "Acesso",
+      "titulo": "Criar conta",
+      "objetivo": "Crie o acesso do titular da empresa.",
+      "passos": [
+        "Informe seu nome e um e-mail ao qual você tenha acesso.",
+        "Escolha uma senha com pelo menos 12 caracteres, incluindo maiúscula, minúscula, número e símbolo.",
+        "Selecione Criar conta e procure a mensagem de confirmação."
+      ],
+      "exemplo": "Para um exercício em ambiente de teste, use um endereço fictício na caixa de testes.",
+      "resultado": "Abra o link recebido para confirmar o e-mail.",
+      "duvida": "Se a mensagem não chegar, confira o endereço e o lixo eletrônico ou use Reenviar confirmação de e-mail.",
+      "teste": false
+    }
+  },
+  {
+    "publico": "publico",
+    "manual": {
+      "id": "publico-confirmar",
+      "tela": "confirmar",
+      "tema": "Acesso",
+      "titulo": "Confirmar e-mail",
+      "objetivo": "Confirme o endereço usado no cadastro.",
+      "passos": [
+        "Abra o link da mensagem de confirmação.",
+        "Selecione Confirmar e-mail.",
+        "Quando aparecer E-mail confirmado, selecione Entrar no Meio."
+      ],
+      "exemplo": "Uma conta recém-criada precisa confirmar o e-mail antes de entrar.",
+      "resultado": "A conta fica pronta para o primeiro login.",
+      "duvida": "Se o link tiver expirado, solicite outro pelo reenvio.",
+      "teste": false
+    }
+  },
+  {
+    "publico": "publico",
+    "manual": {
+      "id": "publico-reenviar-confirmacao",
+      "tela": "reenviar-confirmacao",
+      "tema": "Acesso",
+      "titulo": "Reenviar confirmação de e-mail",
+      "objetivo": "Peça outro link de confirmação ou de ativação de operador.",
+      "passos": [
+        "Informe o mesmo e-mail usado no cadastro.",
+        "Selecione Reenviar confirmação de e-mail.",
+        "Confira a mensagem mais recente na caixa de entrada ou no lixo eletrônico."
+      ],
+      "exemplo": "Use o reenvio se o link anterior expirou.",
+      "resultado": "Se houver uma conta pendente apta, você receberá um link novo.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "publico",
+    "manual": {
+      "id": "publico-entrar",
+      "tela": "entrar",
+      "tema": "Acesso",
+      "titulo": "Entrar no Meio",
+      "objetivo": "Acesse sua conta com o e-mail confirmado.",
+      "passos": [
+        "Preencha E-mail e Senha e selecione Entrar.",
+        "No primeiro acesso, leia os termos atuais e confirme o aceite para continuar.",
+        "Selecione Abrir painel."
+      ],
+      "exemplo": "O titular abre o painel da empresa e o operador abre a área de operação.",
+      "resultado": "Você chega ao painel correspondente à sua conta.",
+      "duvida": "Se não lembrar a senha, selecione Esqueci a senha.",
+      "teste": false
+    }
+  },
+  {
+    "publico": "publico",
+    "manual": {
+      "id": "publico-minha-conta",
+      "tela": "minha-conta",
+      "tema": "Acesso",
+      "titulo": "Gerenciar meu acesso",
+      "objetivo": "Consulte sua conta, altere a senha ou encerre a sessão.",
+      "passos": [
+        "Em Minha conta, localize seu nome.",
+        "Para mudar a senha, abra Alterar senha, informe a senha atual e a nova e confirme.",
+        "Use Sair de todos os dispositivos para encerrar as sessões abertas."
+      ],
+      "exemplo": "Ao usar um computador compartilhado, encerre suas sessões quando terminar.",
+      "resultado": "O Meio confirma a ação. Se a sessão for encerrada, entre de novo quando precisar.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "publico",
+    "manual": {
+      "id": "publico-recuperar",
+      "tela": "recuperar",
+      "tema": "Acesso",
+      "titulo": "Recuperar senha",
+      "objetivo": "Solicite um link para redefinir sua senha.",
+      "passos": [
+        "Informe o e-mail usado no Meio.",
+        "Selecione Recuperar senha.",
+        "Abra a mensagem de recuperação mais recente e siga o link."
+      ],
+      "exemplo": "Se tiver solicitado mais de uma mensagem, comece pela mais recente.",
+      "resultado": "A conta apta recebe instruções para definir outra senha.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "publico",
+    "manual": {
+      "id": "publico-redefinir",
+      "tela": "redefinir",
+      "tema": "Acesso",
+      "titulo": "Definir nova senha",
+      "objetivo": "Troque a senha pelo link de recuperação.",
+      "passos": [
+        "Abra o link recebido no e-mail.",
+        "Informe uma senha nova com ao menos 12 caracteres, maiúscula, minúscula, número e símbolo.",
+        "Selecione Definir nova senha e volte ao acesso."
+      ],
+      "exemplo": "Se o link expirou, solicite outro em Esqueci a senha.",
+      "resultado": "Entre novamente com a senha nova.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "publico",
+    "manual": {
+      "id": "publico-ativar-operador",
+      "tela": "ativar-operador",
+      "tema": "Acesso",
+      "titulo": "Ativar conta de operador",
+      "objetivo": "Conclua o primeiro acesso com o convite enviado ao seu e-mail.",
+      "passos": [
+        "Abra o link de ativação enviado pelo Meio.",
+        "Defina sua senha e selecione Ativar conta de operador.",
+        "Selecione Entrar no Meio e conclua o aceite dos termos."
+      ],
+      "exemplo": "Use o endereço informado ao administrador no cadastro da sua conta.",
+      "resultado": "A conta fica disponível para entrar no painel de operação.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "titular",
+    "manual": {
+      "id": "titular-empresa",
+      "tela": "empresa",
+      "tema": "Empresa",
+      "titulo": "Solicitar e acompanhar o cadastro",
+      "objetivo": "Envie os dados do MEI e acompanhe a decisão.",
+      "passos": [
+        "Em Minha empresa, selecione Solicitar cadastro e preencha os dados e declarações.",
+        "Selecione Revisar cadastro e confira os dados. Use Enviar para análise para concluir.",
+        "Volte a Minha empresa para acompanhar a análise. Se aparecer Corrigir solicitação, abra o formulário, ajuste os dados e envie novamente.",
+        "Quando houver convite, selecione Aceitar convite e confirme. Se o plano estiver disponível, você também poderá escolher o acesso pago."
+      ],
+      "exemplo": "Se a análise pedir correção no faturamento projetado, confira o valor informado antes de reenviar.",
+      "resultado": "A solicitação aparece como Em análise depois do envio. Com a empresa aprovada e o acesso ativo, o painel libera as ferramentas da empresa.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "asaas",
+    "manual": {
+      "id": "asaas-empresa",
+      "tela": "empresa",
+      "tema": "Empresa",
+      "titulo": "Ativar pelo plano mensal",
+      "objetivo": "Abra o checkout da assinatura quando a empresa aprovada oferecer essa opção.",
+      "passos": [
+        "Em Minha empresa, selecione Escolher plano.",
+        "Revise a cobrança e conclua o pagamento no checkout.",
+        "Volte ao Meio e acompanhe a situação até a confirmação."
+      ],
+      "exemplo": "Se o pagamento estiver aguardando confirmação, acompanhe a situação antes de iniciar outra tentativa.",
+      "resultado": "O painel ativa a empresa quando recebe a confirmação de pagamento.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "asaas-teste",
+    "manual": {
+      "id": "asaas-teste-empresa",
+      "tela": "empresa",
+      "tema": "Empresa",
+      "titulo": "Testar a assinatura no Sandbox",
+      "objetivo": "Exercite a contratação da empresa fictícia no ambiente de demonstração.",
+      "passos": [
+        "Selecione Escolher plano em Minha empresa.",
+        "No checkout de teste, use os dados de pagamento fictícios do Sandbox.",
+        "Volte ao painel e confira a situação da ativação."
+      ],
+      "exemplo": "Uma empresa fictícia aprovada pode seguir do checkout até o acesso ativo.",
+      "resultado": "O painel mostra o acesso ativo após a confirmação de teste.",
+      "duvida": null,
+      "teste": true
+    }
+  },
+  {
+    "publico": "ativo",
+    "manual": {
+      "id": "ativo-tomadores",
+      "tela": "tomadores",
+      "tema": "Cadastros",
+      "titulo": "Cadastrar e editar tomadores",
+      "objetivo": "Organize os clientes com CNPJ que contratam seus serviços.",
+      "passos": [
+        "Em Tomadores, selecione Novo tomador.",
+        "Informe o CNPJ, o nome e os demais dados que tiver. Selecione Salvar tomador.",
+        "Na lista, use Consultar ou editar para revisar ou atualizar o cadastro."
+      ],
+      "exemplo": "Cadastre Empresa Exemplo Ltda. com o CNPJ correspondente ao cliente de teste.",
+      "resultado": "O tomador salvo fica disponível para preparar a NFS-e.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "ativo",
+    "manual": {
+      "id": "ativo-servicos",
+      "tela": "servicos",
+      "tema": "Cadastros",
+      "titulo": "Cadastrar e editar serviços",
+      "objetivo": "Registre as informações que reaparecem no preparo da nota.",
+      "passos": [
+        "Em Serviços, selecione Novo serviço.",
+        "Informe o nome e os dados fiscais solicitados. Preencha o valor padrão se ele se aplicar.",
+        "Selecione Salvar serviço. Use Consultar ou editar para corrigir os dados depois."
+      ],
+      "exemplo": "Um serviço de teste pode ter o nome Manutenção mensal e valor padrão de R$ 150,00.",
+      "resultado": "O serviço fica disponível para escolher no preparo da nota.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "ativo",
+    "manual": {
+      "id": "ativo-procuracoes",
+      "tela": "procuracoes",
+      "tema": "Fiscal e documentos",
+      "titulo": "Consultar procurações",
+      "objetivo": "Veja as autorizações fiscais registradas para a empresa.",
+      "passos": [
+        "Abra Procurações e leia a orientação da tela.",
+        "Confira o serviço e a situação das autorizações na lista.",
+        "Se precisar regularizar uma autorização, siga a orientação exibida e acompanhe pelo painel."
+      ],
+      "exemplo": "Compare a autorização de emissão de NFS-e com a finalidade informada no painel.",
+      "resultado": "Você identifica as autorizações que constam no cadastro e a situação exibida.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "ativo",
+    "manual": {
+      "id": "ativo-preparar-nota",
+      "tela": "preparar-nota",
+      "tema": "Fiscal e documentos",
+      "titulo": "Preparar uma NFS-e",
+      "objetivo": "Revise os dados fiscais antes de salvar o pedido como rascunho.",
+      "passos": [
+        "Em Preparar NFS-e, selecione Preparar nota ou agendamento e escolha Rascunho de nota.",
+        "Escolha um tomador com CNPJ e um serviço cadastrados. Preencha os dados solicitados.",
+        "Selecione Revisar dados e confira o tomador, o serviço e o valor. Selecione Salvar rascunho.",
+        "Abra Notas para localizar o registro."
+      ],
+      "exemplo": "Prepare um rascunho de teste para um serviço de R$ 150,00 e confira o valor na revisão.",
+      "resultado": "O Meio guarda o rascunho para consulta e continuidade do fluxo.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "ativo",
+    "manual": {
+      "id": "ativo-agendar-nota",
+      "tela": "preparar-nota",
+      "tema": "Fiscal e documentos",
+      "titulo": "Registrar um agendamento mensal",
+      "objetivo": "Prepare uma programação recorrente da NFS-e.",
+      "passos": [
+        "Em Preparar NFS-e, selecione Preparar nota ou agendamento e escolha Agendamento mensal.",
+        "Informe tomador, serviço, valor e dia de envio. Selecione Revisar dados e confirme o registro.",
+        "Em Conta, abra os agendamentos para consultar, pausar ou retomar o que foi configurado."
+      ],
+      "exemplo": "Escolha o dia 15 ou Último dia do mês para indicar quando o envio está programado.",
+      "resultado": "O agendamento aparece em Conta. A disponibilidade de emissão é indicada na tela de preparo.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "nfse-teste",
+    "manual": {
+      "id": "nfse-teste-preparar-nota",
+      "tela": "preparar-nota",
+      "tema": "Fiscal e documentos",
+      "titulo": "Emitir e agendar NFS-e de teste",
+      "objetivo": "Pratique a emissão avulsa ou mensal com a SEFIN simulada.",
+      "passos": [
+        "Em Preparar nota ou agendamento, escolha Emitir nota simulada para emissão avulsa.",
+        "Preencha e revise os dados. Confirme o envio simulado e acompanhe o pedido em Notas.",
+        "Para testar a emissão mensal, escolha Agendamento mensal e defina o dia do envio e a regra da prestação. Consulte o agendamento em Conta."
+      ],
+      "exemplo": "Para testar a recorrência, escolha o dia 15 ou Último dia do mês.",
+      "resultado": "Uma emissão bem-sucedida aparece como Autorizada · teste.",
+      "duvida": null,
+      "teste": true
+    }
+  },
+  {
+    "publico": "ativo",
+    "manual": {
+      "id": "ativo-notas",
+      "tela": "notas",
+      "tema": "Fiscal e documentos",
+      "titulo": "Consultar notas e rascunhos",
+      "objetivo": "Localize um registro e confira sua situação e histórico.",
+      "passos": [
+        "Abra Notas e, se necessário, filtre pela situação.",
+        "Abra o registro para conferir tomador, valor, data e eventos.",
+        "Baixe os arquivos quando estiverem disponíveis."
+      ],
+      "exemplo": "Filtre por rascunho para reencontrar uma nota que você preparou.",
+      "resultado": "A consulta mostra os eventos e documentos disponíveis para o registro.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "nfse-teste",
+    "manual": {
+      "id": "nfse-teste-notas",
+      "tela": "notas",
+      "tema": "Fiscal e documentos",
+      "titulo": "Revisar uma nota agendada de teste",
+      "objetivo": "Resolva uma pendência antes de enviar uma nota simulada.",
+      "passos": [
+        "Abra a nota agendada em Notas e leia o motivo da pendência.",
+        "Se aparecer Revisar prestação, corrija a data e salve.",
+        "Quando a nota estiver pronta e o envio estiver disponível, use Confirmar envio simulado."
+      ],
+      "exemplo": "Salvar uma data de prestação corrigida prepara a nota para revisão e confirmação.",
+      "resultado": "A nota só é enviada após a confirmação do titular nos casos que exigem revisão.",
+      "duvida": null,
+      "teste": true
+    }
+  },
+  {
+    "publico": "das-teste",
+    "manual": {
+      "id": "das-teste-das",
+      "tela": "das",
+      "tema": "Fiscal e documentos",
+      "titulo": "Consultar e conciliar DAS de teste",
+      "objetivo": "Acompanhe as competências e exercite a confirmação de pagamento simulada.",
+      "passos": [
+        "Abra DAS e consulte a competência em destaque ou escolha o ano no histórico.",
+        "Use Baixar guia de teste. Se a guia estiver vencida e em aberto, derive uma versão com Gerar guia atualizada.",
+        "Para conferir um registro do banco simulado, use Já paguei. Para o retorno fictício do Serpro, escolha Conciliar exemplo do PAGTOWEB e confirme."
+      ],
+      "exemplo": "Um retorno compatível para a guia de R$ 85,00 produz Pago · teste.",
+      "resultado": "O histórico mantém as versões de guia e o resultado da consulta.",
+      "duvida": "Um DARF e um pagamento de valor diferente deixam a competência sem confirmação.",
+      "teste": true
+    }
+  },
+  {
+    "publico": "das-trial",
+    "manual": {
+      "id": "das-trial-das",
+      "tela": "das",
+      "tema": "Fiscal e documentos",
+      "titulo": "Consultar a demonstração do Serpro",
+      "objetivo": "Experimente os dados fictícios devolvidos pelo Trial na T6.",
+      "passos": [
+        "Na tela DAS, localize Trial do Serpro.",
+        "Use Gerar guia no Trial ou Atualizar guia no Trial e confira o arquivo retornado.",
+        "Use Consultar pagamentos no Trial e confira o tipo de documento."
+      ],
+      "exemplo": "A consulta pública do Trial já devolveu um DARF de demonstração.",
+      "resultado": "Os resultados da demonstração aparecem no bloco Trial do Serpro. O histórico da empresa permanece separado.",
+      "duvida": null,
+      "teste": true
+    }
+  },
+  {
+    "publico": "ativo",
+    "manual": {
+      "id": "ativo-receitas",
+      "tela": "receitas",
+      "tema": "Fiscal e documentos",
+      "titulo": "Consultar receitas registradas",
+      "objetivo": "Veja os lançamentos de receita disponíveis no painel.",
+      "passos": [
+        "Abra Receitas.",
+        "Confira as linhas e os valores registrados.",
+        "Se houver mais resultados, use a paginação para seguir a consulta."
+      ],
+      "exemplo": "Localize um lançamento fictício e compare o valor com seu controle.",
+      "resultado": "Você vê os registros já disponíveis para a empresa.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "ativo",
+    "manual": {
+      "id": "ativo-documentos",
+      "tela": "documentos",
+      "tema": "Fiscal e documentos",
+      "titulo": "Consultar e baixar documentos",
+      "objetivo": "Encontre os arquivos disponíveis para sua empresa.",
+      "passos": [
+        "Abra Documentos e localize o item na lista.",
+        "Abra o detalhe para conferir o tipo e as datas disponíveis.",
+        "Use a opção de download se um arquivo estiver disponível."
+      ],
+      "exemplo": "Abra um documento fiscal de teste para conferir seu arquivo.",
+      "resultado": "O download fica disponível para os arquivos publicados para a sua empresa.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "ativo",
+    "manual": {
+      "id": "ativo-declaracoes-anuais",
+      "tela": "declaracoes-anuais",
+      "tema": "Fiscal e documentos",
+      "titulo": "Consultar declaração anual",
+      "objetivo": "Veja os registros da empresa e o acesso ao serviço oficial.",
+      "passos": [
+        "Abra Declaração anual.",
+        "Consulte o ano e a situação disponíveis.",
+        "Para seguir no serviço oficial, abra o link apresentado na área."
+      ],
+      "exemplo": "Localize o registro pelo ano-calendário que você quer conferir.",
+      "resultado": "A tela mostra as informações registradas e o caminho para o serviço oficial.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "ativo",
+    "manual": {
+      "id": "ativo-avisos",
+      "tela": "avisos",
+      "tema": "Acompanhamento",
+      "titulo": "Consultar avisos",
+      "objetivo": "Acompanhe os avisos sobre a sua empresa.",
+      "passos": [
+        "Abra Avisos.",
+        "Alterne entre os estados da lista para conferir avisos pendentes e resolvidos.",
+        "Leia a mensagem de cada aviso na lista e confira a data exibida."
+      ],
+      "exemplo": "Consulte os pendentes antes de revisar sua rotina fiscal.",
+      "resultado": "Você vê as mensagens disponíveis e a situação de cada aviso.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "ativo",
+    "manual": {
+      "id": "ativo-chamados",
+      "tela": "chamados",
+      "tema": "Acompanhamento",
+      "titulo": "Abrir e acompanhar um chamado",
+      "objetivo": "Troque mensagens com a equipe do Meio.",
+      "passos": [
+        "Em Chamados, selecione Abrir chamado.",
+        "Preencha o assunto e descreva a dúvida. Envie e abra o item na lista para acompanhar.",
+        "Se o chamado estiver aberto para respostas, selecione Responder e depois Enviar resposta."
+      ],
+      "exemplo": "Descreva qual tela estava aberta e o que apareceu, sem incluir senhas ou códigos de acesso.",
+      "resultado": "O histórico conserva as mensagens e mostra a situação atual do atendimento.",
+      "duvida": "Um chamado resolvido fica disponível para leitura. A equipe pode reabri-lo para retomar a conversa.",
+      "teste": false
+    }
+  },
+  {
+    "publico": "ativo",
+    "manual": {
+      "id": "ativo-conta",
+      "tela": "conta",
+      "tema": "Conta",
+      "titulo": "Consultar assinatura e conta",
+      "objetivo": "Veja a situação do acesso, cobranças e informações do perfil.",
+      "passos": [
+        "Abra Conta e confira a assinatura e as cobranças listadas.",
+        "Consulte os agendamentos disponíveis e o estado de cada um.",
+        "Para alterar a senha ou encerrar sessões, abra Minha conta."
+      ],
+      "exemplo": "Confira se uma cobrança confirmada aparece depois que o acesso pago foi ativado.",
+      "resultado": "Você acompanha o histórico disponível da conta e do plano.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "nfse-teste",
+    "manual": {
+      "id": "nfse-teste-conta",
+      "tela": "conta",
+      "tema": "Conta",
+      "titulo": "Gerenciar agendamentos de teste",
+      "objetivo": "Controle os envios mensais da NFS-e simulada.",
+      "passos": [
+        "Em Conta, localize o agendamento pela frequência e pelo dia.",
+        "Use Pausar ou Retomar para mudar os próximos envios.",
+        "Ao editar um dado fiscal ou a regra da prestação, confirme a nova autorização quando solicitada."
+      ],
+      "exemplo": "Mudar o valor exige nova autorização para os próximos envios. Mudar somente o dia do envio preserva a autorização.",
+      "resultado": "O painel mostra a situação atual do agendamento e o histórico das notas permanece em Notas.",
+      "duvida": null,
+      "teste": true
+    }
+  },
+  {
+    "publico": "operacao",
+    "manual": {
+      "id": "operacao-solicitacoes",
+      "tela": "solicitacoes",
+      "tema": "Empresas",
+      "titulo": "Analisar uma solicitação de empresa",
+      "objetivo": "Decida sobre a aprovação cadastral ou solicite uma correção.",
+      "passos": [
+        "Em Solicitações de empresa, escolha a situação e use Abrir para ler a solicitação.",
+        "Confira os dados, as pendências e a referência da verificação de titularidade. Selecione Analisar solicitação e escolha a decisão.",
+        "Selecione Registrar decisão. Se a empresa estiver aprovada e a ação estiver disponível, use Emitir convite gratuito e confirme."
+      ],
+      "exemplo": "Se faltar um dado obrigatório, solicite ajuste e descreva o que o titular precisa corrigir.",
+      "resultado": "A decisão aparece na fila e o convite autorizado fica disponível para aceite pelo titular.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "operacao",
+    "manual": {
+      "id": "operacao-clientes",
+      "tela": "clientes",
+      "tema": "Empresas",
+      "titulo": "Consultar a carteira de clientes",
+      "objetivo": "Localize uma empresa aprovada e abra a ficha de consulta.",
+      "passos": [
+        "Abra Clientes.",
+        "Use a busca para localizar pelo nome ou pelo CNPJ.",
+        "Abra a ficha para conferir os dados da empresa."
+      ],
+      "exemplo": "Procure Empresa Exemplo para localizar o cadastro fictício.",
+      "resultado": "Você vê a ficha da empresa selecionada.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "operacao",
+    "manual": {
+      "id": "operacao-das-atrasado",
+      "tela": "das-atrasado",
+      "tema": "Fiscal",
+      "titulo": "Consultar DAS em atraso",
+      "objetivo": "Acompanhe guias registradas que passaram do vencimento sem pagamento identificado.",
+      "passos": [
+        "Abra DAS em atraso.",
+        "Confira a empresa, a competência e o vencimento exibidos.",
+        "Use a paginação para consultar os demais registros da fila."
+      ],
+      "exemplo": "Localize a competência em atraso antes de orientar o titular.",
+      "resultado": "A fila mostra os registros que precisam de acompanhamento.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "operacao",
+    "manual": {
+      "id": "operacao-notas-rejeitadas",
+      "tela": "notas-rejeitadas",
+      "tema": "Fiscal",
+      "titulo": "Consultar notas rejeitadas",
+      "objetivo": "Identifique pedidos rejeitados que precisam de atendimento.",
+      "passos": [
+        "Abra Notas rejeitadas.",
+        "Confira a empresa, a situação e os dados do pedido que a lista apresenta.",
+        "Use as informações disponíveis para orientar o titular pelo atendimento."
+      ],
+      "exemplo": "Registre no chamado qual pedido está em análise.",
+      "resultado": "Você identifica os pedidos que constam na fila.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "operacao",
+    "manual": {
+      "id": "operacao-chamados",
+      "tela": "chamados",
+      "tema": "Atendimento",
+      "titulo": "Atender um chamado",
+      "objetivo": "Acompanhe o histórico, responda e atualize a situação.",
+      "passos": [
+        "Abra Chamados e selecione o atendimento na lista.",
+        "Leia as mensagens, selecione Responder e use Enviar resposta.",
+        "Use Alterar situação e depois Registrar situação. Escolha Resolvido ao terminar ou reabra o chamado quando precisar retomar."
+      ],
+      "exemplo": "Ao responder um chamado Em atendimento, ele pode seguir para Aguardando o cliente.",
+      "resultado": "O titular vê a resposta e a situação atualizada. O histórico fica disponível após a resolução.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "operacao",
+    "manual": {
+      "id": "operacao-encaminhamentos",
+      "tela": "encaminhamentos",
+      "tema": "Atendimento",
+      "titulo": "Consultar encaminhamentos",
+      "objetivo": "Acompanhe os pedidos de contato contábil registrados.",
+      "passos": [
+        "Abra Encaminhamentos.",
+        "Confira a empresa ou o titular e os dados apresentados na fila.",
+        "Use a paginação para localizar pedidos mais antigos."
+      ],
+      "exemplo": "Identifique o pedido antes de orientar o titular.",
+      "resultado": "A lista apresenta os encaminhamentos registrados.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "administracao",
+    "manual": {
+      "id": "administracao-regras",
+      "tela": "regras",
+      "tema": "Administração",
+      "titulo": "Consultar as regras do painel",
+      "objetivo": "Confira os parâmetros de negócio que o Meio usa.",
+      "passos": [
+        "Abra Administração e selecione Regras.",
+        "Localize o parâmetro pelo título ou pela seção exibida.",
+        "Compare com a regra aprovada antes de orientar uma análise."
+      ],
+      "exemplo": "Confira a revisão de parâmetros usada para interpretar uma triagem.",
+      "resultado": "A área apresenta os parâmetros configurados para consulta.",
+      "duvida": null,
+      "teste": false
+    }
+  },
+  {
+    "publico": "administracao",
+    "manual": {
+      "id": "administracao-usuarios",
+      "tela": "usuarios",
+      "tema": "Administração",
+      "titulo": "Administrar usuários operadores",
+      "objetivo": "Cadastre, edite ou inative contas da operação autorizadas para a sua equipe.",
+      "passos": [
+        "Abra Administração e selecione Usuários operadores.",
+        "Use Novo operador, informe nome e e-mail e marque Administrador apenas quando necessário. Selecione Enviar link de ativação.",
+        "Selecione uma conta existente para editar e use Salvar alterações. Para desativar o acesso, selecione Inativar operador."
+      ],
+      "exemplo": "Um novo operador recebe um link para definir a própria senha.",
+      "resultado": "A lista mostra a situação da conta e a permissão concedida.",
+      "duvida": "O Meio protege o último administrador ativo com acesso confirmado.",
+      "teste": false
+    }
+  }
+]

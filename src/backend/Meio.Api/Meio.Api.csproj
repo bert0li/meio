@@ -16,6 +16,7 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Meio.Tests" />
+    <EmbeddedResource Include="Ajuda/Manuais.json" LogicalName="Meio.Ajuda.Manuais.json" />
     <EmbeddedResource Include="Documentacao/Recursos/*.js;Documentacao/Recursos/*.css">
       <LogicalName>Meio.Swagger.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>

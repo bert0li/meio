@@ -3,6 +3,7 @@ using Meio.Api.Documentacao;
 using Meio.Api.Middleware;
 using Meio.Api.Migracoes;
 using Meio.Api.Rotas.Acesso;
+using Meio.Api.Rotas.Ajuda;
 using Meio.Api.Rotas.Mei;
 using Meio.Api.Rotas.Simulacoes;
 using Meio.Api.Seguranca;
@@ -10,8 +11,10 @@ using Meio.Api.Servicos.Acesso;
 using Meio.Api.Servicos.Entrada;
 using Meio.Api.Servicos.Fiscal;
 using Meio.Application.InjecaoDeDependencia;
+using Meio.Application.Interfaces;
 using Meio.Application.Servicos.Mei;
 using Meio.Infrastructure.InjecaoDeDependencia;
+using Meio.Infrastructure.Integracoes.Das;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -26,6 +29,12 @@ if (args is [HomologacaoNfse.Comando, .. var argumentosHomologacao])
 {
     var configuracao = WebApplication.CreateBuilder([]).Configuration;
     Environment.ExitCode = await HomologacaoNfse.ExecutarAsync(configuracao, argumentosHomologacao);
+    return;
+}
+
+if (args is [ProvaDasTrial.Comando, .. var argumentosDasTrial])
+{
+    Environment.ExitCode = await ProvaDasTrial.ExecutarAsync(argumentosDasTrial);
     return;
 }
 
@@ -52,8 +61,21 @@ var dasSimulado = RotasDasSimulado.Habilitada(construtor.Environment, construtor
     && AutenticacaoMeio.EstaHabilitada(construtor.Configuration, construtor.Environment);
 if (dasSimulado)
 {
+    construtor.Services.AddSingleton<IConsultaPagtowebSimulada, ConsultaPagtowebSimulada>();
     construtor.Services.AddScoped<ServicoDasSimulado>();
     construtor.Services.AddHostedService<ProcessadorDasSimulado>();
+}
+
+if (RotasDasTrial.Habilitada(construtor.Environment, construtor.Configuration))
+{
+    construtor.Services.AddHttpClient<ClienteDasTrial>(cliente =>
+    {
+        cliente.Timeout = TimeSpan.FromSeconds(20);
+        cliente.MaxResponseContentBufferSize = 8 * 1024 * 1024;
+    }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        AllowAutoRedirect = false
+    });
 }
 
 var aplicacao = construtor.Build();
@@ -73,6 +95,7 @@ aplicacao.UseRouting();
 aplicacao.UseWhen(contexto => contexto.Request.Path.StartsWithSegments("/api"),
     ramo => ramo.UseCors(ProtecaoApi.PoliticaCors));
 aplicacao.UseRateLimiter();
+aplicacao.MapearAjudaPublica();
 
 if (AutenticacaoMeio.EstaHabilitada(aplicacao.Configuration, aplicacao.Environment))
 {
@@ -80,12 +103,18 @@ if (AutenticacaoMeio.EstaHabilitada(aplicacao.Configuration, aplicacao.Environme
     aplicacao.UseAuthorization();
     aplicacao.MapearAcesso();
     aplicacao.MapearIdentidade();
+    aplicacao.MapearAjuda();
     aplicacao.MapearMei();
     aplicacao.MapearEntradaMei();
     aplicacao.MapearPainelMei();
     if (nfseSimulada)
     {
         aplicacao.MapearNfseSimulada();
+    }
+
+    if (RotasDasTrial.Habilitada(aplicacao.Environment, aplicacao.Configuration))
+    {
+        aplicacao.MapearDasTrial();
     }
 
     if (dasSimulado)

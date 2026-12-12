@@ -1,4 +1,4 @@
-const semAcentos = (texto) => texto.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
+import { normalizarBusca } from "./normalizar-busca.js";
 
 export function iniciarBuscaTelas() {
     const dialogo = document.getElementById("busca-telas");
@@ -28,12 +28,12 @@ export function iniciarBuscaTelas() {
     }
 
     function filtrar() {
-        const termos = semAcentos(entrada.value).trim().split(/\s+/).filter(Boolean);
+        const termos = normalizarBusca(entrada.value).trim().split(/\s+/).filter(Boolean);
         opcoes = [...document.querySelectorAll("#navegacao-painel .nav-link, .sidebar-footer a")]
             .filter((item) => !item.closest("[hidden]") && !item.disabled)
             .filter((item) => {
                 const nome = item.querySelector(".meio-rotulo-menu")?.textContent ?? item.textContent;
-                const texto = semAcentos(`${nome} ${item.dataset.busca ?? ""}`);
+                const texto = normalizarBusca(`${nome} ${item.dataset.busca ?? ""}`);
                 return termos.every((termo) => texto.includes(termo));
             });
         resultados.replaceChildren(...opcoes.map((item, indice) => {

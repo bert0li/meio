@@ -97,6 +97,12 @@
                     <span class="meio-rotulo-menu">Conta</span>
                 </button>
             }
+            <button class="meio-atalho-menu nav-link" type="button"
+                    data-aba="@(!operacao ? "ajuda" : null)" data-operacao="@(operacao ? "ajuda" : null)"
+                    title="Central de ajuda">
+                <span class="meio-icone-menu" aria-hidden="true">?</span>
+                <span class="meio-rotulo-menu">Central de ajuda</span>
+            </button>
         </nav>
         <div class="sidebar-footer">
             <a class="meio-atalho-menu" href="/acesso" title="Minha conta">
@@ -116,6 +122,10 @@
         <main id="conteudo" class="meio-conteudo">
             <div id="aviso-painel" class="aviso" role="status" hidden></div>
             @RenderBody()
+            <section data-pagina="@(!operacao ? "ajuda" : null)" data-area-operacao="@(operacao ? "ajuda" : null)"
+                     aria-labelledby="titulo-painel" hidden>
+                <partial name="_CentralAjuda" />
+            </section>
         </main>
     </div>
 </div>

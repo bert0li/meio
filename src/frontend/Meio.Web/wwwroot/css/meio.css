@@ -147,6 +147,34 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .cabecalho-painel { margin-bottom: 1.4rem; }
 .cabecalho-painel p { color: var(--acinzentado); margin-bottom: .3rem; }
 .cabecalho-painel h1 { font-size: clamp(2rem, 5vw, 3.15rem); letter-spacing: -.055em; }
+#ajuda-da-tela { margin-top: .55rem; }
+.ajuda-expansivel {
+    margin: 0 0 1rem;
+    padding: .75rem 1rem;
+    border: 1px solid var(--linha);
+    border-radius: .85rem;
+}
+.ajuda-expansivel summary, .manual-ajuda summary { cursor: pointer; font-weight: 650; }
+.manual-ajuda { overflow-wrap: anywhere; }
+.manual-ajuda + .manual-ajuda { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--linha); }
+.ajuda-expansivel .manual-ajuda, .leitura-ajuda #conteudo-central-ajuda { margin-top: 1rem; }
+.manual-ajuda h3, .manual-ajuda p, .manual-ajuda ol { margin-bottom: .7rem; }
+.manual-ajuda ol { list-style: decimal; padding-inline-start: 1.4rem; }
+.manual-ajuda li + li { margin-top: .5rem; }
+.grupo-ajuda { margin-block: 1.25rem; }
+.grupo-ajuda h2 { margin-bottom: .65rem; }
+.grade-ajuda {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    align-items: start;
+    gap: .85rem;
+    padding: 0;
+    list-style: none;
+}
+.grade-ajuda .cartao-ajuda { margin: 0; }
+.cartao-ajuda button { text-align: start; white-space: normal; }
+.cartao-ajuda p { margin-top: .55rem; }
+#pesquisar-ajuda { max-width: 40rem; width: 100%; }
 .meio-cartao.card { padding: 1.4rem; margin: 0 0 1.1rem; border: 1px solid var(--linha); border-radius: 24px; background: white; box-shadow: none; }
 .meio-cartao h2 { font-size: 1.3rem; margin-bottom: .8rem; }
 .meio-cartao-topo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; margin-bottom: .8rem; }

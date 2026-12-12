@@ -1,4 +1,5 @@
 import { agruparAcoes, criarJanela, prepararJanelaFormulario } from "./janelas-painel.js";
+import { iniciarAjudaPainel } from "./ajuda-painel.js";
 import { prepararDasSimulado } from "./das-simulado.js";
 import { prepararTelaNota } from "./preparar-nota.js";
 import { dataPainel, descrever, prepararAreasTitular } from "./consultas-painel.js";
@@ -40,8 +41,12 @@ const porId = (id) => document.getElementById(id);
 const rota = (sufixo) => `/api/mei/empresas/${empresaId}/${sufixo}`;
 
 export async function iniciarTitular(conta) {
+    const abrirCentralAjuda = iniciarAjudaPainel(() => empresaId
+        ? "/api/ajuda/empresas/" + empresaId
+        : "/api/ajuda/titular");
     const telaNota = prepararTelaNota(rota, abrirAba);
     areasTitular = prepararAreasTitular(rota, conta, telaNota.editarAgendamento);
+    areasTitular.ajuda = abrirCentralAjuda;
     if (porId("abrir-das")) {
         areasTitular.das = prepararDasSimulado(rota);
         porId("abrir-das").addEventListener("click", lidar(() => abrirAba("das")));
@@ -246,7 +251,7 @@ function preencherAtivacao(dados) {
 }
 
 async function abrirAba(nome) {
-    if (nome !== "empresa" && !ativacao?.ativo) {
+    if (nome !== "empresa" && nome !== "ajuda" && !ativacao?.ativo) {
         return;
     }
     aba = nome;

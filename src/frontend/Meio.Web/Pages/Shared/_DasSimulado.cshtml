@@ -1,3 +1,4 @@
+@inject IConfiguration Configuracao
 <section data-pagina="das" aria-labelledby="titulo-painel" hidden>
     <article class="card meio-cartao">
         <p class="aviso">Modo de teste. As guias simuladas não têm validade fiscal e não podem ser pagas.</p>
@@ -12,4 +13,19 @@
         </label>
         <div id="lista-das"></div>
     </article>
+    @if (Configuracao.GetValue<bool>("Das:Trial:Habilitado"))
+    {
+        <article class="card meio-cartao" id="das-trial">
+            <h2>Trial do Serpro</h2>
+            <p>Use os dados fictícios do Serpro. Os resultados não alteram o histórico da empresa e os PDFs não devem ser pagos.</p>
+            <p>A emissão usa janeiro de 2019. A atualização solicita consolidação em 15/03/2019.</p>
+            <div class="acoes">
+                <button class="botao" type="button" data-das-trial="guias">Gerar guia no Trial</button>
+                <button class="botao botao-contorno" type="button" data-das-trial="guias/atualizar">Atualizar guia no Trial</button>
+                <button class="botao botao-contorno" type="button" data-das-trial="pagamentos/consulta">Consultar pagamentos no Trial</button>
+            </div>
+            <p id="situacao-das-trial" role="status"></p>
+            <div id="resultado-das-trial"></div>
+        </article>
+    }
 </section>

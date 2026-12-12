@@ -1,3 +1,4 @@
+import { prepararDasTrial } from "./das-trial.js";
 import { baixarDocumento, dataPainel, descrever } from "./consultas-painel.js";
 import { criarJanela } from "./janelas-painel.js";
 import { avisar, confirmarAcao, elemento, lidar, moeda, requisitar, tabela } from "./recursos-painel.js";
@@ -23,6 +24,7 @@ const instanteFormatado = new Intl.DateTimeFormat("pt-BR", {
 const nomeMes = mes => mesFormatado.format(new Date(mes + "T00:00:00Z"));
 
 export function prepararDasSimulado(rota) {
+    const limparTrial = prepararDasTrial(rota);
     const ano = document.querySelector("#das-ano");
     const destaque = document.querySelector("#das-competencia-destaque");
     const lista = document.querySelector("#lista-das");
@@ -33,6 +35,7 @@ export function prepararDasSimulado(rota) {
 
     async function carregar(anoSelecionado) {
         const consulta = ++geracao;
+        limparTrial?.();
         const caminho = rota("das-simulado");
         const atual = await requisitar(caminho);
         const anoDestaque = atual.competenciaEmDestaque.slice(0, 4);
@@ -114,6 +117,15 @@ export function prepararDasSimulado(rota) {
                 botao(acoes, "Já paguei", () => executar(caminho + "/verificacoes-pagamento", undefined,
                     resposta => rotulosVerificacao[resposta.verificacao]));
             }
+
+            if (!pago && !competencia.pagamentoSimuladoNoBanco) {
+                botao(acoes, "Conciliar exemplo do PAGTOWEB", () => confirmarAcao(
+                    "Conciliar exemplo do PAGTOWEB",
+                    "O Meio vai consultar um pagamento fictício para esta guia e confirmar a competência de teste.",
+                    "Conciliar pagamento de teste",
+                    () => executar(caminho + "/guias/" + guia.id + "/conciliacao-pagtoweb"),
+                    () => concluir("Pagamento confirmado pelo exemplo do PAGTOWEB.")));
+            }
         }
 
         if (!pago && (!guia || guia.limiteAcolhimento < competencia.hoje)) {
@@ -125,7 +137,7 @@ export function prepararDasSimulado(rota) {
             () => concluir(guia ? "Guia de teste atualizada." : "Guia de teste gerada.")), true);
         }
 
-        if (guia && !competencia.pagamentoSimuladoNoBanco && guia.limiteAcolhimento >= competencia.hoje) {
+        if (guia && !pago && !competencia.pagamentoSimuladoNoBanco && guia.limiteAcolhimento >= competencia.hoje) {
             botao(acoes, "Simular pagamento no banco", () => confirmarAcao("Simular pagamento no banco",
                 "O banco fictício vai registrar o pagamento. Use Já paguei para consultar o resultado no Meio.",
                 "Registrar pagamento de teste", () => executar(caminho + "/banco/" + guia.id),

@@ -47,6 +47,13 @@ internal static class RotasDasSimulado
             .WithSummary("Consulta o pagamento fictício e devolve o estado atualizado da competência.")
             .Produces<CompetenciaDasSimuladaDto>().ProducesProblem(400).ProducesProblem(409);
 
+        grupo.MapPost("/{mes}/guias/{guiaId:guid}/conciliacao-pagtoweb", async (
+            Guid empresaId, DateOnly mes, Guid guiaId, ClaimsPrincipal usuario,
+            ServicoDasSimulado servico, CancellationToken ct) =>
+            Responder(await servico.ConciliarPagtowebAsync(empresaId, IdUsuario(usuario), mes, guiaId, ct)))
+            .WithSummary("Concilia a guia com o exemplo de pagamento do PAGTOWEB.")
+            .Produces<CompetenciaDasSimuladaDto>().ProducesProblem(400).ProducesProblem(409);
+
         grupo.MapGet("/guias/{guiaId:guid}/arquivo", BaixarGuiaAsync)
             .WithSummary("Baixa o PDF de teste, sem validade fiscal.")
             .Produces(200, contentType: "application/pdf").Produces(404);

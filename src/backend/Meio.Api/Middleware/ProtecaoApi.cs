@@ -66,14 +66,14 @@ internal static class ProtecaoApi
         if (caminho == "/" || painel)
         {
             resposta.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'self'; font-src 'self'; "
-                + "img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
-                + (painel ? "; script-src 'self'; connect-src 'self'" : "");
+                + "img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; "
+                + "script-src 'self'; connect-src 'self'";
         }
 
         if (caminho.StartsWithSegments("/identidade"))
         {
             resposta.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'self'; font-src 'self'; "
-                + "frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+                + "frame-ancestors 'none'; base-uri 'none'; form-action 'self'; script-src 'self'; connect-src 'self'";
         }
 
         if (painel || caminho.StartsWithSegments("/api") || caminho.StartsWithSegments("/acesso")

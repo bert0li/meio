@@ -39,6 +39,10 @@ Authorization: Bearer {{token}}
 POST {{das}}/{{mes}}/banco/{{guia}}
 Authorization: Bearer {{token}}
 
+### Conciliar o exemplo local do PAGTOWEB com a guia atual
+POST {{das}}/{{mes}}/guias/{{guia}}/conciliacao-pagtoweb
+Authorization: Bearer {{token}}
+
 ### Competência inválida
 POST {{das}}/9998-12-01/guias
 Authorization: Bearer {{token}}

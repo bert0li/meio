@@ -1,0 +1,16 @@
+@base = https://localhost:5080
+@empresa = 00000000-0000-0000-0000-000000000000
+@token = cole-o-token-do-titular
+@trial = {{base}}/api/mei/empresas/{{empresa}}/das-trial
+
+### Gerar guia fictícia
+POST {{trial}}/guias
+Authorization: Bearer {{token}}
+
+### Atualizar guia fictícia
+POST {{trial}}/guias/atualizar
+Authorization: Bearer {{token}}
+
+### Consultar pagamentos fictícios
+POST {{trial}}/pagamentos/consulta
+Authorization: Bearer {{token}}

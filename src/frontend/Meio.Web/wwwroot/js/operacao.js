@@ -1,4 +1,5 @@
 import { prepararJanelaFormulario } from "./janelas-painel.js";
+import { iniciarAjudaPainel } from "./ajuda-painel.js";
 import { prepararAreasOperacao } from "./consultas-painel.js";
 import { avisar, confirmarAcao, elemento, lidar, mostrarPendencias, requisitar, rotulosSituacao, tabela } from "./recursos-painel.js";
 
@@ -10,11 +11,13 @@ let areaAtual = "solicitacoes";
 
 export async function iniciarOperacao() {
     const areas = prepararAreasOperacao(atualizarPermissoes);
+    areas.ajuda = iniciarAjudaPainel(() => "/api/ajuda/operacao");
     await atualizarPermissoes();
     for (const botao of document.querySelectorAll("[data-operacao]")) {
         botao.addEventListener("click", lidar(async () => {
             areaAtual = botao.dataset.operacao;
-            porId("titulo-painel").textContent = botao.textContent.trim();
+            porId("titulo-painel").textContent =
+                (botao.querySelector(".meio-rotulo-menu") ?? botao).textContent.trim();
             for (const item of document.querySelectorAll("[data-operacao]")) {
                 item.classList.toggle("active", item === botao);
                 if (item === botao) {

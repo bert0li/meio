@@ -6,6 +6,9 @@
     var preco = Configuracao.GetValue("PlanoMensal:ValorMensal", 39.90m);
     var moeda = preco.ToString("C", CultureInfo.GetCultureInfo("pt-BR"));
 }
+@section Scripts {
+    <script type="module" src="/_content/Meio.Web/js/ajuda-publica.js" asp-append-version="true"></script>
+}
 <header class="cabecalho-publico">
     <div class="limite barra-publica">
         <partial name="_Marca" />
@@ -74,6 +77,10 @@
                 <p>Organize seus serviços e defina o valor padrão de cada um.</p>
             </article>
         </div>
+        <details class="ajuda-expansivel" data-ajuda-publica="inicio">
+            <summary>Ajuda desta tela</summary>
+            <div data-conteudo-ajuda aria-live="polite"></div>
+        </details>
     </section>
     <section class="plano-fundo" id="plano">
         <div class="limite plano-grade">
