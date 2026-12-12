@@ -32,7 +32,8 @@ export function iniciarAjudaPainel(obterRota) {
         anterior?.remove();
         const destino = elemento("div");
         const detalhes = criarAjudaExpansivel(destino);
-        const tela = telaAtual();
+        // Janelas que não pertencem à tela aberta, como Minha conta, informam o próprio manual.
+        const tela = conteudo.querySelector("[data-tela-ajuda]")?.dataset.telaAjuda ?? telaAtual();
         conteudo.prepend(detalhes);
         detalhes.addEventListener("toggle", () => {
             if (detalhes.open) {
@@ -53,7 +54,7 @@ export function iniciarAjudaPainel(obterRota) {
         destino.textContent = "Carregando manual…";
         try {
             const dados = await requisitar(rota);
-            if (rota !== obterRota() || tela !== telaAtual()) {
+            if (rota !== obterRota() || (destino === destinoContextual && tela !== telaAtual())) {
                 return;
             }
 

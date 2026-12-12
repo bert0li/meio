@@ -109,9 +109,9 @@
             </button>
         </nav>
         <div class="sidebar-footer">
-            <a class="meio-atalho-menu" href="/acesso" title="Minha conta">
+            <button class="meio-atalho-menu" type="button" data-abrir-perfil aria-haspopup="dialog" title="Minha conta">
                 <span class="meio-icone-menu" aria-hidden="true">◉</span><span class="meio-rotulo-menu">Minha conta</span>
-            </a>
+            </button>
         </div>
     </aside>
     <div class="meio-fundo-menu" id="fundo-menu" hidden></div>
@@ -121,7 +121,10 @@
                     aria-controls="menu" aria-expanded="true" aria-label="Recolher menu">☰</button>
             <span class="topo-titulo">@(operacao ? "Operação do Meio" : "Painel do titular")</span>
             <partial name="_BuscaTelas" />
-            <a id="conta-menu" href="/acesso">Minha conta</a>
+            <button id="conta-menu" class="tb-avatar meio-avatar" type="button" data-abrir-perfil
+                    aria-haspopup="dialog" aria-label="Minha conta" title="Minha conta">
+                <span data-iniciais-conta aria-hidden="true"></span>
+            </button>
         </header>
         <main id="conteudo" class="meio-conteudo">
             <div id="aviso-painel" class="aviso" role="status" hidden></div>
@@ -133,6 +136,65 @@
         </main>
     </div>
 </div>
+
+<template id="modelo-perfil-usuario">
+    <div class="meio-perfil" data-tela-ajuda="minha-conta">
+        <div class="meio-perfil-lateral">
+            <section class="meio-perfil-resumo" aria-label="Resumo da conta">
+                <span class="avatar avatar-xxl meio-avatar" data-iniciais-conta aria-hidden="true"></span>
+                <p class="meio-perfil-nome" data-nome-perfil></p>
+                <p class="meio-perfil-email" data-email-perfil></p>
+                <span class="meio-perfil-papel" data-papel-perfil></span>
+            </section>
+            <section class="meio-perfil-secao meio-perfil-sessoes" aria-labelledby="titulo-perfil-sessoes">
+                <header>
+                    <h3 id="titulo-perfil-sessoes">Sessões</h3>
+                    <p>Encerra o acesso em todos os computadores e celulares, inclusive neste.</p>
+                </header>
+                <button class="botao botao-contorno" type="button" data-encerrar-sessoes>
+                    Sair de todos os dispositivos
+                </button>
+            </section>
+        </div>
+        <div class="meio-perfil-secoes">
+            <section class="meio-perfil-secao" aria-labelledby="titulo-perfil-dados">
+                <header>
+                    <h3 id="titulo-perfil-dados">Informações pessoais</h3>
+                    <p>Dados da conta usada para entrar no Meio.</p>
+                </header>
+                <dl class="dados" data-dados-perfil></dl>
+            </section>
+            <section class="meio-perfil-secao" aria-labelledby="titulo-perfil-senha">
+                <header>
+                    <h3 id="titulo-perfil-senha">Alterar senha</h3>
+                    <p>Depois da troca, todas as sessões são encerradas e você entra de novo com a nova senha.</p>
+                </header>
+                <form data-formulario-senha>
+                    <input type="email" name="usuario" autocomplete="username" readonly hidden>
+                    <div class="meio-perfil-campos">
+                        <label>Senha atual
+                            <input name="senhaAtual" type="password" autocomplete="current-password"
+                                   maxlength="128" required>
+                        </label>
+                        <label>Nova senha
+                            <input name="novaSenha" type="password" autocomplete="new-password" minlength="12"
+                                   maxlength="128" required aria-describedby="regra-nova-senha">
+                        </label>
+                    </div>
+                    <p class="meio-perfil-ajuda" id="regra-nova-senha">Use pelo menos 12 caracteres.</p>
+                    <button class="botao" type="submit">Alterar senha</button>
+                </form>
+            </section>
+            <section class="meio-perfil-secao" aria-labelledby="titulo-perfil-assinatura" data-perfil-assinatura hidden>
+                <header>
+                    <h3 id="titulo-perfil-assinatura">Assinatura e cobranças</h3>
+                    <p>Plano, cobranças e agendamentos ficam na área Conta.</p>
+                </header>
+                <button class="botao botao-contorno" type="button" data-abrir-area-conta>Ver assinatura</button>
+            </section>
+        </div>
+    </div>
+</template>
 
 <template id="modelo-janela-painel">
     <dialog class="meio-janela">

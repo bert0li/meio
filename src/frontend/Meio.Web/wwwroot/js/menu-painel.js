@@ -54,7 +54,7 @@ export function iniciarMenu(painel) {
             aplicar();
             grupo.parentElement.open = true;
         }
-        if (evento.target.closest("[data-aba], [data-operacao], .sidebar-footer a")) {
+        if (evento.target.closest("[data-aba], [data-operacao], [data-abrir-perfil]")) {
             fecharMovel();
         }
     });

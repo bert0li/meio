@@ -139,7 +139,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .meio-menu .sidebar-nav { flex: 1; }
 .meio-menu .nav-link { text-align: start; width: 100%; border: 0; border-radius: 12px; background: transparent; color: #d7e8fd; font-weight: 600; }
 .meio-menu .nav-link:hover, .meio-menu .nav-link.active { color: white; background: #1d4277; }
-.meio-menu .sidebar-footer a { color: white; font-size: .85rem; padding: .65rem; }
+.meio-menu .sidebar-footer .meio-atalho-menu {
+    width: 100%; border: 0; background: transparent; color: white; font-size: .85rem; padding: .65rem; text-align: start;
+}
 .meio-topo.topbar { position: sticky; inset-inline-start: 0; top: 0; background: white; border-bottom: 1px solid var(--linha); padding: .75rem 2rem; justify-content: space-between; }
 .topo-titulo { font-weight: 750; }
 #alternar-menu { min-width: 42px; padding-inline: .65rem; }
@@ -251,7 +253,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
         background: rgb(10 35 80 / .46);
     }
     body:has(.meio-menu.aberto) { overflow: hidden; }
-    .meio-menu.sidebar.aberto { display: flex; }
+    /* O Gentelella desloca .sidebar para fora da tela até 768px; o menu aberto do Meio precisa voltar ao lugar. */
+    .meio-menu.sidebar.aberto { display: flex; transform: none; }
     .meio-topo.topbar { padding: .5rem 1rem; gap: .6rem; }
     #alternar-menu { display: inline-flex; }
     .meio-conteudo { padding: 1.5rem 1rem 2rem; }
@@ -483,7 +486,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .meio-grupo-menu .nav-link { padding-inline-start: 2.25rem; min-height: 38px; white-space: normal; }
 .meio-icone-menu { flex: 0 0 1.25rem; text-align: center; font-size: 1.15rem; line-height: 1; }
 .meio-topo.topbar { gap: .7rem; z-index: 4; }
-.meio-topo #conta-menu { max-width: 30%; overflow-wrap: anywhere; }
 .meio-cartao p, .meio-tabela td, .auth-card p { overflow-wrap: anywhere; }
 .meio-cartao :is(.acoes, .meio-paginacao) { flex-wrap: wrap; }
 .meio-cartao form > label + label { margin-top: .7rem; }
@@ -511,7 +513,6 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 }
 @media (max-width: 540px) {
     .meio-topo .topo-titulo { display: none; }
-    .meio-topo #conta-menu { font-size: .85rem; }
 }
 
 /* Janelas de formulário */
@@ -629,4 +630,64 @@ button.meio-stat .stat-subtext { display: block; }
 @media (max-width: 480px) {
     .meio-grafico { height: 240px; }
     .meio-cartao.card { padding: 1.1rem; }
+}
+
+/* Perfil do usuário: avatar com iniciais na barra superior e janela "Minha conta" (base: profile.html do Gentelella). */
+.meio-avatar.avatar, .meio-avatar.tb-avatar { background: linear-gradient(135deg, var(--azul), var(--marinho)); }
+.meio-topo .meio-avatar.tb-avatar {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    margin-left: 0;
+    font-size: .85rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+}
+.meio-topo .meio-avatar.tb-avatar:focus-visible { outline: 3px solid var(--ceu); outline-offset: 2px; }
+.meio-topo .meio-avatar.tb-avatar:hover { box-shadow: 0 0 0 3px var(--nevoa); }
+.meio-cartao .dados + .botao { margin-top: 1rem; }
+.meio-perfil { display: grid; grid-template-columns: minmax(0, 16.5rem) minmax(0, 1fr); gap: 1.1rem; align-items: start; }
+.meio-perfil-lateral { display: grid; gap: .9rem; min-width: 0; }
+.meio-perfil-sessoes .botao { width: 100%; padding-inline: .6rem; font-size: .86rem; }
+.meio-perfil-resumo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .2rem;
+    padding: 1.6rem 1rem;
+    border: 1px solid var(--linha);
+    border-radius: 18px;
+    text-align: center;
+    background: linear-gradient(180deg, var(--nevoa), white 70%);
+}
+.meio-perfil-resumo .avatar-xxl { margin-bottom: .75rem; font-weight: 700; box-shadow: 0 0 0 4px white, 0 8px 24px rgb(10 35 80 / .18); }
+.meio-perfil .meio-perfil-nome { color: var(--marinho); font: 800 1.1rem/1.25 Manrope, Inter, sans-serif; overflow-wrap: anywhere; }
+.meio-perfil .meio-perfil-email { color: var(--acinzentado); font-size: .85rem; overflow-wrap: anywhere; }
+.meio-perfil-papel {
+    margin-top: .6rem;
+    padding: .2rem .7rem;
+    border-radius: 999px;
+    background: white;
+    border: 1px solid var(--linha);
+    color: var(--azul);
+    font-size: .78rem;
+    font-weight: 700;
+}
+.meio-perfil-secoes { display: grid; gap: .9rem; min-width: 0; }
+.meio-perfil-secao { padding: 1rem 1.1rem 1.1rem; border: 1px solid var(--linha); border-radius: 18px; min-width: 0; }
+.meio-perfil-secao > header { margin: -1rem -1.1rem 1rem; padding: .8rem 1.1rem; border-bottom: 1px solid var(--linha); }
+.meio-perfil-secao h3 { font-size: 1rem; }
+.meio-perfil-secao > header p, .meio-perfil .meio-perfil-ajuda { margin-top: .2rem; color: var(--acinzentado); font-size: .84rem; }
+.meio-perfil-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.meio-perfil .meio-perfil-ajuda { margin-top: .45rem; }
+@media (max-width: 760px) {
+    .meio-perfil { grid-template-columns: minmax(0, 1fr); }
+    .meio-perfil-lateral { display: contents; }
+    .meio-perfil-resumo { padding: 1.2rem 1rem; }
+    .meio-perfil-sessoes { order: 1; }
+    .meio-perfil-resumo .avatar-xxl { width: 72px; height: 72px; font-size: 24px; }
+}
+@media (max-width: 480px) {
+    .meio-perfil-campos { grid-template-columns: minmax(0, 1fr); }
+    .meio-perfil-secao .botao { width: 100%; }
 }

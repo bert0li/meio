@@ -49,7 +49,9 @@
     <article class="card meio-cartao">
         <h2>Perfil e segurança</h2>
         <dl class="dados" id="resumo-conta"></dl>
-        <a href="/acesso">Alterar senha ou encerrar sessões</a>
+        <button class="botao botao-contorno" type="button" data-abrir-perfil aria-haspopup="dialog">
+            Alterar senha ou encerrar sessões
+        </button>
     </article>
     <partial name="_ConsultaPainel" model='("agendamentos-nota", "Agendamentos registrados")' />
     <partial name="_ConsultaPainel" model='("assinaturas", "Assinatura")' />

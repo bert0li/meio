@@ -1,6 +1,7 @@
 import { iniciarBuscaTelas } from "./busca-telas.js";
 import { iniciarMenu } from "./menu-painel.js";
 import { iniciarOperacao } from "./operacao.js";
+import { iniciarPerfil } from "./perfil-usuario.js";
 import { lidar, requisitar } from "./recursos-painel.js";
 import { iniciarTitular } from "./titular.js";
 
@@ -21,7 +22,7 @@ void lidar(async () => {
         return;
     }
 
-    document.querySelector("#conta-menu").textContent = conta.nome;
+    iniciarPerfil(conta);
     situacao.hidden = true;
     painel.hidden = false;
     iniciarMenu(painel);

@@ -123,4 +123,10 @@ botaoSair.addEventListener("click", async () => {
 });
 
 window.addEventListener("meio-sessao-encerrada", exibirEntrada);
+// O painel grava aqui o motivo da saída (senha alterada ou sessões encerradas) antes de voltar ao acesso.
+const avisoPainel = sessionStorage.getItem("meio-aviso-acesso");
+if (avisoPainel) {
+    sessionStorage.removeItem("meio-aviso-acesso");
+    aviso.textContent = avisoPainel;
+}
 void exibirConta();
