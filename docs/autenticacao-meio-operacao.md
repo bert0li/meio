@@ -13,7 +13,11 @@ O Meio segue o fluxo do CadastroUnico-1. O navegador envia e-mail e senha para a
 | `POST /api/acesso/alterar-senha` | Valida a senha atual e solicita novo login em todos os dispositivos após a troca. |
 | Recuperação de senha | Tem confirmação por e-mail e encerra todas as sessões anteriores. |
 
-Por padrão, o JWT vale 10 minutos e a sessão dura até 8 horas, com limite de 60 minutos de inatividade. A API conta tempo desde a última chamada autenticada ou renovação. O navegador também verifica tempo desde a última interação. Use `Identidade__MinutosAcesso`, `Identidade__MinutosSessao` e `Identidade__MinutosInatividade` para ajustar esses limites. O cliente tenta renovar antes da expiração, mantém a sessão em caso de `429` e limpa a sessão quando a credencial de renovação é recusada. Dados no banco guardam apenas o hash SHA-256 do refresh token e os metadados de sessão.
+Por padrão, o JWT vale 10 minutos e a sessão dura até 8 horas, com limite de 60 minutos de inatividade. A API conta tempo desde a última chamada autenticada ou renovação. O navegador também verifica tempo desde a última interação. Use `Identidade__MinutosAcesso`, `Identidade__MinutosSessao` e `Identidade__MinutosInatividade` para ajustar esses limites. Dados no banco guardam apenas o hash SHA-256 do refresh token e os metadados de sessão.
+
+Após um login bem-sucedido, a API remove os registros de sessões da mesma conta que já tenham sido revogadas ou atingido a expiração absoluta. A limpeza preserva sessões ativas e eventos de auditoria. Uma sessão encerrada por inatividade passa a ser elegível à limpeza quando atinge a expiração absoluta.
+
+O cliente tenta renovar antes da expiração do JWT. Se receber `429 Too Many Requests`, mantém os tokens e, quando houver um `Retry-After` válido, informa a espera e compartilha o prazo entre abas da mesma origem. Uma nova ação pode tentar renovar após esse prazo. Sem um prazo válido, o cliente exibe uma mensagem genérica de espera. Se a API recusar a credencial com `401 Unauthorized`, o cliente limpa a sessão.
 
 Scripts que executam na origem podem ler os dois tokens no `localStorage`. O Meio usa HTTPS, política de conteúdo restrita na tela de acesso, dados da conta inseridos como texto e renovação de uso único para limitar a exposição. Evite scripts de terceiros na origem e preserve a política de conteúdo ao evoluir o frontend. [OWASP — armazenamento de credenciais no navegador](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#html5-web-storage-api)
 

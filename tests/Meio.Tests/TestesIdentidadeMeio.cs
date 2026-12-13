@@ -113,12 +113,14 @@ public sealed partial class TestesIdentidadeMeio
                     ["aceitou"] = "sim"
                 });
             Assert.AreEqual(HttpStatusCode.SeeOther, termos.StatusCode);
-            var tokensNotebook = await EntrarAsync(notebook, email, Senha);
+            await using var escopo = fabrica.Services.CreateAsyncScope();
+            var banco = escopo.ServiceProvider.GetRequiredService<ContextoBancoMeio>();
+            var tokensNotebook = await EntrarComSessoesEncerradasAsync(notebook, banco, id, email);
+            using var celularAindaAtivo = await celular.GetAsync("/api/acesso/conta");
+            Assert.AreEqual(HttpStatusCode.OK, celularAindaAtivo.StatusCode);
             using var empresas = await notebook.GetAsync("/api/mei/empresas");
             Assert.AreEqual(HttpStatusCode.OK, empresas.StatusCode);
 
-            await using var escopo = fabrica.Services.CreateAsyncScope();
-            var banco = escopo.ServiceProvider.GetRequiredService<ContextoBancoMeio>();
             var hashSalvo = "sha256:" + Convert.ToHexString(
                 SHA256.HashData(Encoding.UTF8.GetBytes(tokensNotebook.GetProperty("refreshToken").GetString()!)));
             Assert.IsTrue(await banco.Set<SessaoAcesso>().AnyAsync(sessao =>
@@ -199,6 +201,48 @@ public sealed partial class TestesIdentidadeMeio
         {
             caixa.Delete(recursive: true);
         }
+    }
+
+    private static async Task<JsonElement> EntrarComSessoesEncerradasAsync(
+        HttpClient navegador, ContextoBancoMeio banco, Guid usuarioId, string email)
+    {
+        var agora = DateTimeOffset.UtcNow;
+        var outroUsuario = new Usuario
+        {
+            Id = Guid.NewGuid(),
+            Nome = "Outro titular de teste",
+            Email = $"{Guid.NewGuid():N}@example.test",
+            CriadoEm = agora
+        };
+        var expirada = CriarSessaoEncerrada(usuarioId, agora.AddMinutes(-1), null);
+        var revogada = CriarSessaoEncerrada(usuarioId, agora.AddHours(1), agora.AddMinutes(-1));
+        var sessaoOutraConta = CriarSessaoEncerrada(outroUsuario.Id, agora.AddMinutes(-1), null);
+        banco.AddRange(outroUsuario, expirada, revogada, sessaoOutraConta);
+        await banco.SaveChangesAsync();
+
+        var tokens = await EntrarAsync(navegador, email, Senha);
+
+        var ids = await banco.Set<SessaoAcesso>().Select(sessao => sessao.Id)
+            .Where(id => id == expirada.Id || id == revogada.Id || id == sessaoOutraConta.Id)
+            .ToListAsync();
+        CollectionAssert.AreEqual(new[] { sessaoOutraConta.Id }, ids);
+        return tokens;
+    }
+
+    private static SessaoAcesso CriarSessaoEncerrada(
+        Guid usuarioId, DateTimeOffset expiraEm, DateTimeOffset? revogadaEm)
+    {
+        var ultimaAtividadeEm = expiraEm.AddHours(-1);
+        return new SessaoAcesso
+        {
+            Id = Guid.NewGuid(),
+            UsuarioId = usuarioId,
+            ExpiraEm = expiraEm,
+            RevogadaEm = revogadaEm,
+            UltimaAtividadeEm = ultimaAtividadeEm,
+            TokenExpiraEm = ultimaAtividadeEm.AddMinutes(10),
+            CredencialProtegida = ""
+        };
     }
 
     private static async Task VerificarTokenInvalidoAsync(HttpClient navegador)

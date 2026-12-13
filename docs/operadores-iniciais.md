@@ -2,6 +2,63 @@
 
 A API pode criar um único administrador durante a inicialização. Depois, quem tem a opção **Administrador?** ativa e aceitou os termos vigentes pode acessar **Usuários operadores** e **Regras**.
 
+## Primeiro administrador no Windows
+
+Execute os comandos no PowerShell, na raiz do repositório. Os User Secrets são locais ao perfil do Windows e precisam ser configurados também no computador em que a API roda.
+
+### Conferir a configuração no PowerShell
+
+O comando mostra o nome, o e-mail e se o provisionamento está habilitado. Para a senha, mostra apenas se a chave está presente.
+
+```powershell
+dotnet user-secrets list --project src/backend/Meio.Api |
+    ForEach-Object {
+        if ($_ -match '^OperadoresIniciais:(Administrador:(Nome|Email)|Habilitado) = ') {
+            $_
+        }
+        elseif ($_ -match '^OperadoresIniciais:SenhaDesenvolvimento = ') {
+            'Senha inicial configurada'
+        }
+    }
+```
+
+### Configurar o administrador no PowerShell
+
+Execute os comandos correspondentes às chaves que faltam. Use um e-mail de teste livre no Meio e uma senha de 12 a 128 caracteres com maiúscula, minúscula, número e símbolo.
+
+```powershell
+dotnet user-secrets set 'OperadoresIniciais:Administrador:Nome' 'Administrador local' --project src/backend/Meio.Api
+dotnet user-secrets set 'OperadoresIniciais:Administrador:Email' 'admin-local@meio.test' --project src/backend/Meio.Api
+```
+
+O PowerShell oculta a digitação da senha. O JSON é enviado pela entrada padrão do `dotnet user-secrets`.
+
+```powershell
+& {
+    $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+    $senha = Read-Host 'Senha inicial do administrador' -AsSecureString
+    @{
+        'OperadoresIniciais:SenhaDesenvolvimento' = [System.Net.NetworkCredential]::new('', $senha).Password
+    } | ConvertTo-Json -Compress | dotnet user-secrets set --project src/backend/Meio.Api
+}
+```
+
+Depois de conferir as três chaves, habilite o provisionamento se ainda estiver desabilitado.
+
+```powershell
+dotnet user-secrets set 'OperadoresIniciais:Habilitado' 'true' --project src/backend/Meio.Api
+```
+
+Pare a API e inicie novamente com **F5** no perfil **Meio Desenvolvimento** ou pelo terminal.
+
+```powershell
+dotnet run --project src/backend/Meio.Api --launch-profile 'Meio Desenvolvimento'
+```
+
+Depois das migrações, procure a mensagem `Conta do administrador inicial criada.` no log da API. Se o log informar que o e-mail já está em uso e a conta existente for comum, escolha um e-mail de teste livre e reinicie a API. O provisionamento preserva a conta existente.
+
+Entre com o e-mail configurado e a senha inicial, aceite os termos de desenvolvimento e confirme em **Usuários operadores** que a conta aparece como **Ativo**, com **Sim** na coluna **Administrador**. [Acesso ao Meio](https://localhost:5080/acesso)
+
 ## Primeiro administrador no Mac
 
 Execute os comandos na raiz do repositório, no terminal do Mac. Os User Secrets guardam a configuração local do projeto `Meio.Api`. A conta fica no MySQL e é criada quando a API inicia com o provisionamento habilitado.

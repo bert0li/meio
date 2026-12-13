@@ -45,7 +45,7 @@ internal sealed class ServicoSessao(
             TokenExpiraEm = agora.AddMinutes(configuracao.MinutosAcesso),
             CredencialProtegida = CalcularHash(renovacao)
         };
-        return await acesso.AbrirAsync(conta.Id, inicio, _ => sessao, cancelamento) is not null
+        return await acesso.AbrirAsync(conta.Id, inicio, agora, _ => sessao, cancelamento) is not null
             ? CriarResposta(sessao, renovacao, agora)
             : null;
     }

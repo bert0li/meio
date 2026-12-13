@@ -10,6 +10,7 @@ public sealed class RepositorioAcesso(ContextoBancoMeio contexto) : IRepositorio
     public async Task<Guid?> AbrirAsync(
         Guid usuarioId,
         DateTimeOffset inicioFluxo,
+        DateTimeOffset agora,
         Func<Guid, SessaoAcesso> criarSessao,
         CancellationToken cancelamento)
     {
@@ -22,6 +23,10 @@ public sealed class RepositorioAcesso(ContextoBancoMeio contexto) : IRepositorio
         }
 
         var sessao = criarSessao(usuario.Id);
+        await contexto.Set<SessaoAcesso>()
+            .Where(anterior => anterior.UsuarioId == usuario.Id
+                && (anterior.RevogadaEm != null || anterior.ExpiraEm <= agora))
+            .ExecuteDeleteAsync(cancelamento);
         contexto.Add(sessao);
         await contexto.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);

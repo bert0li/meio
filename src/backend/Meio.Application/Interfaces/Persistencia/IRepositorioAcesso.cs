@@ -7,6 +7,7 @@ public interface IRepositorioAcesso
     Task<Guid?> AbrirAsync(
         Guid usuarioId,
         DateTimeOffset inicioFluxo,
+        DateTimeOffset agora,
         Func<Guid, SessaoAcesso> criarSessao,
         CancellationToken cancelamento);
 

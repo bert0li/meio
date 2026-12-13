@@ -71,6 +71,28 @@ window.MeioSessao = (() => {
         return resposta;
     }
 
+    function calcularPrazoRenovacao(cabecalho, agora) {
+        const valor = cabecalho?.trim() ?? "";
+        if (/^\d+$/.test(valor)) {
+            const prazo = agora + Number(valor) * 1000;
+            return Number.isSafeInteger(prazo) && prazo > agora ? prazo : 0;
+        }
+
+        const dataHttp = /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
+        const prazo = dataHttp.test(valor) ? Date.parse(valor) : 0;
+        return prazo > agora ? prazo : 0;
+    }
+
+    function erroLimiteRenovacao(prazo, agora) {
+        if (prazo <= agora) {
+            return new Error("Muitas tentativas. Aguarde antes de renovar a sessão.");
+        }
+
+        const segundos = Math.ceil((prazo - agora) / 1000);
+        const espera = segundos === 1 ? "1 segundo" : `${segundos} segundos`;
+        return new Error(`Muitas tentativas. Aguarde ${espera} antes de renovar a sessão.`);
+    }
+
     async function renovar(tokenAnterior) {
         const sessao = ativa();
         if (!sessao) {
@@ -78,6 +100,10 @@ window.MeioSessao = (() => {
         }
         if (tokenAnterior !== sessao.token) {
             return sessao.token;
+        }
+        const agora = Date.now();
+        if (Number.isSafeInteger(sessao.renovacaoBloqueadaAte) && sessao.renovacaoBloqueadaAte > agora) {
+            throw erroLimiteRenovacao(sessao.renovacaoBloqueadaAte, agora);
         }
 
         const resposta = await postarJson("/api/acesso/renovar", { refreshToken: sessao.refreshToken });
@@ -99,9 +125,27 @@ window.MeioSessao = (() => {
             return atual?.token ?? null;
         }
 
-        throw new Error(resposta.status === 429
-            ? "Muitas tentativas. Aguarde antes de renovar a sessão."
-            : "A renovação está indisponível. Tente novamente.");
+        if (resposta.status === 429) {
+            const atual = ativa();
+            if (atual?.refreshToken !== sessao.refreshToken) {
+                return atual?.token ?? null;
+            }
+
+            const recebidoEm = Date.now();
+            const prazo = calcularPrazoRenovacao(resposta.headers.get("Retry-After"), recebidoEm);
+            if (prazo > recebidoEm) {
+                const prazoAnterior = Number.isSafeInteger(atual.renovacaoBloqueadaAte)
+                    ? atual.renovacaoBloqueadaAte
+                    : 0;
+                atual.renovacaoBloqueadaAte = Math.max(prazo, prazoAnterior);
+                localStorage.setItem(chaveSessao, JSON.stringify(atual));
+                throw erroLimiteRenovacao(atual.renovacaoBloqueadaAte, recebidoEm);
+            }
+
+            throw erroLimiteRenovacao(prazo, recebidoEm);
+        }
+
+        throw new Error("A renovação está indisponível. Tente novamente.");
     }
 
     function renovarUmaVez(tokenAnterior) {
