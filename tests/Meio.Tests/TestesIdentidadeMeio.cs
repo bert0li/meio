@@ -302,6 +302,8 @@ public sealed partial class TestesIdentidadeMeio
                     ["SegurancaApi:RequisicoesLoginPorMinuto"] = "120",
                     ["Migracoes:AplicarNoInicio"] = "false",
                     ["OperadoresIniciais:Habilitado"] = "false",
+                    ["Avisos:RotinaDiaria"] = "false",
+                    ["Documentos:DiretorioPrivado"] = Path.Combine(caixa, "documentos"),
                     ["Cadastro:VersaoTermos"] = "teste",
                     ["Cadastro:EnderecoTermos"] = "https://localhost:5080/acesso/termos-de-teste",
                     ["Correio:DiretorioLocal"] = caixa,

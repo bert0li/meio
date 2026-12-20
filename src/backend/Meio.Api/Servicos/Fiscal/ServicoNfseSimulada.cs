@@ -3,6 +3,7 @@ using Meio.Api.Servicos.Entrada;
 using Meio.Application.Interfaces.Persistencia;
 using Meio.Application.Validacoes.Mei;
 using Meio.Domain.Entidade;
+using Meio.Domain.Regras;
 using Meio.Infrastructure.Dados;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,6 +15,10 @@ internal sealed class ServicoNfseSimulada(
     IRepositorioCadastro cadastro,
     ServicoAtivacaoMei ativacao,
     EmissorNfseSimulado emissor,
+    RegrasFiscais fiscais,
+    ServicoAvisosMei avisos,
+    ServicoProcuracoesMei procuracoes,
+    ServicoReceitasMei receitas,
     TimeProvider relogio)
 {
     private static readonly TimeZoneInfo FusoBrasil = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
@@ -87,6 +92,13 @@ internal sealed class ServicoNfseSimulada(
             or SituacaoPedidoNotaFiscal.AguardandoAutorizacao))
         {
             return Erro("A ocorrência não está em revisão.", 409);
+        }
+
+        if (await banco.Set<DeclaracaoAnual>().AnyAsync(item => item.EmpresaId == empresaId
+                && item.AnoReferencia == data.Year && item.TransmitidaEm != null, ct))
+        {
+            return Erro($"A declaração anual de {data.Year} já foi entregue. Abra um chamado para a equipe do Meio.",
+                409);
         }
 
         pedido.DataPrestacao = data;
@@ -253,6 +265,8 @@ internal sealed class ServicoNfseSimulada(
             banco.ChangeTracker.Clear();
         }
 
+        await RevisarRetidasDeMesAnteriorAsync(inicioMes, ct);
+
         var naFila = await pedidos.AsNoTracking()
             .Where(item => item.Simulada && item.Situacao == SituacaoPedidoNotaFiscal.NaFila)
             .OrderBy(item => item.SolicitadoEm)
@@ -315,7 +329,7 @@ internal sealed class ServicoNfseSimulada(
         banco.Add(pedido);
         if (pedido.Situacao == SituacaoPedidoNotaFiscal.AguardandoAutorizacao)
         {
-            AvisarAutorizacao(pedido.EmpresaId);
+            await AvisarRetencaoAsync(pedido, ct);
         }
 
         return await unidade.SalvarAsync(ct) ? pedido : await BuscarOcorrenciaAsync(agenda, mes, ct);
@@ -344,18 +358,128 @@ internal sealed class ServicoNfseSimulada(
             {
                 pedido.EnvioSimuladoConfirmado = false;
                 pedido.Situacao = SituacaoPedidoNotaFiscal.AguardandoAutorizacao;
-                AvisarAutorizacao(empresaId);
+                await AvisarRetencaoAsync(pedido, ct);
                 await unidade.SalvarAsync(ct);
                 return;
             }
         }
 
+        if (!await procuracoes.TemProcuracaoValidaAsync(empresaId, FinalidadeAutorizacaoFiscal.EmissaoNotaFiscal,
+                Hoje, ct))
+        {
+            pedido.EnvioSimuladoConfirmado = false;
+            pedido.Situacao = SituacaoPedidoNotaFiscal.AguardandoAutorizacao;
+            await AvisarRetencaoAsync(pedido, ct, semProcuracao: true);
+            await unidade.SalvarAsync(ct);
+            return;
+        }
+
         var agora = relogio.GetUtcNow();
         var nota = emissor.Autorizar(pedido, agora);
+        var emissao = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(nota.AutorizadaEm, FusoBrasil).DateTime);
+        var competencia = fiscais.DefinirCompetenciaReceita(pedido.DataPrestacao, emissao);
+        var lancamento = LancamentoReceita.DaNotaAutorizada(nota, pedido, competencia, emissao, agora);
         banco.Add(nota);
-        banco.Add(LancamentoReceita.DaNotaAutorizada(nota, pedido, agora));
+        banco.Add(lancamento);
         pedido.Situacao = SituacaoPedidoNotaFiscal.Autorizado;
+        if (competencia.RequerRevisao)
+        {
+            await avisos.GarantirAsync(empresaId, CodigosAviso.NotaEmMesDiferente, lancamento.Id.ToString("N"),
+                GravidadeAviso.Atencao, $"A nota de {pedido.NomeTomadorNaEmissao} foi emitida em "
+                + $"{emissao:dd/MM/yyyy}, em mês diferente do serviço ({pedido.DataPrestacao:dd/MM/yyyy}). "
+                + TextosAvisoMei.NotaEmMesDiferente, "receitas", ct, unicaVez: true);
+        }
+
+        await receitas.AvisarRetificacaoAsync(empresaId, [competencia.Data.Year], ct);
+        await avisos.EncerrarAsync(empresaId, CodigosAviso.NotaRetida, pedido.Id.ToString("N"), ct);
         await unidade.SalvarAsync(ct);
+    }
+
+    /// <summary>
+    /// Cancela a nota simulada, sem prazo, e estorna a receita no mês em que ela entrou (item 1.3). O cancelamento
+    /// oficial depende das regras do emissor nacional, que serão fechadas na homologação.
+    /// </summary>
+    public async Task<IResult> CancelarNotaAsync(Guid empresaId, Guid usuarioId, Guid id, string? motivo,
+        CancellationToken ct)
+    {
+        motivo = motivo?.Trim();
+        if (string.IsNullOrEmpty(motivo) || motivo.Length > 500)
+        {
+            return Erro("Informe o motivo do cancelamento, com até 500 caracteres.", 400);
+        }
+
+        var pedido = await BuscarPedidoAsync(empresaId, id, ct);
+        if (pedido is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var nota = await banco.Set<NotaFiscal>()
+            .SingleOrDefaultAsync(item => item.EmpresaId == empresaId && item.PedidoNotaFiscalId == id, ct);
+        if (pedido.Situacao != SituacaoPedidoNotaFiscal.Autorizado || nota is null || nota.CanceladaEm is not null)
+        {
+            return Erro("Só é possível cancelar nota autorizada.", 409);
+        }
+
+        if (!nota.Simulada)
+        {
+            return Erro("O cancelamento de nota oficial depende da homologação do emissor nacional.", 409);
+        }
+
+        var agora = relogio.GetUtcNow();
+        nota.CanceladaEm = agora;
+        nota.MotivoCancelamento = motivo;
+        nota.CanceladaPorUsuarioId = usuarioId;
+        pedido.Situacao = SituacaoPedidoNotaFiscal.Cancelado;
+        banco.Add(new EventoNotaFiscal
+        {
+            Id = Guid.NewGuid(),
+            EmpresaId = empresaId,
+            NotaFiscalId = nota.Id,
+            Tipo = TipoEventoNotaFiscal.Cancelamento,
+            RegistradoEm = agora,
+            RegistradoNoEmissorEm = agora,
+            Motivo = motivo
+        });
+        var lancamento = await banco.Set<LancamentoReceita>()
+            .SingleOrDefaultAsync(item => item.EmpresaId == empresaId && item.NotaFiscalId == nota.Id, ct);
+        if (lancamento is not null)
+        {
+            lancamento.EstornadoEm = agora;
+            await receitas.AvisarRetificacaoAsync(empresaId, [lancamento.InicioPeriodo.Year], ct);
+        }
+
+        Auditar(empresaId, usuarioId, id, "cancelar-nota-simulada");
+        return await unidade.SalvarAsync(ct)
+            ? TypedResults.NoContent()
+            : Erro("A situação da nota mudou. Consulte novamente.", 409);
+    }
+
+    /// <summary>
+    /// Ocorrência agendada retida que não saiu até o último dia do mês vai para revisão, com o aviso de nota em mês
+    /// diferente do serviço (item 1.1).
+    /// </summary>
+    private async Task RevisarRetidasDeMesAnteriorAsync(DateOnly inicioMes, CancellationToken ct)
+    {
+        var retidas = await banco.Set<PedidoNotaFiscal>().Where(item => item.Simulada
+                && item.AgendamentoNotaFiscalId != null && item.CompetenciaAgendamento < inicioMes
+                && item.Situacao == SituacaoPedidoNotaFiscal.AguardandoAutorizacao)
+            .ToListAsync(ct);
+        foreach (var pedido in retidas)
+        {
+            pedido.Situacao = SituacaoPedidoNotaFiscal.RevisarPrestacao;
+            pedido.EnvioSimuladoConfirmado = false;
+            await avisos.GarantirAsync(pedido.EmpresaId, CodigosAviso.NotaEmMesDiferente, pedido.Id.ToString("N"),
+                GravidadeAviso.Atencao, $"A nota agendada para {pedido.NomeTomadorNaEmissao} não saiu no mês do "
+                + "serviço e foi para revisão. Se for emitida agora, a receita conta na data do serviço e o "
+                + "lançamento será revisado pela equipe.", "notas", ct, unicaVez: true);
+        }
+
+        if (retidas.Count > 0)
+        {
+            await unidade.SalvarAsync(ct);
+            banco.ChangeTracker.Clear();
+        }
     }
 
     private static bool DadosAindaAutorizados(AgendamentoNotaFiscal agenda, PedidoNotaFiscal pedido)
@@ -381,7 +505,7 @@ internal sealed class ServicoNfseSimulada(
         {
             pedido.EnvioSimuladoConfirmado = false;
             pedido.Situacao = SituacaoPedidoNotaFiscal.AguardandoAutorizacao;
-            AvisarAutorizacao(pedido.EmpresaId);
+            await AvisarRetencaoAsync(pedido, ct);
         }
     }
 
@@ -389,14 +513,13 @@ internal sealed class ServicoNfseSimulada(
         await ativacao.AcessoAtivoAsync(agenda.EmpresaId, ct)
         && await cadastro.TemAcessoAsync(agenda.AutorizadoPorUsuarioId, agenda.EmpresaId, RegimeFiscal.Mei, ct);
 
-    private void AvisarAutorizacao(Guid empresaId) => banco.Add(new Aviso
-    {
-        Id = Guid.NewGuid(),
-        EmpresaId = empresaId,
-        Codigo = "nfse-simulada-aguardando-autorizacao",
-        Mensagem = "Uma nota simulada foi retida. Reautorize o agendamento e revise a nota em Notas.",
-        GeradoEm = relogio.GetUtcNow()
-    });
+    private Task AvisarRetencaoAsync(PedidoNotaFiscal pedido, CancellationToken ct, bool semProcuracao = false) =>
+        avisos.GarantirAsync(pedido.EmpresaId, CodigosAviso.NotaRetida, pedido.Id.ToString("N"),
+            GravidadeAviso.Atencao, semProcuracao
+                ? $"A nota de {pedido.NomeTomadorNaEmissao} foi retida porque não há procuração de NFS-e válida "
+                    + "hoje. Fale com a equipe do Meio para registrar a procuração."
+                : $"A nota de {pedido.NomeTomadorNaEmissao} foi retida. Reautorize o agendamento e revise a nota em "
+                    + "Notas.", "notas", ct);
 
     private Task<AgendamentoNotaFiscal?> BuscarAgendaAsync(Guid empresaId, Guid id, CancellationToken ct) =>
         banco.Set<AgendamentoNotaFiscal>().SingleOrDefaultAsync(item => item.EmpresaId == empresaId && item.Id == id, ct);

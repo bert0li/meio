@@ -42,7 +42,7 @@ public sealed class AutorizacaoFiscal : IEntidadeDaEmpresa
     public DateTimeOffset? RevogadaEm
     {
         get;
-        init;
+        set;
     }
 }
 

@@ -15,6 +15,6 @@
     </div>
     <p data-aviso-cadastro role="status" hidden></p>
     <button class="botao botao-contorno" type="button" data-abrir-cadastro="@Model.Cadastro">
-        Abrir cadastro de @Model.Cadastro
+        Abrir cadastro de @(Model.Cadastro == "servicos" ? "serviços" : Model.Cadastro)
     </button>
 </div>

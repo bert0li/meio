@@ -159,7 +159,7 @@ export function prepararTelaNota(rota, abrirAba) {
         dadosServico.hidden = !servico;
     });
 
-    formulario.addEventListener("submit", lidar(() => {
+    formulario.addEventListener("submit", lidar(async () => {
         const tomador = tomadores.selecionado();
         const servico = servicos.selecionado();
         const agendar = campos.finalidade.value === "agendamento";
@@ -216,6 +216,9 @@ export function prepararTelaNota(rota, abrirAba) {
                 : dados.regraPrestacao === "UltimoDia" ? "Último dia do mês" : "Dia programado para envio";
             descrever(resumo, [["Regra da data da prestação", regra]]);
         }
+        if (!agendar) {
+            await mostrarEfeitoNaNota(resumo, dados);
+        }
         confirmar.textContent = agendar
             ? (agendaEditada ? "Salvar alterações" : modoSimulado ? "Autorizar agendamento simulado" : "Registrar agendamento")
             : emitir ? "Confirmar emissão simulada" : "Salvar rascunho";
@@ -230,8 +233,39 @@ export function prepararTelaNota(rota, abrirAba) {
         campos.finalidade.focus();
     });
 
+    async function mostrarEfeitoNaNota(resumo, dados) {
+        const hoje = dataBrasil.format(new Date());
+        if (dados.dataPrestacao.slice(0, 7) < hoje.slice(0, 7)) {
+            const opcao = document.createElement("label");
+            opcao.className = "meio-opcao";
+            const marcar = document.createElement("input");
+            marcar.type = "checkbox";
+            marcar.dataset.confirmaMesAnterior = "";
+            const texto = document.createElement("span");
+            texto.textContent = "Esta nota é de um serviço de mês anterior e conta no faturamento daquele mês.";
+            opcao.append(marcar, texto);
+            resumo.append(opcao);
+        }
+        const situacao = await requisitar(rota("painel/resumo")).catch(() => null);
+        if (situacao?.limite && Number(dados.dataPrestacao.slice(0, 4)) === situacao.ano) {
+            const total = situacao.receitaRegistrada + dados.valor;
+            const percentual = (total / situacao.limite * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+            const efeito = document.createElement("p");
+            efeito.textContent = `Com esta nota, o faturamento do ano vai a ${moeda.format(total)}, `
+                + `ou ${percentual}% do limite.`;
+            resumo.append(efeito);
+        }
+    }
+
     confirmar.addEventListener("click", lidar(async () => {
         const envio = pedido;
+        const mesAnterior = porId("dados-revisao-nota").querySelector("[data-confirma-mes-anterior]");
+        if (mesAnterior && !mesAnterior.checked) {
+            throw new Error("Confirme que a nota é de um serviço de mês anterior para continuar.");
+        }
+        if (mesAnterior) {
+            envio.dados.confirmaMesAnterior = true;
+        }
         corrigir.disabled = true;
         try {
             const salvo = await requisitar(envio.caminho, envio.metodo, envio.dados);

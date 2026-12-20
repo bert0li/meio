@@ -11,10 +11,22 @@ public sealed class TestesRegrasNegocio
         Revisao = "test-revision",
         AnosFiscais = new()
         {
+            [2026] = new()
+            {
+                LimiteAnualFaturamento = 81_000,
+                LimiteMensalAnoAbertura = 6_750,
+                MaximoEmpregados = 1
+            },
             [2027] = new()
             {
                 LimiteAnualFaturamento = 110_000,
                 LimiteMensalAnoAbertura = 9_166.67m,
+                MaximoEmpregados = 2
+            },
+            [2028] = new()
+            {
+                LimiteAnualFaturamento = 140_000,
+                LimiteMensalAnoAbertura = 11_666.67m,
                 MaximoEmpregados = 2
             }
         },
@@ -25,7 +37,18 @@ public sealed class TestesRegrasNegocio
         DiasSuspensaoAssinatura = 15,
         DiaVencimentoDas = 20,
         MesVencimentoDeclaracaoAnual = 5,
-        DiaVencimentoDeclaracaoAnual = 31
+        DiaVencimentoDeclaracaoAnual = 31,
+        InicioRegraDataEmissao = new(2027, 1, 1),
+        DiasAvisoVencimentoDas = 5,
+        DiasAvisoVencimentoProcuracao = 30,
+        DiasSemExpedienteBancario = new()
+        {
+            DatasFixas = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"],
+            DatasMoveis = new()
+            {
+                [2027] = [new(2027, 2, 8), new(2027, 2, 9), new(2027, 3, 26), new(2027, 5, 27)]
+            }
+        }
     };
 
     private readonly RegrasFiscais _fiscais = new(Regras);
@@ -82,7 +105,7 @@ public sealed class TestesRegrasNegocio
         var vencido = _fiscais.AvaliarDas(competencia, new(2027, 2, 23), vencimentoOficial, null);
         var pago = _fiscais.AvaliarDas(competencia, new(2027, 2, 23), vencimentoOficial, new(2027, 2, 22));
 
-        Assert.AreEqual(new DateOnly(2027, 2, 20), emAberto.VencimentoNominal);
+        Assert.AreEqual(new DateOnly(2027, 2, 22), emAberto.VencimentoNominal);
         Assert.AreEqual(SituacaoDas.AguardandoGuiaOficial, pendente.Situacao);
         Assert.AreEqual(SituacaoDas.EmAberto, emAberto.Situacao);
         Assert.AreEqual(SituacaoDas.VenceHoje, venceHoje.Situacao);
@@ -236,7 +259,7 @@ public sealed class TestesRegrasNegocio
     }
 
     [TestMethod]
-    public void NotaAutorizadaEntraNoFaturamentoPelaDataDaPrestacao()
+    public void NotaAutorizadaEntraNoFaturamentoPelaDataDefinida()
     {
         var empresaId = Guid.NewGuid();
         var pedido = new Meio.Domain.Entidade.PedidoNotaFiscal
@@ -252,9 +275,9 @@ public sealed class TestesRegrasNegocio
             CodigoTributacaoNacional = "010101",
             CodigoMunicipio = "3550308",
             Valor = 1_250.50m,
-            DataPrestacao = new(2026, 12, 28),
+            DataPrestacao = new(2027, 12, 28),
             Situacao = Meio.Domain.Entidade.SituacaoPedidoNotaFiscal.Autorizado,
-            SolicitadoEm = new(2027, 1, 3, 12, 0, 0, TimeSpan.Zero)
+            SolicitadoEm = new(2028, 1, 5, 12, 0, 0, TimeSpan.Zero)
         };
         var nota = new Meio.Domain.Entidade.NotaFiscal
         {
@@ -263,15 +286,162 @@ public sealed class TestesRegrasNegocio
             PedidoNotaFiscalId = pedido.Id,
             Numero = "1",
             ChaveAcesso = "chave",
-            AutorizadaEm = new(2027, 1, 3, 12, 0, 0, TimeSpan.Zero)
+            AutorizadaEm = new(2028, 1, 5, 12, 0, 0, TimeSpan.Zero)
         };
+        var emissao = new DateOnly(2028, 1, 5);
+        var competencia = _fiscais.DefinirCompetenciaReceita(pedido.DataPrestacao, emissao);
 
-        var lancamento = Meio.Domain.Entidade.LancamentoReceita.DaNotaAutorizada(nota, pedido, nota.AutorizadaEm);
+        var lancamento = Meio.Domain.Entidade.LancamentoReceita.DaNotaAutorizada(nota, pedido, competencia, emissao,
+            nota.AutorizadaEm);
 
         Assert.AreEqual(Meio.Domain.Entidade.OrigemReceita.NotaFiscal, lancamento.Origem);
         Assert.AreEqual(nota.Id, lancamento.NotaFiscalId);
         Assert.AreEqual(1_250.50m, lancamento.Valor);
-        Assert.AreEqual(new DateOnly(2026, 12, 28), lancamento.InicioPeriodo);
-        Assert.AreEqual(new DateOnly(2026, 12, 28), lancamento.FimPeriodo);
+        Assert.AreEqual(new DateOnly(2027, 12, 28), lancamento.InicioPeriodo);
+        Assert.AreEqual(new DateOnly(2027, 12, 28), lancamento.FimPeriodo);
+        Assert.AreEqual(emissao, lancamento.DataEmissaoNota);
+        Assert.IsTrue(lancamento.RevisaoPendente);
+    }
+
+    [TestMethod]
+    public void Caso9NotaNoMesDoServicoContaPelaEmissao()
+    {
+        var competencia = _fiscais.DefinirCompetenciaReceita(new(2027, 3, 10), new(2027, 3, 25));
+
+        Assert.AreEqual(new DateOnly(2027, 3, 25), competencia.Data);
+        Assert.IsFalse(competencia.RequerRevisao);
+    }
+
+    [TestMethod]
+    public void NotaEmitidaAntesDoInicioDaRegraContaPelaPrestacao()
+    {
+        var competencia = _fiscais.DefinirCompetenciaReceita(new(2026, 12, 3), new(2026, 12, 20));
+
+        Assert.AreEqual(new DateOnly(2026, 12, 3), competencia.Data);
+        Assert.IsFalse(competencia.RequerRevisao);
+    }
+
+    [TestMethod]
+    [DataRow(2027, 3, 15, 91_666.70)]
+    [DataRow(2027, 1, 5, 110_000)]
+    [DataRow(2027, 7, 1, 55_000.02)]
+    [DataRow(2028, 1, 2, 140_000)]
+    public void Casos1E2E6LimiteDoAnoDeAberturaNuncaPassaDoAnual(int ano, int mes, int dia, double esperado)
+    {
+        var avaliacao = _fiscais.AvaliarFaturamento(ano, new(ano, mes, dia), 0, 0, true);
+
+        Assert.AreEqual((decimal)esperado, avaliacao.Limite);
+    }
+
+    [TestMethod]
+    public void Caso3FaixasDe2027()
+    {
+        var abertura = new DateOnly(2020, 5, 1);
+
+        Assert.AreEqual(FaixaFaturamento.Aviso, _fiscais.AvaliarFaturamento(2027, abertura, 0, 88_000, true)
+            .FaixaIndicativa);
+        Assert.AreEqual(FaixaFaturamento.Aviso, _fiscais.AvaliarFaturamento(2027, abertura, 0, 110_000, true)
+            .FaixaIndicativa);
+        Assert.AreEqual(FaixaFaturamento.AcimaDoLimite, _fiscais.AvaliarFaturamento(2027, abertura, 0, 132_000, true)
+            .FaixaIndicativa);
+        Assert.AreEqual(FaixaFaturamento.AcimaDaFaixaDeExcesso, _fiscais
+            .AvaliarFaturamento(2027, abertura, 0, 132_000.01m, true).FaixaIndicativa);
+    }
+
+    [TestMethod]
+    public void Casos4A6TextoDoExcessoDependeDaFaixaEDoAnoDeAbertura()
+    {
+        Assert.AreEqual(SituacaoExcessoLimite.SemExcesso, _fiscais.AvaliarExcesso(2027, new(2020, 1, 1), 110_000));
+        Assert.AreEqual(SituacaoExcessoLimite.AteVintePorCento,
+            _fiscais.AvaliarExcesso(2027, new(2020, 1, 1), 120_000));
+        Assert.AreEqual(SituacaoExcessoLimite.AcimaDeVintePorCento,
+            _fiscais.AvaliarExcesso(2027, new(2020, 1, 1), 135_000));
+        Assert.AreEqual(SituacaoExcessoLimite.AteVintePorCento,
+            _fiscais.AvaliarExcesso(2027, new(2027, 7, 1), 66_000.02m));
+        Assert.AreEqual(SituacaoExcessoLimite.AcimaDeVintePorCentoNoAnoDeAbertura,
+            _fiscais.AvaliarExcesso(2027, new(2027, 7, 1), 70_000));
+    }
+
+    [TestMethod]
+    [DataRow(81_000, SituacaoTransicao2027.ContinuaMei)]
+    [DataRow(90_000, SituacaoTransicao2027.ContinuaMeiSemPedido)]
+    [DataRow(97_200, SituacaoTransicao2027.ContinuaMeiSemPedido)]
+    [DataRow(100_000, SituacaoTransicao2027.PodePedirNovaOpcao)]
+    [DataRow(110_000, SituacaoTransicao2027.PodePedirNovaOpcao)]
+    [DataRow(115_000, SituacaoTransicao2027.NaoPodeOptar)]
+    public void Casos7E8TransicaoDe2026(int receita, SituacaoTransicao2027 esperado)
+    {
+        Assert.AreEqual(esperado, _fiscais.AvaliarTransicao2027(receita));
+    }
+
+    [TestMethod]
+    [DataRow(2026, 11, 2026, 12, 21)]
+    [DataRow(2026, 10, 2026, 11, 23)]
+    [DataRow(2027, 5, 2027, 6, 21)]
+    [DataRow(2027, 10, 2027, 11, 22)]
+    [DataRow(2027, 1, 2027, 2, 22)]
+    public void Casos11A13VencimentoDoDasVaiAoPrimeiroDiaComExpediente(int ano, int mes, int anoVence, int mesVence,
+        int diaVence)
+    {
+        Assert.AreEqual(new DateOnly(anoVence, mesVence, diaVence), _fiscais.ObterVencimentoDas(new(ano, mes, 1)));
+    }
+
+    [TestMethod]
+    public void DasSoVenceNoDiaSeguinteAoVencimentoAjustado()
+    {
+        var competencia = new DateOnly(2027, 10, 1);
+        var vencimento = new DateOnly(2027, 11, 22);
+
+        Assert.AreEqual(SituacaoDas.VenceHoje, _fiscais.AvaliarDas(competencia, vencimento, vencimento, null).Situacao);
+        Assert.AreEqual(SituacaoDas.VencidoSemConfirmacao,
+            _fiscais.AvaliarDas(competencia, vencimento.AddDays(1), vencimento, null).Situacao);
+    }
+
+    [TestMethod]
+    public void Casos14E15EmpregadosNaTriagem()
+    {
+        var acimaDoPiso = _fiscais.AvaliarElegibilidade(new(new(2027, 2, 1), new(2020, 1, 1), true, true, true, true,
+            false, false, 1, 2, 10_000, EmpregadosSoPisoOuMinimo: false));
+        var doisEm2026 = _fiscais.AvaliarElegibilidade(new(new(2026, 6, 1), new(2020, 1, 1), true, true, true, true,
+            false, false, 1, 2, 10_000, EmpregadosSoPisoOuMinimo: true));
+        var doisEm2027 = _fiscais.AvaliarElegibilidade(new(new(2027, 6, 1), new(2020, 1, 1), true, true, true, true,
+            false, false, 1, 2, 10_000, EmpregadosSoPisoOuMinimo: true));
+
+        CollectionAssert.Contains(acimaDoPiso.Pendencias.ToArray(),
+            PendenciaElegibilidade.RemuneracaoDeEmpregadoRequerRevisao);
+        CollectionAssert.Contains(doisEm2026.Pendencias.ToArray(), PendenciaElegibilidade.EmpregadosRequeremRevisao);
+        Assert.AreEqual(0, doisEm2027.Pendencias.Count);
+    }
+
+    [TestMethod]
+    public void TriagemDe2027UsaTabelaDeTransicaoParaReceitaDe2026()
+    {
+        DadosEmpresa Dados(decimal receita) => new(new(2027, 1, 10), new(2020, 1, 1), true, true, true, true, false,
+            false, 1, 0, 1_000, ReceitaAnoAnterior: receita);
+
+        Assert.AreEqual(0, _fiscais.AvaliarElegibilidade(Dados(97_200)).Pendencias.Count);
+        CollectionAssert.Contains(_fiscais.AvaliarElegibilidade(Dados(97_200.01m)).Pendencias.ToArray(),
+            PendenciaElegibilidade.ReceitaAnoAnteriorRequerRevisao);
+    }
+
+    [TestMethod]
+    public void TriagemDe2028ComparaReceitaComLimiteProporcionalDoAnoAnterior()
+    {
+        var avaliacao = _fiscais.AvaliarReceitaAnoAnterior(2028, new(2027, 7, 1), 55_000.03m);
+
+        Assert.AreEqual(55_000.02m, avaliacao.LimiteReferencia);
+        Assert.IsTrue(avaliacao.GeraPendencia);
+    }
+
+    [TestMethod]
+    [DataRow(null, null, 2028, 5, 31)]
+    [DataRow(2027, 3, 2027, 6, 30)]
+    [DataRow(2027, 8, 2027, 9, 30)]
+    [DataRow(2027, 12, 2028, 1, 31)]
+    public void PrazoDaDeclaracaoConsideraBaixa(int? anoBaixa, int? mesBaixa, int ano, int mes, int dia)
+    {
+        DateOnly? baixa = anoBaixa is null ? null : new DateOnly(anoBaixa.Value, mesBaixa!.Value, 10);
+
+        Assert.AreEqual(new DateOnly(ano, mes, dia), _fiscais.ObterPrazoDeclaracao(2027, baixa));
     }
 }

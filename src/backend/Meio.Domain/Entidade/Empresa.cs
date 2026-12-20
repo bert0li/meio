@@ -44,6 +44,20 @@ public sealed class Empresa
         get;
         init;
     }
+
+    /// <summary>Data da baixa do MEI, registrada pela operação.</summary>
+    public DateOnly? DataBaixa
+    {
+        get;
+        set;
+    }
+
+    /// <summary>Data em que a empresa deixou de ser MEI (desenquadramento), registrada pela operação.</summary>
+    public DateOnly? DataSaidaMei
+    {
+        get;
+        set;
+    }
 }
 
 /// <summary>Regime tributário que determina os casos de uso disponíveis para a empresa.</summary>

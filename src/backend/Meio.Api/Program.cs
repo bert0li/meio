@@ -41,11 +41,28 @@ if (args is [ProvaDasTrial.Comando, .. var argumentosDasTrial])
 var construtor = WebApplication.CreateBuilder(args);
 
 construtor.WebHost.UseStaticWebAssets();
+if (construtor.Environment.IsDevelopment()
+    && string.IsNullOrWhiteSpace(construtor.Configuration["Documentos:DiretorioPrivado"]))
+{
+    // Em desenvolvimento, recibos e anexos da aprovação ficam numa pasta ignorada pelo Git.
+    construtor.Configuration["Documentos:DiretorioPrivado"] =
+        Path.Combine(construtor.Environment.ContentRootPath, ".documentos-dev");
+}
 construtor.ConfigurarApi();
 construtor.Services.AddSingleton(TimeProvider.System);
 construtor.Services.AddScoped<ConsultasPainelMei>();
 construtor.Services.AddScoped<ConsultasIndicadoresPainelMei>();
 construtor.Services.AddScoped<ServicoChamadosMei>();
+construtor.Services.AddScoped<ServicoAvisosMei>();
+construtor.Services.AddSingleton<ArmazenamentoDocumentosMei>();
+construtor.Services.AddScoped<ServicoProcuracoesMei>();
+construtor.Services.AddScoped<ServicoReceitasMei>();
+construtor.Services.AddScoped<ServicoDeclaracaoAnualMei>();
+construtor.Services.AddScoped<RotinaAvisosMei>();
+if (AutenticacaoMeio.EstaHabilitada(construtor.Configuration, construtor.Environment))
+{
+    construtor.Services.AddHostedService<ProcessadorAvisosMei>();
+}
 construtor.Services.AdicionarAplicacao();
 construtor.Services.AdicionarInfraestrutura(FabricaContextoMigracoes.NomeAssemblyMigracoes);
 

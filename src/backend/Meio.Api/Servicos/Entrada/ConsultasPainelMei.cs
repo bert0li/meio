@@ -32,7 +32,9 @@ internal sealed class ConsultasPainelMei(ContextoBancoMeio banco, TimeProvider r
                    pedido.Valor, pedido.DataPrestacao, pedido.Situacao, pedido.SolicitadoEm,
                    nota == null ? null : nota.Numero, nota == null ? null : nota.ChaveAcesso,
                    nota == null ? null : nota.DocumentoPdfId, nota == null ? null : nota.DocumentoXmlId,
-                   pedido.Simulada, pedido.DataPrestacaoCorrigida);
+                   pedido.Simulada, pedido.DataPrestacaoCorrigida, nota == null ? null : nota.AutorizadaEm,
+                   nota == null ? null : nota.CanceladaEm, nota == null ? null : nota.MotivoCancelamento,
+                   pedido.MotivoRejeicao);
     }
 
     public IQueryable<EventoNotaPainelDto> Eventos(Guid empresaId, Guid pedidoId) =>
@@ -90,12 +92,28 @@ internal sealed class ConsultasPainelMei(ContextoBancoMeio banco, TimeProvider r
             return null;
         }
 
+        var avisos = await banco.Set<Aviso>().AsNoTracking()
+            .Where(item => item.EmpresaId == empresaId && item.ResolvidoEm == null)
+            .OrderByDescending(item => item.Gravidade).ThenByDescending(item => item.GeradoEm)
+            .Select(item => new AvisoFichaPainelDto(item.Id, item.Codigo, item.Mensagem, item.GeradoEm, item.Gravidade))
+            .ToListAsync(cancelamento);
+        var procuracoes = await banco.Set<AutorizacaoFiscal>().AsNoTracking().Where(item => item.EmpresaId == empresaId)
+            .OrderByDescending(item => item.ConfirmadaEm)
+            .Select(item => new ProcuracaoPainelDto(item.Finalidade, item.ConfirmadaEm, item.ValidaAte, item.RevogadaEm,
+                item.Id, item.ReferenciaOficial))
+            .ToListAsync(cancelamento);
+        var empregados = await (from pedido in banco.Set<SolicitacaoEmpresaMei>().AsNoTracking()
+                                join triagem in banco.Set<Triagem>() on pedido.TriagemId equals triagem.Id
+                                where pedido.EmpresaId == empresaId
+                                select triagem).FirstOrDefaultAsync(cancelamento);
+        var empresa = await banco.Set<Empresa>().AsNoTracking().SingleAsync(item => item.Id == empresaId, cancelamento);
         return new FichaClientePainelDto(cliente,
             await banco.Set<NotaFiscal>().CountAsync(item => item.EmpresaId == empresaId, cancelamento),
-            await banco.Set<Aviso>().CountAsync(item => item.EmpresaId == empresaId && item.ResolvidoEm == null,
-                cancelamento),
-            await banco.Set<AutorizacaoFiscal>().CountAsync(item => item.EmpresaId == empresaId, cancelamento),
-            await banco.Set<Chamado>().CountAsync(item => item.EmpresaId == empresaId, cancelamento));
+            avisos.Count,
+            procuracoes.Count,
+            await banco.Set<Chamado>().CountAsync(item => item.EmpresaId == empresaId, cancelamento),
+            Avisos: avisos, Procuracoes: procuracoes, EmpregadosDeclarados: empregados?.DadosAvaliados.Empregados,
+            DataBaixa: empresa.DataBaixa, DataSaidaMei: empresa.DataSaidaMei);
     }
 
     public IQueryable<DasAtrasadoPainelDto> DasAtrasado()
@@ -122,7 +140,7 @@ internal sealed class ConsultasPainelMei(ContextoBancoMeio banco, TimeProvider r
                        .Select(outra => outra.Id).FirstOrDefault()
                orderby guia.Vencimento, guia.Id
                select new DasAtrasadoPainelDto(empresa.RazaoSocial, empresa.Cnpj, competencia.MesReferencia,
-                   guia.Vencimento, guia.Valor);
+                   guia.Vencimento, guia.Valor, hoje.DayNumber - guia.Vencimento.DayNumber);
     }
 
     public IQueryable<RejeicaoPainelDto> Rejeitadas() =>
@@ -131,7 +149,7 @@ internal sealed class ConsultasPainelMei(ContextoBancoMeio banco, TimeProvider r
         where pedido.Situacao == SituacaoPedidoNotaFiscal.Rejeitado
         orderby pedido.DataPrestacao descending, pedido.Id
         select new RejeicaoPainelDto(empresa.RazaoSocial, empresa.Cnpj, pedido.NomeTomadorNaEmissao,
-            pedido.DataPrestacao, pedido.Valor);
+            pedido.DataPrestacao, pedido.Valor, pedido.MotivoRejeicao);
 
     public IQueryable<EncaminhamentoPainelDto> Encaminhamentos() =>
         from item in banco.Set<Encaminhamento>().AsNoTracking()

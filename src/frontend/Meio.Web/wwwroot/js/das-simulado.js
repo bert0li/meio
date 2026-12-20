@@ -22,6 +22,7 @@ const instanteFormatado = new Intl.DateTimeFormat("pt-BR", {
 });
 
 const nomeMes = mes => mesFormatado.format(new Date(mes + "T00:00:00Z"));
+const ferramentasDeTeste = document.querySelector('[data-pagina="das"]')?.dataset.ferramentasTeste === "true";
 
 export function prepararDasSimulado(rota) {
     const limparTrial = prepararDasTrial(rota);
@@ -118,7 +119,7 @@ export function prepararDasSimulado(rota) {
                     resposta => rotulosVerificacao[resposta.verificacao]));
             }
 
-            if (!pago && !competencia.pagamentoSimuladoNoBanco) {
+            if (ferramentasDeTeste && !pago && !competencia.pagamentoSimuladoNoBanco) {
                 botao(acoes, "Conciliar exemplo do PAGTOWEB", () => confirmarAcao(
                     "Conciliar exemplo do PAGTOWEB",
                     "O Meio vai consultar um pagamento fictício para esta guia e confirmar a competência de teste.",
@@ -137,7 +138,8 @@ export function prepararDasSimulado(rota) {
             () => concluir(guia ? "Guia de teste atualizada." : "Guia de teste gerada.")), true);
         }
 
-        if (guia && !pago && !competencia.pagamentoSimuladoNoBanco && guia.limiteAcolhimento >= competencia.hoje) {
+        if (ferramentasDeTeste && guia && !pago && !competencia.pagamentoSimuladoNoBanco
+            && guia.limiteAcolhimento >= competencia.hoje) {
             botao(acoes, "Simular pagamento no banco", () => confirmarAcao("Simular pagamento no banco",
                 "O banco fictício vai registrar o pagamento. Use Já paguei para consultar o resultado no Meio.",
                 "Registrar pagamento de teste", () => executar(caminho + "/banco/" + guia.id),

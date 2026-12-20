@@ -119,6 +119,12 @@ public sealed class PedidoNotaFiscal : IEntidadeDaEmpresa
         get;
         init;
     }
+    /// <summary>Motivo da rejeição devolvido pelo emissor.</summary>
+    public string? MotivoRejeicao
+    {
+        get;
+        set;
+    }
 }
 
 /// <summary>Estados do pedido de emissão de NFS-e.</summary>
@@ -131,5 +137,6 @@ public enum SituacaoPedidoNotaFiscal
     Rejeitado,
     EnvioCancelado,
     RevisarPrestacao,
-    AguardandoAutorizacao
+    AguardandoAutorizacao,
+    Cancelado
 }

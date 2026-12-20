@@ -237,8 +237,12 @@ public sealed partial class TestesIdentidadeMeio
     private static async Task<Guid> AprovarEmpresaAsync(HttpClient titular, HttpClient operador, bool pedirAjuste)
     {
         const string rota = "/api/mei/solicitacao";
-        var pedido = new PedidoCadastroMei(CnpjFicticio(), "Estúdio de teste", null, new DateOnly(2026, 1, 1),
-            !pedirAjuste, true, true, true, false, false, 1, 0, 3000);
+        var fuso = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+        var hoje = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, fuso).DateTime);
+        var abertura = new DateOnly(hoje.Year, 1, 1);
+        var pedido = new PedidoCadastroMei(CnpjFicticio(), "Estúdio de teste", null, abertura,
+            !pedirAjuste, true, true, true, false, false, 1, 0, 0,
+            FaturamentoMensalAno: Enumerable.Repeat(250m, hoje.Month).ToArray());
         using var envio = await titular.PostAsJsonAsync(rota, pedido);
         Assert.AreEqual(HttpStatusCode.OK, envio.StatusCode);
         var solicitacao = await envio.Content.ReadFromJsonAsync<JsonElement>();
@@ -266,15 +270,31 @@ public sealed partial class TestesIdentidadeMeio
             Assert.AreEqual(HttpStatusCode.OK, reenvio.StatusCode);
         }
 
-        using var aprovada = await operador.PatchAsJsonAsync(rotaRevisao,
+        using var semAnexos = await operador.PatchAsJsonAsync(rotaRevisao,
             new
             {
                 situacao = "Aprovada",
                 referenciaVerificacao = "evidencia-ficticia"
             });
+        Assert.AreEqual(HttpStatusCode.BadRequest, semAnexos.StatusCode);
+        var anexo = new AnexoMei("comprovante.pdf", "application/pdf", Convert.ToBase64String("%PDF-1.4 teste"u8));
+        using var aprovada = await operador.PatchAsJsonAsync(rotaRevisao,
+            new
+            {
+                situacao = "Aprovada",
+                referenciaVerificacao = "evidencia-ficticia",
+                comprovanteInscricaoCnpj = anexo,
+                consultaOptante = anexo with
+                {
+                    Nome = "optante.pdf"
+                }
+            });
         Assert.AreEqual(HttpStatusCode.OK, aprovada.StatusCode);
         var corpo = await aprovada.Content.ReadFromJsonAsync<JsonElement>();
-        return corpo.GetProperty("empresaId").GetGuid();
+        var empresaId = corpo.GetProperty("empresaId").GetGuid();
+        var total = await titular.GetFromJsonAsync<JsonElement>($"/api/mei/empresas/{empresaId}/receitas/total");
+        Assert.AreEqual(250m * hoje.Month, total.GetProperty("total").GetDecimal());
+        return empresaId;
     }
 
     private static async Task VerificarCadastrosAsync(HttpClient titular, string rota)
@@ -324,10 +344,17 @@ public sealed partial class TestesIdentidadeMeio
         Assert.AreEqual(1, servicos.GetArrayLength());
         var tomadorId = tomadores[0].GetProperty("id").GetGuid();
         var servicoId = servicos[0].GetProperty("id").GetGuid();
-        var dados = new RequisicaoPedidoNotaMei(tomadorId, servicoId, "Descrição fictícia.", 120m,
+        var semConfirmacao = new RequisicaoPedidoNotaMei(tomadorId, servicoId, "Descrição fictícia.", 120m,
             new DateOnly(2026, 1, 2), Guid.NewGuid().ToString());
+        var dados = semConfirmacao with
+        {
+            ConfirmaMesAnterior = true
+        };
 
         var rotaRascunhos = rota + "/pedidos-nota";
+        using var mesAnterior = await titular.PostAsJsonAsync(rotaRascunhos, semConfirmacao);
+        Assert.AreEqual(HttpStatusCode.BadRequest, mesAnterior.StatusCode);
+        StringAssert.Contains(await mesAnterior.Content.ReadAsStringAsync(), "serviço de mês anterior");
         using var rascunho = await titular.PostAsJsonAsync(rotaRascunhos, dados);
         Assert.AreEqual(HttpStatusCode.OK, rascunho.StatusCode);
         var registro = await rascunho.Content.ReadFromJsonAsync<JsonElement>();

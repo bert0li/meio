@@ -1,5 +1,9 @@
 @inject IConfiguration Configuracao
-<section data-pagina="das" aria-labelledby="titulo-painel" hidden>
+@{
+    var ferramentasDeTeste = Configuracao.GetValue<bool>("Painel:FerramentasDeTeste");
+}
+<section data-pagina="das" aria-labelledby="titulo-painel" hidden
+         data-ferramentas-teste="@(ferramentasDeTeste ? "true" : "false")">
     <article class="card meio-cartao">
         <p class="aviso">Modo de teste. As guias simuladas não têm validade fiscal e não podem ser pagas.</p>
         <h2>Competência mais recente</h2>
@@ -13,7 +17,7 @@
         </label>
         <div id="lista-das"></div>
     </article>
-    @if (Configuracao.GetValue<bool>("Das:Trial:Habilitado"))
+    @if (ferramentasDeTeste && Configuracao.GetValue<bool>("Das:Trial:Habilitado"))
     {
         <article class="card meio-cartao" id="das-trial">
             <h2>Trial do Serpro</h2>

@@ -55,4 +55,23 @@ public sealed class NotaFiscal : IEntidadeDaEmpresa
         get;
         init;
     }
+
+    /// <summary>Data do cancelamento confirmado. A nota fica no histórico com a situação Cancelada.</summary>
+    public DateTimeOffset? CanceladaEm
+    {
+        get;
+        set;
+    }
+
+    public string? MotivoCancelamento
+    {
+        get;
+        set;
+    }
+
+    public Guid? CanceladaPorUsuarioId
+    {
+        get;
+        set;
+    }
 }

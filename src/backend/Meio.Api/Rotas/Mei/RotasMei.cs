@@ -54,7 +54,6 @@ internal static class RotasMei
         MapearConsulta<CobrancaAssinatura, CobrancaMeiDto>(empresa, "/cobrancas");
         MapearConsulta<Documento, DocumentoMeiDto>(empresa, "/documentos");
         MapearConsulta<Aviso, AvisoMeiDto>(empresa, "/avisos");
-        MapearConsulta<LancamentoReceita, ReceitaMeiDto>(empresa, "/receitas");
         MapearConsulta<DeclaracaoAnual, DeclaracaoMeiDto>(empresa, "/declaracoes-anuais");
     }
 
@@ -246,7 +245,8 @@ internal static class RotasMei
             requisicao.Descricao,
             requisicao.Valor,
             requisicao.DataPrestacao,
-            requisicao.ChaveIdempotencia);
+            requisicao.ChaveIdempotencia,
+            requisicao.ConfirmaMesAnterior);
 
         var resultado = await servico.RegistrarRascunhoAsync(
             empresaId,

@@ -50,4 +50,10 @@ public sealed class DeclaracaoAnual : IEntidadeDaEmpresa
         get;
         init;
     }
+    /// <summary>Entrega feita fora do Meio e registrada com recibo.</summary>
+    public bool EntregueForaDoMei
+    {
+        get;
+        set;
+    }
 }

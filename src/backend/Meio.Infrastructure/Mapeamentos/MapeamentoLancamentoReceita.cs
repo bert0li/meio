@@ -18,5 +18,7 @@ internal sealed class MapeamentoLancamentoReceita : IEntityTypeConfiguration<Lan
 
         entidade.HasIndex(item => new { item.EmpresaId, item.InicioPeriodo });
         entidade.HasIndex(item => new { item.EmpresaId, item.NotaFiscalId }).IsUnique();
+        entidade.HasIndex(item => item.RevisaoPendente);
+        entidade.Property(item => item.Descricao).HasMaxLength(500);
     }
 }

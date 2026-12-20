@@ -38,6 +38,15 @@ internal static class RotasPainelMei
         preparacao.MapGet("/servicos", BuscarServicosParaNotaAsync)
             .WithSummary("Busca serviços disponíveis para preparar uma nota.");
         titular.MapGet("/painel/avisos", ConsultarAvisosAsync);
+        MapearReceitasTitular(titular);
+        titular.MapGet("/declaracoes-anuais/situacao", (Guid empresaId, ServicoDeclaracaoAnualMei servico,
+            CancellationToken ct) => servico.ListarAsync(empresaId, ct))
+            .WithSummary("Uma linha por ano: receita total, empregado, prazo e situação da declaração anual.");
+        titular.MapPost("/declaracoes-anuais/entrega", (Guid empresaId, ClaimsPrincipal usuario,
+            RegistroEntregaDeclaracaoMei dados, ServicoDeclaracaoAnualMei servico, CancellationToken ct) =>
+            servico.RegistrarEntregaAsync(empresaId, IdUsuario(usuario), dados, ct))
+            .WithSummary("Registra a entrega da declaração anual feita fora do Meio, com o recibo.")
+            .DisableAntiforgery();
         titular.MapGet("/documentos/{id:guid}/arquivo", BaixarDocumentoAsync);
         titular.MapGet("/chamados", (Guid empresaId, ServicoChamadosMei servico, CancellationToken ct,
             int pagina = 1) => servico.ListarAsync(empresaId, pagina, ct));
@@ -78,6 +87,150 @@ internal static class RotasPainelMei
         operacao.MapGet("/regras-painel", (ConjuntoRegrasNegocio regras) => TypedResults.Ok(regras))
             .RequireAuthorization(AutenticacaoMeio.PoliticaAdministracao);
         MapearOperadores(operacao);
+        MapearAjustesOperacao(operacao);
+    }
+
+    private static void MapearReceitasTitular(RouteGroupBuilder titular)
+    {
+        titular.MapGet("/receitas", (Guid empresaId, ServicoReceitasMei servico, CancellationToken ct,
+                int pagina = 1) => pagina is < 1 or > 10000
+                ? Task.FromResult<IResult>(TypedResults.Problem("Informe uma página válida.", statusCode: 400))
+                : ListarReceitasAsync(empresaId, pagina, servico, ct))
+            .WithSummary("Lançamentos de receita, da data mais recente para a mais antiga.");
+        titular.MapGet("/receitas/total", async (Guid empresaId, ServicoReceitasMei servico,
+                ConsultasIndicadoresPainelMei indicadores, CancellationToken ct, int? ano) =>
+                TypedResults.Ok(new
+                {
+                    Ano = ano ?? indicadores.Hoje.Year,
+                    Total = await servico.TotalDoAnoAsync(empresaId, ano ?? indicadores.Hoje.Year, ct)
+                }))
+            .WithSummary("Total da receita do ano, com notas, receita sem nota e faturamento anterior.");
+        titular.MapPost("/receitas", (Guid empresaId, ClaimsPrincipal usuario, LancamentoReceitaMei dados,
+                ServicoReceitasMei servico, CancellationToken ct) =>
+                servico.IncluirAsync(empresaId, IdUsuario(usuario), dados, ct))
+            .WithSummary("Lança receita sem nota ou faturamento anterior ao cadastro.");
+        titular.MapPut("/receitas/{id:guid}", (Guid empresaId, Guid id, ClaimsPrincipal usuario,
+                LancamentoReceitaMei dados, ServicoReceitasMei servico, CancellationToken ct) =>
+                servico.EditarAsync(empresaId, IdUsuario(usuario), id, dados, ct))
+            .WithSummary("Edita receita sem nota ou faturamento anterior.");
+        titular.MapDelete("/receitas/{id:guid}", (Guid empresaId, Guid id, ClaimsPrincipal usuario,
+                ServicoReceitasMei servico, CancellationToken ct) =>
+                servico.ExcluirAsync(empresaId, IdUsuario(usuario), id, ct))
+            .WithSummary("Exclui receita sem nota ou faturamento anterior.");
+    }
+
+    private static async Task<IResult> ListarReceitasAsync(Guid empresaId, int pagina, ServicoReceitasMei servico,
+        CancellationToken ct) => TypedResults.Ok(await servico.ListarAsync(empresaId, pagina, ct));
+
+    private static void MapearAjustesOperacao(RouteGroupBuilder operacao)
+    {
+        operacao.MapGet("/receitas-revisao", (ServicoReceitasMei servico, CancellationToken ct, int pagina = 1) =>
+                PaginarAsync(servico.EmRevisao(), pagina, ct))
+            .WithSummary("Lançamentos de nota emitida em mês diferente do serviço, aguardando revisão.");
+        operacao.MapPost("/clientes/{empresaId:guid}/receitas/{id:guid}/revisao", (Guid empresaId, Guid id,
+                ClaimsPrincipal usuario, ServicoReceitasMei servico, CancellationToken ct) =>
+                servico.ConcluirRevisaoAsync(empresaId, id, IdUsuario(usuario), ct))
+            .WithSummary("Registra a revisão do lançamento e encerra o aviso.");
+        operacao.MapGet("/receitas-entre-anos", async (ServicoReceitasMei servico, CancellationToken ct) =>
+                TypedResults.Ok(await servico.ListarEntreAnosAsync(ct)))
+            .WithSummary("Lançamentos gravados com período em dois anos, para correção.");
+        operacao.MapGet("/clientes/{empresaId:guid}/procuracoes", (Guid empresaId, ContextoBancoMeio banco,
+                CancellationToken ct, int pagina = 1) => ListarProcuracoesAsync(empresaId, banco, ct, pagina));
+        operacao.MapPost("/clientes/{empresaId:guid}/procuracoes", (Guid empresaId, ClaimsPrincipal usuario,
+                RegistroProcuracaoMei dados, ServicoProcuracoesMei servico, CancellationToken ct) =>
+                servico.RegistrarAsync(empresaId, IdUsuario(usuario), dados, ct))
+            .WithSummary("Registra a procuração conferida pelo operador.");
+        operacao.MapPost("/clientes/{empresaId:guid}/procuracoes/{id:guid}/revogacao", (Guid empresaId, Guid id,
+                ClaimsPrincipal usuario, ServicoProcuracoesMei servico, CancellationToken ct) =>
+                servico.RevogarAsync(empresaId, id, IdUsuario(usuario), ct))
+            .WithSummary("Registra a revogação da procuração.");
+        operacao.MapGet("/clientes/{empresaId:guid}/avisos", (Guid empresaId, ContextoBancoMeio banco,
+                CancellationToken ct, int pagina = 1) => ConsultarAvisosAsync(empresaId, banco, ct, false, pagina));
+        operacao.MapPost("/clientes/{empresaId:guid}/avisos/{id:guid}/encerramento", EncerrarAvisoAsync)
+            .WithSummary("Encerra aviso que depende da operação (tomador único, transição, retificação).");
+        operacao.MapPatch("/clientes/{empresaId:guid}/situacao-mei", RegistrarSituacaoMeiAsync)
+            .WithSummary("Registra a data da baixa ou da saída do MEI.");
+        operacao.MapGet("/carteira-alertas", async (ConsultasIndicadoresPainelMei indicadores, CancellationToken ct,
+                string tipo = "limite-80") => TypedResults.Ok(await indicadores.AlertasCarteiraAsync(tipo, ct)))
+            .WithSummary("Clientes de uma fila de alerta: limite-80, acima-limite, procuracoes ou declaracao.");
+        operacao.MapPost("/avisos/rotina", async (RotinaAvisosMei rotina, CancellationToken ct) =>
+            {
+                await rotina.ExecutarAsync(ct);
+                return TypedResults.NoContent();
+            })
+            .WithSummary("Executa agora a rotina diária de avisos.");
+    }
+
+    /// <summary>Data da baixa ou da saída do MEI registrada pelo operador.</summary>
+    internal sealed record SituacaoMeiOperacao(DateOnly? DataBaixa, DateOnly? DataSaidaMei);
+
+    private static readonly string[] AvisosEncerradosPelaOperacao =
+    [
+        CodigosAviso.TomadorUnicoNotaFixa, CodigosAviso.Transicao2026, CodigosAviso.DeclaracaoRetificacao,
+        CodigosAviso.NotaEmMesDiferente, CodigosAviso.ContribuicaoPatronal
+    ];
+
+    private static async Task<IResult> EncerrarAvisoAsync(Guid empresaId, Guid id, ClaimsPrincipal usuario,
+        ContextoBancoMeio banco, TimeProvider relogio, CancellationToken ct)
+    {
+        var aviso = await banco.Set<Aviso>().SingleOrDefaultAsync(item => item.EmpresaId == empresaId && item.Id == id,
+            ct);
+        if (aviso is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (!AvisosEncerradosPelaOperacao.Contains(aviso.Codigo))
+        {
+            return TypedResults.Problem("Este aviso é encerrado sozinho quando a condição deixa de existir.",
+                statusCode: 409);
+        }
+
+        aviso.ResolvidoEm ??= relogio.GetUtcNow();
+        banco.Add(new RegistroAuditoria
+        {
+            Id = Guid.NewGuid(),
+            UsuarioId = IdUsuario(usuario),
+            EmpresaId = empresaId,
+            RegistroId = id,
+            Acao = "encerrar-aviso",
+            TipoRegistro = nameof(Aviso),
+            Resultado = "registrado",
+            OcorridoEm = relogio.GetUtcNow()
+        });
+        await banco.SaveChangesAsync(ct);
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<IResult> RegistrarSituacaoMeiAsync(Guid empresaId, SituacaoMeiOperacao dados,
+        ClaimsPrincipal usuario, ContextoBancoMeio banco, TimeProvider relogio, CancellationToken ct)
+    {
+        var empresa = await banco.Set<Empresa>().SingleOrDefaultAsync(item => item.Id == empresaId, ct);
+        if (empresa is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (dados.DataBaixa < empresa.DataAbertura || dados.DataSaidaMei < empresa.DataAbertura)
+        {
+            return TypedResults.Problem("A data não pode ser anterior à abertura da empresa.", statusCode: 400);
+        }
+
+        empresa.DataBaixa = dados.DataBaixa;
+        empresa.DataSaidaMei = dados.DataSaidaMei;
+        banco.Add(new RegistroAuditoria
+        {
+            Id = Guid.NewGuid(),
+            UsuarioId = IdUsuario(usuario),
+            EmpresaId = empresaId,
+            RegistroId = empresaId,
+            Acao = "registrar-situacao-mei",
+            TipoRegistro = nameof(Empresa),
+            Resultado = "registrado",
+            OcorridoEm = relogio.GetUtcNow()
+        });
+        await banco.SaveChangesAsync(ct);
+        return TypedResults.NoContent();
     }
 
     private static void MapearOperadores(RouteGroupBuilder operacao)
@@ -154,7 +307,7 @@ internal static class RotasPainelMei
             .Take(3).ToListAsync(cancelamento);
         return TypedResults.Ok(new ResumoPainelDto(ano, avaliacao.FaturamentoRegistrado, avaliacao.Limite, avisos,
             servicos, procuracoes, ultimas, avaliacao.Percentual, avaliacao.FaixaIndicativa,
-            avaliacao.CoberturaCompleta, faturamento.Projecao));
+            avaliacao.CoberturaCompleta, faturamento.Projecao, TextosAvisoMei.Excesso(avaliacao.Excesso)));
     }
 
     private static async Task<IResult> ConsultarFaturamentoMensalAsync(Guid empresaId,
@@ -273,7 +426,8 @@ internal static class RotasPainelMei
         PaginarAsync(banco.Set<Aviso>().AsNoTracking()
             .Where(item => item.EmpresaId == empresaId && (item.ResolvidoEm != null) == resolvidos)
             .OrderByDescending(item => item.GeradoEm).ThenBy(item => item.Id)
-            .Select(item => new AvisoMeiDto(item.Id, item.Codigo, item.Mensagem, item.GeradoEm, item.ResolvidoEm)),
+            .Select(item => new AvisoMeiDto(item.Id, item.Codigo, item.Mensagem, item.GeradoEm, item.ResolvidoEm,
+                item.Gravidade, item.Atalho)),
             pagina, cancelamento);
 
     private static Task<IResult> ConsultarClientesAsync(ConsultasPainelMei consultas,
@@ -281,10 +435,12 @@ internal static class RotasPainelMei
         PaginarAsync(consultas.Clientes(busca?.Trim()), pagina, cancelamento);
 
     private static async Task<IResult> ConsultarFichaAsync(Guid id, ConsultasPainelMei consultas,
-        CancellationToken cancelamento)
+        ConsultasIndicadoresPainelMei indicadores, CancellationToken cancelamento)
     {
         var ficha = await consultas.FichaAsync(id, cancelamento);
-        return ficha is null ? TypedResults.NotFound() : TypedResults.Ok(ficha);
+        return ficha is null
+            ? TypedResults.NotFound()
+            : TypedResults.Ok(await indicadores.CompletarFichaAsync(ficha, cancelamento));
     }
 
     private static async Task<IResult> PaginarAsync<T>(IQueryable<T> consulta, int pagina, CancellationToken cancelamento)

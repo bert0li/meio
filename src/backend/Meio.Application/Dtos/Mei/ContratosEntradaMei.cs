@@ -17,19 +17,35 @@ public sealed record PedidoCadastroMei(
     bool ParticipaDeOutraEmpresa,
     [Range(1, 999)] int Estabelecimentos,
     [Range(0, 999)] int Empregados,
-    [Range(0, 1_000_000_000_000)] decimal FaturamentoProjetado);
+    [Range(0, 1_000_000_000_000)] decimal FaturamentoProjetado,
+    bool Startup = false,
+    bool CessaoOuLocacaoMaoDeObra = false,
+    bool SubordinacaoClienteUnico = false,
+    bool? EmpregadosSoPisoOuMinimo = null,
+    [Range(0, 1_000_000_000_000)] decimal? ReceitaAnoAnterior = null,
+    decimal[]? FaturamentoMensalAno = null);
+
+/// <summary>Limites usados para conferir a triagem, exibidos ao lado das pendências.</summary>
+public sealed record LimitesTriagemMeiDto(int Ano, decimal? LimiteAno, decimal FaturadoNoAno, int? MaximoEmpregados,
+    int? AnoAnterior, decimal? LimiteAnoAnterior, string? TransicaoDe2026);
 
 /// <summary>Decisão do operador sobre a solicitação.</summary>
 public sealed record DecisaoCadastroMei(
     SituacaoSolicitacaoEmpresa Situacao,
     [StringLength(500)] string? Motivo = null,
-    [StringLength(255)] string? ReferenciaVerificacao = null);
+    [StringLength(255)] string? ReferenciaVerificacao = null,
+    AnexoMei? ComprovanteInscricaoCnpj = null,
+    AnexoMei? ConsultaOptante = null);
+
+/// <summary>Arquivo enviado em base64 (recibo, comprovante de inscrição, consulta de optante).</summary>
+public sealed record AnexoMei(string Nome, string Tipo, string ConteudoBase64);
 
 /// <summary>Situação e detalhes da solicitação acessíveis ao titular e ao operador autorizado.</summary>
 public sealed record SolicitacaoMeiDto(
     Guid Id, Guid? EmpresaId, string NomeTitular, string Cnpj, string RazaoSocial, string? NomeFantasia,
     DateOnly DataAbertura, SituacaoSolicitacaoEmpresa Situacao, string? Motivo,
-    DateTimeOffset AtualizadaEm, TriagemMeiDto Triagem, PedidoCadastroMei Dados);
+    DateTimeOffset AtualizadaEm, TriagemMeiDto Triagem, PedidoCadastroMei Dados,
+    LimitesTriagemMeiDto? Limites = null);
 
 /// <summary>Dados editáveis de um tomador cadastrado.</summary>
 public sealed record EdicaoTomadorMei(

@@ -103,7 +103,7 @@ public sealed class TestesApi
 
         using var raiz = await cliente.GetAsync("/");
         Assert.AreEqual(HttpStatusCode.OK, raiz.StatusCode);
-        StringAssert.Contains(await raiz.Content.ReadAsStringAsync(), "Entrar o sistema");
+        StringAssert.Contains(await raiz.Content.ReadAsStringAsync(), "Entrar no sistema");
         StringAssert.Contains(raiz.Headers.GetValues("Content-Security-Policy").Single(), "style-src 'self'");
         using var estilos = await cliente.GetAsync("/_content/Meio.Web/css/meio.css");
         Assert.AreEqual(HttpStatusCode.OK, estilos.StatusCode);

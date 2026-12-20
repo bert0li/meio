@@ -30,5 +30,6 @@ internal sealed class MapeamentoNotaFiscal : IEntityTypeConfiguration<NotaFiscal
 
         entidade.HasIndex(item => new { item.EmpresaId, item.PedidoNotaFiscalId }).IsUnique();
         entidade.HasIndex(item => item.ChaveAcesso).IsUnique();
+        entidade.Property(item => item.MotivoCancelamento).HasMaxLength(500);
     }
 }

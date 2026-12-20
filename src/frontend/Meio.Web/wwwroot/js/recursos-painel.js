@@ -120,9 +120,11 @@ export function tabela(destino, titulos, itens, formatar, abrir, legenda, pagina
         const corpo = grade.createTBody();
         for (const item of itens) {
             const linha = corpo.insertRow();
-            for (const valor of formatar(item)) {
-                linha.insertCell().textContent = valor ?? "—";
-            }
+            formatar(item).forEach((valor, indice) => {
+                const celula = linha.insertCell();
+                celula.textContent = valor ?? "—";
+                celula.dataset.rotulo = titulos[indice] ?? "";
+            });
             if (abrir) {
                 const botao = elemento("button", legenda, "botao botao-contorno");
                 botao.type = "button";
@@ -170,7 +172,12 @@ const rotulosPendencias = {
     MultipleEstablishments: "Mais de um estabelecimento",
     ProjectedLimitExceeded: "Faturamento projetado fora do limite",
     EmployeesRequireReview: "Quantidade de empregados requer revisão",
-    FiscalYearNotConfigured: "Ano fiscal sem parâmetros configurados"
+    FiscalYearNotConfigured: "Ano fiscal sem parâmetros configurados",
+    IncorporatedAsStartup: "Empresa constituída como startup",
+    LaborSupplyService: "Cessão ou locação de mão de obra",
+    SingleClientSubordination: "Trabalho com subordinação a um único cliente",
+    EmployeePayRequiresReview: "Remuneração de empregado acima do piso ou do salário mínimo",
+    PreviousYearRevenueRequiresReview: "Receita do ano anterior requer revisão"
 };
 
 export function mostrarPendencias(lista, triagem) {
@@ -180,3 +187,33 @@ export function mostrarPendencias(lista, triagem) {
 }
 
 export const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+/** CNPJ com pontuação: 00.000.000/0000-00. */
+export const cnpjFormatado = (valor) => {
+    const digitos = String(valor ?? "").replace(/\D/g, "");
+    return digitos.length === 14
+        ? digitos.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5")
+        : valor;
+};
+
+/** Lê o arquivo escolhido no campo e devolve o anexo no formato esperado pela API. */
+export function lerAnexo(campo) {
+    const arquivo = campo.files?.[0];
+    if (!arquivo) {
+        return Promise.resolve(null);
+    }
+
+    return new Promise((resolver, rejeitar) => {
+        const leitor = new FileReader();
+        leitor.onload = () => resolver({
+            nome: arquivo.name,
+            tipo: arquivo.type || "application/octet-stream",
+            conteudoBase64: String(leitor.result).split(",")[1] ?? ""
+        });
+        leitor.onerror = () => rejeitar(new Error("Não foi possível ler o arquivo escolhido."));
+        leitor.readAsDataURL(arquivo);
+    });
+}
+
+/** Número da nota abreviado para listas: oito primeiros caracteres. */
+export const numeroCurto = (numero) => !numero ? numero : numero.length > 8 ? numero.slice(0, 8) + "…" : numero;

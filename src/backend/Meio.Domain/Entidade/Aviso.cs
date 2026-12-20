@@ -42,6 +42,35 @@ public sealed class Aviso : IEntidadeDaEmpresa
     public DateTimeOffset? ResolvidoEm
     {
         get;
+        set;
+    }
+
+    /// <summary>Gravidade exibida ao titular e à operação.</summary>
+    public GravidadeAviso Gravidade
+    {
+        get;
         init;
     }
+
+    /// <summary>Área do painel que resolve o aviso.</summary>
+    public string? Atalho
+    {
+        get;
+        init;
+    }
+
+    /// <summary>Identifica a ocorrência (ano, competência, nota) para não repetir o aviso e encerrá-lo sozinho.</summary>
+    public string? Referencia
+    {
+        get;
+        init;
+    }
+}
+
+/// <summary>Gravidade do aviso.</summary>
+public enum GravidadeAviso
+{
+    Informativo,
+    Atencao,
+    Critico
 }

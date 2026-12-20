@@ -7,6 +7,23 @@
     </article>
     <partial name="_ConsultaPainel" model='("clientes", "Carteira de clientes")' />
 </section>
+<section data-area-operacao="alertas" hidden>
+    <article class="card meio-cartao">
+        <label class="controle-filtro">Fila de alerta
+            <select id="filtro-alertas">
+                <option value="limite-80">A partir de 80% do limite</option>
+                <option value="acima-limite">Acima do limite</option>
+                <option value="procuracoes">Procuração vencida ou perto de vencer</option>
+                <option value="declaracao">Declaração anual pendente</option>
+            </select>
+        </label>
+    </article>
+    <partial name="_ConsultaPainel" model='("alertas", "Clientes na fila")' />
+</section>
+<section data-area-operacao="receitas-revisao" hidden>
+    <partial name="_ConsultaPainel" model='("receitas-revisao", "Notas emitidas em mês diferente do serviço")' />
+    <partial name="_ConsultaPainel" model='("receitas-entre-anos", "Lançamentos com período em dois anos")' />
+</section>
 <section data-area-operacao="das-atrasado" hidden>
     <partial name="_ConsultaPainel" model='("das-atrasado", "DAS em atraso")' />
 </section>
@@ -40,3 +57,30 @@
         </form>
     </template>
 </section>
+<template id="modelo-procuracao">
+    <form>
+        <div class="campos">
+            <label>Finalidade
+                <select name="finalidade" required>
+                    <option value="EmissaoNotaFiscal">Emissão de NFS-e</option>
+                    <option value="ConsultaPagamentoDas">Consulta de pagamento do DAS</option>
+                </select>
+            </label>
+            <label>Data da confirmação <input name="confirmadaEm" type="date" required></label>
+            <label>Válida até <input name="validaAte" type="date"></label>
+            <label>Referência da conferência <input name="referencia" maxlength="255" required></label>
+        </div>
+        <button class="botao" type="submit">Registrar procuração</button>
+        <button class="botao botao-contorno" type="button" data-cancelar-janela>Cancelar</button>
+    </form>
+</template>
+<template id="modelo-situacao-mei">
+    <form>
+        <div class="campos">
+            <label>Data da baixa do CNPJ <input name="dataBaixa" type="date"></label>
+            <label>Data da saída do MEI <input name="dataSaidaMei" type="date"></label>
+        </div>
+        <button class="botao" type="submit">Registrar situação</button>
+        <button class="botao botao-contorno" type="button" data-cancelar-janela>Cancelar</button>
+    </form>
+</template>

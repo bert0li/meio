@@ -13,6 +13,7 @@ internal sealed class ConsultasIndicadoresPainelMei(
     RegrasFiscais fiscais,
     RegrasOperacionais operacionais,
     ServicoDasMei das,
+    ConjuntoRegrasNegocio regrasNegocio,
     TimeProvider relogio)
 {
     private const int MaioresTomadores = 3;
@@ -83,6 +84,7 @@ internal sealed class ConsultasIndicadoresPainelMei(
             .Where(item => item.Situacao == SituacaoPedidoNotaFiscal.Rejeitado);
         var chamados = banco.Set<Chamado>().AsNoTracking();
 
+        var carteira = await CarteiraAsync(cancelamento);
         return new(
             await banco.Set<Empresa>().CountAsync(item => item.RegimeFiscal == RegimeFiscal.Mei, cancelamento),
             await solicitacoes.CountAsync(item => item.Situacao == SituacaoSolicitacaoEmpresa.EmAnalise, cancelamento),
@@ -96,8 +98,118 @@ internal sealed class ConsultasIndicadoresPainelMei(
             await chamados.CountAsync(item => item.Situacao == SituacaoChamado.Aberto
                 || item.Situacao == SituacaoChamado.EmAtendimento, cancelamento),
             await chamados.CountAsync(item => item.Situacao == SituacaoChamado.AguardandoCliente, cancelamento),
-            await banco.Set<Encaminhamento>().CountAsync(item => item.AutorizadoPeloClienteEm != null, cancelamento));
+            await banco.Set<Encaminhamento>().CountAsync(item => item.AutorizadoPeloClienteEm != null, cancelamento),
+            carteira.Count(item => item.Percentual >= regrasNegocio.PercentualAvisoFaturamento),
+            carteira.Count(item => item.Percentual > regrasNegocio.PercentualLimiteFaturamento),
+            carteira.Count(item => item.Procuracao is not null),
+            carteira.Count(item => item.Declaracao is not null),
+            await banco.Set<LancamentoReceita>().CountAsync(item => item.RevisaoPendente && item.EstornadoEm == null,
+                cancelamento));
     }
+
+    /// <summary>Clientes de uma fila de alerta da visão geral (bloco 5 do documento de ajustes).</summary>
+    public async Task<IReadOnlyList<AlertaCarteiraPainelDto>> AlertasCarteiraAsync(string tipo,
+        CancellationToken cancelamento)
+    {
+        var carteira = await CarteiraAsync(cancelamento);
+        IEnumerable<(SituacaoCarteira Cliente, string Detalhe)> itens = tipo switch
+        {
+            "acima-limite" => carteira.Where(item => item.Percentual > regrasNegocio.PercentualLimiteFaturamento)
+                .Select(item => (item, DescreverLimite(item))),
+            "procuracoes" => carteira.Where(item => item.Procuracao is not null).Select(item => (item, item.Procuracao!)),
+            "declaracao" => carteira.Where(item => item.Declaracao is not null)
+                .Select(item => (item, item.Declaracao!)),
+            _ => carteira.Where(item => item.Percentual >= regrasNegocio.PercentualAvisoFaturamento)
+                .Select(item => (item, DescreverLimite(item)))
+        };
+        return itens.OrderBy(item => item.Cliente.Empresa)
+            .Select(item => new AlertaCarteiraPainelDto(item.Cliente.EmpresaId, item.Cliente.Empresa,
+                item.Cliente.Cnpj, item.Detalhe))
+            .ToList();
+    }
+
+    /// <summary>Completa a ficha com faturado no ano, limite, faixa e competências do DAS em aberto.</summary>
+    public async Task<FichaClientePainelDto> CompletarFichaAsync(FichaClientePainelDto ficha,
+        CancellationToken cancelamento)
+    {
+        var empresa = await banco.Set<Empresa>().AsNoTracking().SingleAsync(item => item.Id == ficha.Cliente.Id,
+            cancelamento);
+        var hoje = Hoje;
+        var avaliacao = (await FaturamentoAsync(empresa, hoje.Year, cancelamento)).Avaliacao;
+        var competencias = await banco.Set<CompetenciaDas>().AsNoTracking().Where(item => item.EmpresaId == empresa.Id)
+            .OrderBy(item => item.MesReferencia).Select(item => item.MesReferencia).ToListAsync(cancelamento);
+        var emAberto = new List<DasEmAbertoPainelDto>();
+        foreach (var mes in competencias)
+        {
+            var resumo = await das.ConsultarAsync(empresa.Id, mes, cancelamento);
+            if (resumo is not null && resumo.Avaliacao.Situacao != SituacaoDas.PagamentoConfirmado)
+            {
+                emAberto.Add(new(mes, resumo.Avaliacao.VencimentoOficial ?? resumo.Avaliacao.VencimentoNominal,
+                    resumo.Avaliacao.Situacao, resumo.Guia?.Valor));
+            }
+        }
+
+        return ficha with
+        {
+            Faturamento = new(hoje.Year, avaliacao.FaturamentoRegistrado, avaliacao.Limite, avaliacao.Percentual,
+                avaliacao.FaixaIndicativa),
+            DasEmAberto = emAberto
+        };
+    }
+
+    private string DescreverLimite(SituacaoCarteira item) =>
+        $"{TextosAvisoMei.Moeda(item.Faturado)} de {TextosAvisoMei.Moeda(item.Limite ?? 0)} "
+        + $"({decimal.Round(item.Percentual ?? 0, 1)}%)";
+
+    private async Task<List<SituacaoCarteira>> CarteiraAsync(CancellationToken cancelamento)
+    {
+        var hoje = Hoje;
+        var empresas = await banco.Set<Empresa>().AsNoTracking().Where(item => item.RegimeFiscal == RegimeFiscal.Mei)
+            .ToListAsync(cancelamento);
+        var procuracoes = await banco.Set<AutorizacaoFiscal>().AsNoTracking().ToListAsync(cancelamento);
+        var entregues = await banco.Set<DeclaracaoAnual>().AsNoTracking()
+            .Where(item => item.AnoReferencia == hoje.Year - 1 && item.TransmitidaEm != null)
+            .Select(item => item.EmpresaId).ToListAsync(cancelamento);
+        var carteira = new List<SituacaoCarteira>();
+        foreach (var empresa in empresas)
+        {
+            var avaliacao = (await FaturamentoAsync(empresa, hoje.Year, cancelamento)).Avaliacao;
+            carteira.Add(new(empresa.Id, empresa.RazaoSocial, empresa.Cnpj, avaliacao.FaturamentoRegistrado,
+                avaliacao.Limite, avaliacao.Percentual,
+                SituacaoProcuracoes(procuracoes.Where(item => item.EmpresaId == empresa.Id).ToList(), hoje),
+                empresa.DataAbertura.Year < hoje.Year && !entregues.Contains(empresa.Id)
+                    ? $"Declaração de {hoje.Year - 1} sem entrega registrada; prazo "
+                        + $"{fiscais.ObterPrazoDeclaracao(hoje.Year - 1, empresa.DataBaixa):dd/MM/yyyy}"
+                    : null));
+        }
+
+        return carteira;
+    }
+
+    private string? SituacaoProcuracoes(IReadOnlyList<AutorizacaoFiscal> procuracoes, DateOnly hoje)
+    {
+        var alertas = new List<string>();
+        foreach (var grupo in procuracoes.GroupBy(item => item.Finalidade))
+        {
+            var nome = grupo.Key == FinalidadeAutorizacaoFiscal.EmissaoNotaFiscal ? "NFS-e" : "DAS";
+            var valida = grupo.Where(item => ServicoProcuracoesMei.ValidaEm(item, hoje))
+                .OrderByDescending(item => item.ValidaAte ?? DateOnly.MaxValue).FirstOrDefault();
+            if (valida is null)
+            {
+                alertas.Add($"Procuração de {nome} vencida ou revogada");
+            }
+            else if (valida.ValidaAte is { } validade
+                && validade <= hoje.AddDays(regrasNegocio.DiasAvisoVencimentoProcuracao))
+            {
+                alertas.Add($"Procuração de {nome} vence em {validade:dd/MM/yyyy}");
+            }
+        }
+
+        return alertas.Count == 0 ? null : string.Join("; ", alertas);
+    }
+
+    private sealed record SituacaoCarteira(Guid EmpresaId, string Empresa, string Cnpj, decimal Faturado,
+        decimal? Limite, decimal? Percentual, string? Procuracao, string? Declaracao);
 
     private Task<List<LancamentoReceita>> LancamentosDoAnoAsync(Guid empresaId, int ano,
         CancellationToken cancelamento)
@@ -105,7 +217,8 @@ internal sealed class ConsultasIndicadoresPainelMei(
         var inicio = new DateOnly(ano, 1, 1);
         var fim = new DateOnly(ano, 12, 31);
         return banco.Set<LancamentoReceita>().AsNoTracking()
-            .Where(item => item.EmpresaId == empresaId && item.InicioPeriodo >= inicio && item.FimPeriodo <= fim)
+            .Where(item => item.EmpresaId == empresaId && item.EstornadoEm == null && item.InicioPeriodo >= inicio
+                && item.FimPeriodo <= fim)
             .ToListAsync(cancelamento);
     }
 

@@ -12,8 +12,11 @@ namespace Meio.Api.Servicos.Entrada;
 
 internal sealed class ServicoSolicitacaoMei(
     ContextoBancoMeio banco, ServicoCadastroMei cadastro, IUnidadeDeTrabalho unidade,
-    IMapper mapeador, TimeProvider relogio)
+    IMapper mapeador, RegrasFiscais fiscais, ConjuntoRegrasNegocio regras, ArmazenamentoDocumentosMei armazenamento,
+    TimeProvider relogio)
 {
+    private static readonly TimeZoneInfo FusoBrasil = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+
     public async Task<SolicitacaoMeiDto?> ConsultarAsync(Guid usuarioId, CancellationToken cancelamento)
     {
         var pedido = await banco.Set<SolicitacaoEmpresaMei>().AsNoTracking()
@@ -51,13 +54,21 @@ internal sealed class ServicoSolicitacaoMei(
     public async Task<IResult> EnviarAsync(Guid usuarioId, PedidoCadastroMei dados, CancellationToken cancelamento)
     {
         var agora = relogio.GetUtcNow();
-        var hoje = DateOnly.FromDateTime(agora.UtcDateTime);
+        var hoje = DataBrasilia(agora);
         var cnpj = ValidadorCnpj.Normalizar(dados.Cnpj);
         if (!ValidadorCnpj.EhValido(cnpj) || string.IsNullOrWhiteSpace(dados.RazaoSocial)
             || dados.DataAbertura == default || dados.DataAbertura > hoje)
         {
             return TypedResults.Problem("Confira o CNPJ, a razão social e a data de abertura.", statusCode: 400);
         }
+
+        var erroRespostas = ConferirRespostas(dados, hoje);
+        if (erroRespostas is not null)
+        {
+            return TypedResults.Problem(erroRespostas, statusCode: 400);
+        }
+
+        var faturadoNoAno = dados.FaturamentoMensalAno?.Sum() ?? dados.FaturamentoProjetado;
 
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var titulares = await banco.Set<Usuario>().FromSqlInterpolated(
@@ -78,7 +89,10 @@ internal sealed class ServicoSolicitacaoMei(
         var triagem = await cadastro.RegistrarTriagemAsync(usuarioId, new DadosEmpresa(
             hoje, dados.DataAbertura, dados.CnpjAtivo, dados.EnquadradaComoMei, dados.EmpresariaIndividual,
             dados.OcupacaoPermitida, dados.AtendePessoasFisicas, dados.ParticipaDeOutraEmpresa,
-            dados.Estabelecimentos, dados.Empregados, dados.FaturamentoProjetado), cancelamento);
+            dados.Estabelecimentos, dados.Empregados, faturadoNoAno, dados.Startup, dados.CessaoOuLocacaoMaoDeObra,
+            dados.SubordinacaoClienteUnico, dados.Empregados > 0 ? dados.EmpregadosSoPisoOuMinimo : null,
+            dados.DataAbertura.Year < hoje.Year ? dados.ReceitaAnoAnterior : null, dados.FaturamentoMensalAno),
+            cancelamento);
 
         if (pedido is null)
         {
@@ -119,6 +133,7 @@ internal sealed class ServicoSolicitacaoMei(
             return TypedResults.Problem("Informe a decisão e a referência ou motivo correspondente.", statusCode: 400);
         }
 
+
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var pedidos = await banco.Set<SolicitacaoEmpresaMei>().FromSqlInterpolated(
             $"SELECT * FROM solicitacoes_empresa_mei WHERE Id = {solicitacaoId} FOR UPDATE").ToListAsync(cancelamento);
@@ -142,6 +157,18 @@ internal sealed class ServicoSolicitacaoMei(
                 return TypedResults.Problem("Resolva as pendências da triagem antes da aprovação.", statusCode: 409);
             }
 
+            if (!ArmazenamentoDocumentosMei.Valido(decisao.ComprovanteInscricaoCnpj, out var comprovante)
+                || !ArmazenamentoDocumentosMei.Valido(decisao.ConsultaOptante, out var optante))
+            {
+                return TypedResults.Problem("Anexe o comprovante de inscrição no CNPJ e a consulta de optante, em "
+                    + "PDF, PNG ou JPG de até 5 MB.", statusCode: 400);
+            }
+
+            if (!armazenamento.Configurado)
+            {
+                return TypedResults.Problem("O armazenamento de documentos não está configurado.", statusCode: 503);
+            }
+
             var resultado = await cadastro.CadastrarEmpresaAsync(pedido.UsuarioId, pedido.Cnpj, pedido.RazaoSocial,
                 pedido.NomeFantasia, pedido.DataAbertura, cancelamento, operadorId, referencia);
             if (resultado.Valor is null)
@@ -150,6 +177,11 @@ internal sealed class ServicoSolicitacaoMei(
             }
 
             pedido.EmpresaId = resultado.Valor.Id;
+            LancarFaturamentoDaTriagem(resultado.Valor, triagem.DadosAvaliados, relogio.GetUtcNow());
+            banco.Add(await armazenamento.GuardarAsync(resultado.Valor.Id, decisao.ComprovanteInscricaoCnpj!,
+                comprovante, cancelamento));
+            banco.Add(await armazenamento.GuardarAsync(resultado.Valor.Id, decisao.ConsultaOptante!, optante,
+                cancelamento));
         }
 
         pedido.Situacao = decisao.Situacao;
@@ -179,8 +211,115 @@ internal sealed class ServicoSolicitacaoMei(
             new PedidoCadastroMei(pedido.Cnpj, pedido.RazaoSocial, pedido.NomeFantasia, pedido.DataAbertura,
                 dados.CnpjAtivo, dados.EnquadradaComoMei, dados.EmpresariaIndividual, dados.OcupacaoPermitida,
                 dados.AtendePessoasFisicas, dados.ParticipaDeOutraEmpresa, dados.Estabelecimentos, dados.Empregados,
-                dados.FaturamentoProjetado));
+                dados.FaturamentoProjetado, dados.Startup, dados.CessaoOuLocacaoMaoDeObra,
+                dados.SubordinacaoClienteUnico, dados.EmpregadosSoPisoOuMinimo, dados.ReceitaAnoAnterior,
+                dados.FaturamentoMensalAno),
+            Limites(dados));
     }
+
+    /// <summary>Limites calculados para exibir ao lado das pendências no detalhe da solicitação.</summary>
+    private LimitesTriagemMeiDto Limites(DadosEmpresa dados)
+    {
+        var ano = dados.DataAvaliacao.Year;
+        var limite = fiscais.AvaliarElegibilidade(dados).LimiteFaturamento;
+        var anterior = dados.DataAbertura.Year < ano
+            ? fiscais.AvaliarReceitaAnoAnterior(ano, dados.DataAbertura, dados.ReceitaAnoAnterior ?? 0)
+            : null;
+        var transicao = ano == 2027 && dados.ReceitaAnoAnterior is { } receita2026
+            ? fiscais.AvaliarTransicao2027(receita2026)?.ToString()
+            : null;
+        return new(ano, limite, dados.FaturamentoProjetado,
+            regras.AnosFiscais.TryGetValue(ano, out var anoFiscal) ? anoFiscal.MaximoEmpregados : null,
+            anterior is null ? null : ano - 1, anterior?.LimiteReferencia, transicao);
+    }
+
+    /// <summary>
+    /// Respostas obrigatórias da triagem: receita do ano anterior para empresa aberta antes deste ano, faturamento
+    /// mês a mês do início do ano (ou da abertura) até o mês atual e remuneração quando houver empregado.
+    /// </summary>
+    private static string? ConferirRespostas(PedidoCadastroMei dados, DateOnly hoje)
+    {
+        if (dados.DataAbertura.Year < hoje.Year && dados.ReceitaAnoAnterior is null)
+        {
+            return "Informe a receita bruta do ano anterior.";
+        }
+
+        if (dados.Empregados > 0 && dados.EmpregadosSoPisoOuMinimo is null)
+        {
+            return "Informe se cada empregado recebe só o salário mínimo ou o piso da categoria.";
+        }
+
+        if (dados.FaturamentoMensalAno is not { } meses)
+        {
+            return null;
+        }
+
+        var mesInicial = dados.DataAbertura.Year == hoje.Year ? dados.DataAbertura.Month : 1;
+        return meses.Length != hoje.Month - mesInicial + 1 || meses.Any(valor => valor < 0 || valor > 1_000_000_000)
+            ? "Informe o faturamento de cada mês, do início do ano (ou da abertura) até o mês atual."
+            : null;
+    }
+
+    /// <summary>
+    /// Os valores mês a mês informados na triagem entram como faturamento anterior ao cadastro depois da aprovação
+    /// (itens 1.2 e 3.1). O mês do cadastro vai até a data da aprovação. A receita do ano anterior entra como valor
+    /// único daquele ano.
+    /// </summary>
+    private void LancarFaturamentoDaTriagem(Empresa empresa, DadosEmpresa dados, DateTimeOffset agora)
+    {
+        var anoAnterior = dados.DataAvaliacao.Year - 1;
+        if (dados.ReceitaAnoAnterior is { } receitaAnterior && dados.DataAbertura.Year <= anoAnterior)
+        {
+            // Valor único do ano anterior, sem divisão por mês, para a declaração anual daquele ano.
+            var inicioAnterior = new DateOnly(anoAnterior, 1, 1);
+            banco.Add(new LancamentoReceita
+            {
+                Id = Guid.NewGuid(),
+                EmpresaId = empresa.Id,
+                Origem = OrigemReceita.FaturamentoAnterior,
+                Valor = receitaAnterior,
+                InicioPeriodo = dados.DataAbertura > inicioAnterior ? dados.DataAbertura : inicioAnterior,
+                FimPeriodo = new DateOnly(anoAnterior, 12, 31),
+                Descricao = "Receita do ano anterior informada na triagem do cadastro",
+                RegistradoEm = agora
+            });
+        }
+
+        if (dados.FaturamentoMensalAno is not { Length: > 0 } meses)
+        {
+            return;
+        }
+
+        var cadastro = DataBrasilia(empresa.CriadaEm);
+        var ano = dados.DataAvaliacao.Year;
+        var mesInicial = dados.DataAbertura.Year == ano ? dados.DataAbertura.Month : 1;
+        for (var indice = 0; indice < meses.Length; indice++)
+        {
+            var mes = new DateOnly(ano, mesInicial + indice, 1);
+            var inicio = mes < dados.DataAbertura ? dados.DataAbertura : mes;
+            var fim = mes.AddMonths(1).AddDays(-1);
+            fim = fim > cadastro ? cadastro : fim;
+            if (fim < inicio || ano != cadastro.Year)
+            {
+                continue;
+            }
+
+            banco.Add(new LancamentoReceita
+            {
+                Id = Guid.NewGuid(),
+                EmpresaId = empresa.Id,
+                Origem = OrigemReceita.FaturamentoAnterior,
+                Valor = meses[indice],
+                InicioPeriodo = inicio,
+                FimPeriodo = fim,
+                Descricao = "Informado na triagem do cadastro",
+                RegistradoEm = agora
+            });
+        }
+    }
+
+    private static DateOnly DataBrasilia(DateTimeOffset instante) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instante, FusoBrasil).DateTime);
 
     private void Auditar(SolicitacaoEmpresaMei pedido, Guid usuarioId, string acao, DateTimeOffset agora)
     {

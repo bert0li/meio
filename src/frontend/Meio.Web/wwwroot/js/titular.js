@@ -4,7 +4,9 @@ import { carregarIndicadoresTitular } from "./indicadores-titular.js";
 import { prepararDasSimulado } from "./das-simulado.js";
 import { prepararTelaNota } from "./preparar-nota.js";
 import { dataPainel, descrever, prepararAreasTitular } from "./consultas-painel.js";
-import { avisar, confirmarAcao, lidar, moeda, mostrarPendencias, requisitar, rotulosSituacao, tabela } from "./recursos-painel.js";
+import {
+    avisar, cnpjFormatado, confirmarAcao, lidar, moeda, mostrarPendencias, requisitar, rotulosSituacao, tabela
+} from "./recursos-painel.js";
 
 const efeitos = {
     Preparando: "O checkout está sendo preparado. Atualize a situação em instantes.",
@@ -14,14 +16,18 @@ const efeitos = {
 };
 
 const camposBooleanos = ["cnpjAtivo", "enquadradaComoMei", "empresariaIndividual", "ocupacaoPermitida",
-    "atendePessoasFisicas", "participaDeOutraEmpresa"];
+    "atendePessoasFisicas", "participaDeOutraEmpresa", "startup", "cessaoOuLocacaoMaoDeObra",
+    "subordinacaoClienteUnico"];
+const nomesMeses = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro",
+    "Outubro", "Novembro", "Dezembro"];
+const hojeBrasilia = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
 
 const configuracoes = {
     tomadores: {
         novo: "Novo tomador",
         editar: "Editar tomador",
         colunas: ["Nome", "CNPJ", "Município"],
-        dados: item => [item.nome, item.cnpj, item.codigoMunicipio]
+        dados: item => [item.nome, cnpjFormatado(item.cnpj), item.codigoMunicipio]
     },
     servicos: {
         novo: "Novo serviço",
@@ -137,12 +143,13 @@ async function carregarEmpresa() {
         const formulario = porId("formulario-empresa");
         for (const [nome, valor] of Object.entries(pedido.dados)) {
             const campo = formulario.elements[nome];
-            if (campo?.type === "checkbox") {
-                campo.checked = valor;
-            } else if (campo) {
+            if (campo?.tagName === "SELECT") {
+                campo.value = valor == null ? "" : String(valor);
+            } else if (campo && !Array.isArray(valor)) {
                 campo.value = valor ?? "";
             }
         }
+        ajustarTriagem(formulario, pedido.dados.faturamentoMensalAno);
     }
 }
 
@@ -160,6 +167,11 @@ function prepararSolicitacaoEmpresa() {
         revisao.hidden = true;
     }
 
+    for (const campo of ["dataAbertura", "empregados"]) {
+        formulario.elements[campo].addEventListener("change", () => ajustarTriagem(formulario));
+    }
+    ajustarTriagem(formulario);
+
     abrir.addEventListener("click", () => {
         exibirFormulario();
         janela.definirTitulo(abrir.textContent);
@@ -175,10 +187,20 @@ function prepararSolicitacaoEmpresa() {
             .filter(campo => campo.name && campo.type !== "hidden")
             .map(campo => [campo.name, campo.value]));
         for (const campo of camposBooleanos) {
-            dados[campo] = formulario.elements[campo].checked;
+            dados[campo] = formulario.elements[campo].value === "true";
         }
-        for (const campo of ["estabelecimentos", "empregados", "faturamentoProjetado"]) {
+        for (const campo of ["estabelecimentos", "empregados"]) {
             dados[campo] = Number(dados[campo]);
+        }
+        dados.empregadosSoPisoOuMinimo = dados.empregados > 0
+            ? formulario.elements.empregadosSoPisoOuMinimo.value === "true" : null;
+        dados.receitaAnoAnterior = formulario.elements.receitaAnoAnterior.closest("label").hidden
+            ? null : Number(dados.receitaAnoAnterior);
+        dados.faturamentoMensalAno = Array.from(formulario.querySelectorAll("[data-mes-triagem]"),
+            campo => Number(campo.value));
+        dados.faturamentoProjetado = dados.faturamentoMensalAno.reduce((soma, valor) => soma + valor, 0);
+        for (const campo of Object.keys(dados).filter(nome => nome.startsWith("mes-"))) {
+            delete dados[campo];
         }
         return dados;
     }
@@ -187,11 +209,22 @@ function prepararSolicitacaoEmpresa() {
         const dados = dadosEmpresa();
         const lista = porId("dados-revisao-empresa");
         lista.replaceChildren();
-        descrever(lista, Object.entries(dados).map(([nome, valor]) => {
-            const rotulo = formulario.elements[nome].labels?.[0]?.textContent.trim() ?? nome;
-            const exibicao = typeof valor === "boolean" ? (valor ? "Sim" : "Não") : valor;
-            return [rotulo, exibicao === "" ? null : exibicao];
-        }));
+        const meses = formulario.querySelectorAll("[data-mes-triagem]");
+        descrever(lista, Object.entries(dados)
+            .filter(([nome, valor]) => valor !== null && formulario.elements[nome]?.type !== "hidden"
+                && !Array.isArray(valor))
+            .map(([nome, valor]) => {
+                const campo = formulario.elements[nome];
+                const rotulo = (campo.labels?.[0]?.firstChild?.textContent ?? nome).trim();
+                const exibicao = typeof valor === "boolean" ? (valor ? "Sim" : "Não")
+                    : campo.type === "date" && valor ? valor.split("-").reverse().join("/")
+                        : nome === "cnpj" ? cnpjFormatado(valor)
+                            : nome === "receitaAnoAnterior" ? moeda.format(valor) : valor;
+                return [rotulo, exibicao === "" ? null : exibicao];
+            })
+            .concat(Array.from(meses, campo => [`Faturamento em ${campo.dataset.mesTriagem}`,
+                moeda.format(Number(campo.value))]))
+            .concat([["Faturamento informado no ano", moeda.format(dados.faturamentoProjetado)]]));
         formulario.hidden = true;
         revisao.hidden = false;
         revisao.querySelector("h3").focus();
@@ -326,4 +359,42 @@ async function salvar(tipo) {
         janelasCadastro[tipo].fechar();
     }
     avisar("Cadastro salvo.");
+}
+
+/** Mostra as perguntas que dependem da abertura e dos empregados e monta um campo por mês do ano. */
+function ajustarTriagem(formulario, valores) {
+    const hoje = hojeBrasilia();
+    const ano = Number(hoje.slice(0, 4));
+    const mesAtual = Number(hoje.slice(5, 7));
+    const abertura = formulario.elements.dataAbertura.value;
+    const anoAbertura = abertura ? Number(abertura.slice(0, 4)) : ano;
+    const primeiroMes = abertura && anoAbertura === ano ? Number(abertura.slice(5, 7)) : 1;
+    formulario.elements.dataAbertura.max = hoje;
+
+    const piso = formulario.querySelector("[data-pergunta-piso]");
+    piso.hidden = !(Number(formulario.elements.empregados.value) > 0);
+    formulario.elements.empregadosSoPisoOuMinimo.required = !piso.hidden;
+    const anterior = formulario.querySelector("[data-receita-ano-anterior]");
+    anterior.hidden = !abertura || anoAbertura >= ano;
+    formulario.elements.receitaAnoAnterior.required = !anterior.hidden;
+
+    const quadro = porId("faturamento-mensal-triagem");
+    const atuais = valores ?? Array.from(quadro.querySelectorAll("[data-mes-triagem]"), campo => campo.value);
+    const legenda = quadro.querySelector("legend");
+    const campos = [];
+    for (let mes = primeiroMes; mes <= mesAtual && anoAbertura <= ano; mes++) {
+        const rotulo = document.createElement("label");
+        rotulo.textContent = `${nomesMeses[mes - 1]} de ${ano} (R$) `;
+        const campo = document.createElement("input");
+        campo.type = "number";
+        campo.min = "0";
+        campo.step = "0.01";
+        campo.required = true;
+        campo.name = `mes-${mes}`;
+        campo.dataset.mesTriagem = `${nomesMeses[mes - 1].toLowerCase()} de ${ano}`;
+        campo.value = atuais[campos.length] ?? "";
+        rotulo.append(campo);
+        campos.push(rotulo);
+    }
+    quadro.replaceChildren(legenda, ...campos);
 }

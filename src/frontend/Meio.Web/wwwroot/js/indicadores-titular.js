@@ -25,13 +25,11 @@ const faixas = {
     },
     AboveLimit: {
         classe: "faixa-excesso",
-        texto: "O faturamento passou do limite anual. Com excesso de até 20%, o desenquadramento do MEI vale a partir "
-            + "de 1º de janeiro do ano seguinte e há recolhimento sobre o excesso. Fale com a contabilidade."
+        texto: "O faturamento passou do limite anual. Fale com a equipe contábil."
     },
     AboveExcessThreshold: {
         classe: "faixa-critica",
-        texto: "O faturamento passou do limite anual em mais de 20%. Nesse caso, o desenquadramento retroage a 1º de "
-            + "janeiro deste ano. Procure a contabilidade o quanto antes."
+        texto: "O faturamento passou do limite anual em mais de 20%. Fale com a equipe contábil."
     }
 };
 
@@ -82,11 +80,13 @@ function preencherFaturamento(resumo) {
     const projecao = resumo.projecao;
     porId("valor-projecao").textContent = projecao ? moeda.format(projecao.faturamentoProjetado) : "—";
     porId("detalhe-projecao").textContent = projecao
-        ? `Média de ${projecao.mesesDecorridos} ${projecao.mesesDecorridos === 1 ? "mês" : "meses"} · `
+        ? `Estimativa pela média dos meses (${projecao.mesesDecorridos} `
+            + `${projecao.mesesDecorridos === 1 ? "mês" : "meses"}) · `
             + `${percentual.format(projecao.percentualProjetado)}% do limite`
         : "Sem parâmetros para projetar";
     porId("valor-folga").textContent = projecao ? moeda.format(projecao.folgaAteLimite) : "—";
-    porId("detalhe-folga").textContent = !projecao ? "" : detalheFolga(projecao);
+    porId("detalhe-folga").textContent = !projecao ? ""
+        : "Estimativa pela média dos meses · " + detalheFolga(projecao);
 
     const barra = porId("barra-limite");
     const medidor = porId("medidor-limite");
@@ -100,11 +100,20 @@ function preencherFaturamento(resumo) {
         : `${percentual.format(resumo.percentual)}% do limite anual`);
     porId("texto-limite").textContent = resumo.limite == null
         ? "Não há limite configurado para este ano nas regras do Meio."
-        : faixa.texto;
+        : resumo.mensagemExcesso ?? faixa.texto;
+    const encaminhar = porId("encaminhar-excesso");
+    encaminhar.hidden = !resumo.mensagemExcesso;
+    encaminhar.onclick = () => porId("abrir-encaminhamento")?.click();
     porId("texto-limite").className = `meio-texto-limite ${faixa.classe}`;
     const cobertura = porId("cobertura-limite");
     cobertura.textContent = resumo.coberturaCompleta ? "Dados completos do ano" : "Dados parciais do ano";
     cobertura.className = `status ${resumo.coberturaCompleta ? "status-green" : "status-yellow"}`;
+    const informar = porId("informar-faturamento-anterior");
+    informar.hidden = resumo.coberturaCompleta;
+    informar.onclick = () => {
+        document.querySelector('[data-aba="receitas"]')?.click();
+        porId("novo-faturamento-anterior")?.click();
+    };
     cobertura.title = resumo.coberturaCompleta
         ? "O faturamento registrado cobre o ano desde janeiro ou desde a abertura."
         : "Falta informar o faturamento anterior ao uso do Meio. O total mostra só o que está registrado.";
@@ -153,7 +162,8 @@ async function carregarGrafico(ano) {
     observadorTamanho.observe(alvo);
 
     porId("nota-grafico").textContent = [
-        "Notas pela data da prestação do serviço.",
+        "Notas pela data de emissão; nota emitida em mês posterior ao do serviço conta na data do serviço. "
+            + "Notas emitidas até 2026, pela data do serviço.",
         referencia == null ? "" : `Linha tracejada: limite mensal médio (${moeda.format(referencia)}).`,
         serie.semMesDefinido > 0
             ? `${moeda.format(serie.semMesDefinido)} informados por período, sem mês definido, entram só no total.`

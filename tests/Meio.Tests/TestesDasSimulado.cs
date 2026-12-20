@@ -58,7 +58,8 @@ public sealed partial class TestesIdentidadeMeio
 
             var manuaisAtivos = await titular.GetFromJsonAsync<JsonElement>(rotaAjuda);
             Assert.IsTrue(TemManual(manuaisAtivos, "ativo-tomadores"));
-            Assert.IsTrue(TemManual(manuaisAtivos, "das-teste-das"));
+            Assert.IsFalse(TemManual(manuaisAtivos, "das-teste-das"),
+                "Manuais de teste ficam fora da área do titular sem Painel:FerramentasDeTeste.");
             Assert.IsFalse(TemManual(manuaisAtivos, "operacao-chamados"));
 
             await Task.WhenAll(rotina.ProcessarAsync(CancellationToken.None), rotina.ProcessarAsync(CancellationToken.None));

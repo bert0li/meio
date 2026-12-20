@@ -152,6 +152,10 @@ namespace Meio.Api.Migracoes.MySql
                     b.Property<Guid>("Id")
                         .HasColumnType("char(36)");
 
+                    b.Property<string>("Atalho")
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
                     b.Property<string>("Codigo")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -163,6 +167,9 @@ namespace Meio.Api.Migracoes.MySql
                     b.Property<DateTime>("GeradoEm")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<int>("Gravidade")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("LidoEm")
                         .HasColumnType("datetime(6)");
 
@@ -170,6 +177,10 @@ namespace Meio.Api.Migracoes.MySql
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("varchar(1000)");
+
+                    b.Property<string>("Referencia")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
 
                     b.Property<DateTime?>("ResolvidoEm")
                         .HasColumnType("datetime(6)");
@@ -179,6 +190,8 @@ namespace Meio.Api.Migracoes.MySql
                     b.HasAlternateKey("EmpresaId", "Id");
 
                     b.HasIndex("EmpresaId", "GeradoEm");
+
+                    b.HasIndex("EmpresaId", "Codigo", "Referencia");
 
                     b.ToTable("avisos", (string)null);
                 });
@@ -362,6 +375,9 @@ namespace Meio.Api.Migracoes.MySql
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("char(36)");
 
+                    b.Property<bool>("EntregueForaDoMei")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<decimal>("FaturamentoDeclarado")
                         .HasPrecision(19, 2)
                         .HasColumnType("decimal(19,2)");
@@ -432,6 +448,12 @@ namespace Meio.Api.Migracoes.MySql
                         .HasColumnType("datetime(6)");
 
                     b.Property<DateTime>("DataAbertura")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("DataBaixa")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("DataSaidaMei")
                         .HasColumnType("date");
 
                     b.Property<string>("NomeFantasia")
@@ -628,8 +650,18 @@ namespace Meio.Api.Migracoes.MySql
                     b.Property<Guid>("Id")
                         .HasColumnType("char(36)");
 
+                    b.Property<DateTime?>("DataEmissaoNota")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Descricao")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("char(36)");
+
+                    b.Property<DateTime?>("EstornadoEm")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<DateTime>("FimPeriodo")
                         .HasColumnType("date");
@@ -646,6 +678,15 @@ namespace Meio.Api.Migracoes.MySql
                     b.Property<DateTime>("RegistradoEm")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<DateTime?>("RevisadoEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<bool>("RevisaoPendente")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<int?>("TipoCliente")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("Valor")
                         .HasPrecision(19, 2)
                         .HasColumnType("decimal(19,2)");
@@ -653,6 +694,8 @@ namespace Meio.Api.Migracoes.MySql
                     b.HasKey("Id");
 
                     b.HasAlternateKey("EmpresaId", "Id");
+
+                    b.HasIndex("RevisaoPendente");
 
                     b.HasIndex("EmpresaId", "InicioPeriodo");
 
@@ -704,6 +747,12 @@ namespace Meio.Api.Migracoes.MySql
                     b.Property<DateTime>("AutorizadaEm")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<DateTime?>("CanceladaEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<Guid?>("CanceladaPorUsuarioId")
+                        .HasColumnType("char(36)");
+
                     b.Property<string>("ChaveAcesso")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -717,6 +766,10 @@ namespace Meio.Api.Migracoes.MySql
 
                     b.Property<Guid>("EmpresaId")
                         .HasColumnType("char(36)");
+
+                    b.Property<string>("MotivoCancelamento")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
 
                     b.Property<string>("Numero")
                         .IsRequired()
@@ -839,6 +892,10 @@ namespace Meio.Api.Migracoes.MySql
                     b.Property<string>("IdentificadorDps")
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
+
+                    b.Property<string>("MotivoRejeicao")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
 
                     b.Property<string>("NomeTomadorNaEmissao")
                         .IsRequired()

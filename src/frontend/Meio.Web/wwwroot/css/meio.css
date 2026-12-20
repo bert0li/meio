@@ -691,3 +691,22 @@ button.meio-stat .stat-subtext { display: block; }
     .meio-perfil-campos { grid-template-columns: minmax(0, 1fr); }
     .meio-perfil-secao .botao { width: 100%; }
 }
+
+/* Celular: cada linha de tabela vira um cartão (item 6.1 do documento de ajustes). */
+@media (max-width: 600px) {
+    .meio-grade-tabela { overflow-x: visible; }
+    .meio-tabela, .meio-tabela tbody, .meio-tabela tr, .meio-tabela td { display: block; width: 100%; min-width: 0; }
+    .meio-tabela thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .meio-tabela tr { border: 1px solid var(--linha); border-radius: 10px; padding: .6rem .8rem; margin-bottom: .75rem; }
+    .meio-tabela td { display: grid; grid-template-columns: minmax(6.5rem, 38%) minmax(0, 1fr); gap: .6rem;
+        padding: .3rem 0; border-bottom: 0; overflow-wrap: break-word; word-break: normal; }
+    .meio-tabela td::before { content: attr(data-rotulo); font-weight: 600; color: var(--acinzentado); }
+    .meio-tabela td.meio-coluna-acoes { display: block; text-align: start; padding-top: .5rem; }
+    .meio-tabela td.meio-coluna-acoes::before { content: none; }
+    .meio-tabela td.meio-coluna-acoes .botao { width: 100%; }
+}
+.meio-total-receitas { font-size: 1.6rem; font-weight: 600; margin: .2rem 0 0; }
+.meio-acoes-cartao { display: flex; flex-wrap: wrap; gap: .5rem; }
+.meio-tabela td:is([data-rotulo="Data"], [data-rotulo="Emissão"], [data-rotulo="Prestação"], [data-rotulo="Vencimento"],
+    [data-rotulo="Confirmada"], [data-rotulo="Validade"], [data-rotulo="Revogada"], [data-rotulo="Abertura"]) { white-space: nowrap; }
+[data-detalhe-consulta] h3, #detalhe-operacao h3 { margin-top: 1.4rem; }

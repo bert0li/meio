@@ -10,6 +10,7 @@ public sealed class ServicoNotasMei(
     IRepositorioDaEmpresa<ServicoPrestado> servicos,
     IRepositorioDaEmpresa<PedidoNotaFiscal> pedidos,
     IRepositorioDaEmpresa<AgendamentoNotaFiscal> agendamentos,
+    IRepositorioDaEmpresa<DeclaracaoAnual> declaracoes,
     IUnidadeDeTrabalho unidade,
     TimeProvider relogio)
 {
@@ -159,6 +160,13 @@ public sealed class ServicoNotasMei(
             return ResultadoOperacao<PedidoNotaFiscal>.Erro(FalhaOperacao.Invalido, "Confira os dados da nota.");
         }
 
+        var bloqueio = await ConferirDataPrestacaoAsync(empresaId, dados.DataPrestacao, hoje,
+            dados.ConfirmaMesAnterior, cancelamento);
+        if (bloqueio is not null)
+        {
+            return ResultadoOperacao<PedidoNotaFiscal>.Erro(FalhaOperacao.Invalido, bloqueio);
+        }
+
         var chave = dados.ChaveIdempotencia.Trim();
         if (chave.StartsWith("nfse-sim:", StringComparison.OrdinalIgnoreCase))
         {
@@ -206,6 +214,31 @@ public sealed class ServicoNotasMei(
 
         existente = await BuscarPedidoPorChaveAsync(empresaId, chave, cancelamento);
         return existente is null ? resultado : CompararPedido(existente, dados);
+    }
+
+    public const string TextoMesAnterior =
+        "Esta nota é de um serviço de mês anterior e conta no faturamento daquele mês.";
+
+    /// <summary>
+    /// Data da prestação em mês anterior exige confirmação do titular. Ano com declaração anual registrada como
+    /// entregue bloqueia a emissão pela tela (item 1.1 do documento de ajustes).
+    /// </summary>
+    public async Task<string?> ConferirDataPrestacaoAsync(Guid empresaId, DateOnly dataPrestacao, DateOnly hoje,
+        bool confirmaMesAnterior, CancellationToken cancelamento)
+    {
+        var declarada = await declaracoes.BuscarPrimeiroAsync(empresaId,
+            item => item.AnoReferencia == dataPrestacao.Year && item.TransmitidaEm != null, cancelamento);
+        if (declarada is not null)
+        {
+            return $"A declaração anual de {dataPrestacao.Year} já foi entregue. Para emitir nota de serviço "
+                + "desse ano, abra um chamado para a equipe do Meio.";
+        }
+
+        var mesAnterior = dataPrestacao.Year < hoje.Year
+            || dataPrestacao.Year == hoje.Year && dataPrestacao.Month < hoje.Month;
+        return mesAnterior && !confirmaMesAnterior
+            ? TextoMesAnterior + " Confirme para continuar."
+            : null;
     }
 
     public async Task<ResultadoOperacao<AgendamentoNotaFiscal>> CadastrarAgendamentoAsync(
@@ -374,4 +407,5 @@ public sealed record DadosPedidoNota(
     string Descricao,
     decimal Valor,
     DateOnly DataPrestacao,
-    string ChaveIdempotencia);
+    string ChaveIdempotencia,
+    bool ConfirmaMesAnterior = false);

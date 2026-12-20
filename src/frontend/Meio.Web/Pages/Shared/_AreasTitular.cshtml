@@ -21,12 +21,64 @@
             <option value="EnvioCancelado">Envio cancelado</option>
             <option value="AguardandoAutorizacao">Aguardando autorização</option>
             <option value="RevisarPrestacao">Revisar prestação</option>
+            <option value="Cancelado">Canceladas</option>
         </select>
     </article>
     <partial name="_ConsultaPainel" model='("notas", "Notas de serviço")' />
 </section>
 <section data-pagina="receitas" hidden>
+    <article class="card meio-cartao">
+        <div class="meio-cartao-topo">
+            <div>
+                <h2>Receita do ano</h2>
+                <p class="meio-total-receitas" id="total-receitas-ano">—</p>
+            </div>
+            <div class="meio-acoes-cartao">
+                <button class="botao" type="button" id="nova-receita-sem-nota">Lançar receita sem nota</button>
+                <button class="botao botao-contorno" type="button" id="novo-faturamento-anterior">
+                    Informar faturamento anterior
+                </button>
+            </div>
+        </div>
+        <p>Notas emitidas pelo Meio entram sozinhas. Lance aqui o que recebeu sem nota e o que faturou antes do
+            cadastro.</p>
+    </article>
     <partial name="_ConsultaPainel" model='("receitas", "Lançamentos de receita")' />
+    <template id="modelo-receita-sem-nota">
+        <form>
+            <div class="campos">
+                <label>Data <input name="data" type="date" required></label>
+                <label>Valor <input name="valor" type="number" min="0.01" step="0.01" required></label>
+                <label>Descrição <input name="descricao" maxlength="500" required></label>
+                <label>Tipo de cliente
+                    <select name="tipoCliente" required>
+                        <option value="PessoaJuridica">Empresa (CNPJ)</option>
+                        <option value="PessoaFisica">Pessoa física (CPF)</option>
+                    </select>
+                </label>
+            </div>
+            <button class="botao" type="submit">Salvar receita</button>
+            <button class="botao botao-contorno" type="button" data-cancelar-janela>Cancelar</button>
+        </form>
+    </template>
+    <template id="modelo-faturamento-anterior">
+        <form>
+            <div class="campos">
+                <label>Mês <input name="mes" type="month" required></label>
+                <label>Valor faturado no mês <input name="valor" type="number" min="0.01" step="0.01" required></label>
+            </div>
+            <label class="meio-opcao">
+                <input type="checkbox" name="semDivisao">
+                <span>Não tenho a divisão por mês: informar um valor único do período</span>
+            </label>
+            <div class="campos" data-periodo hidden>
+                <label>Início do período <input name="inicio" type="date"></label>
+                <label>Fim do período <input name="fim" type="date"></label>
+            </div>
+            <button class="botao" type="submit">Salvar faturamento</button>
+            <button class="botao botao-contorno" type="button" data-cancelar-janela>Cancelar</button>
+        </form>
+    </template>
 </section>
 <section data-pagina="documentos" hidden>
     <partial name="_ConsultaPainel" model='("documentos", "Documentos da empresa")' />
@@ -44,6 +96,25 @@
            target="_blank" rel="noopener">Abrir serviço oficial da DASN-SIMEI</a>
     </article>
     <partial name="_ConsultaPainel" model='("declaracoes-anuais", "Declaração anual")' />
+    <template id="modelo-entrega-declaracao">
+        <form>
+            <div class="campos">
+                <label>Ano <input name="anoReferencia" type="number" readonly></label>
+                <label>Data da entrega <input name="dataEntrega" type="date" required></label>
+                <label>Teve empregado no ano?
+                    <select name="teveEmpregado" required>
+                        <option value="false">Não</option>
+                        <option value="true">Sim</option>
+                    </select>
+                </label>
+                <label>Recibo da entrega (PDF ou imagem)
+                    <input name="recibo" type="file" accept="application/pdf,image/png,image/jpeg" required>
+                </label>
+            </div>
+            <button class="botao" type="submit">Registrar entrega</button>
+            <button class="botao botao-contorno" type="button" data-cancelar-janela>Cancelar</button>
+        </form>
+    </template>
 </section>
 <section data-pagina="conta" hidden>
     <article class="card meio-cartao">

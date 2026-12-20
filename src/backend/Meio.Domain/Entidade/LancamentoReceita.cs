@@ -30,19 +30,19 @@ public sealed class LancamentoReceita : IEntidadeDaEmpresa
     public required decimal Valor
     {
         get;
-        init;
+        set;
     }
 
     public required DateOnly InicioPeriodo
     {
         get;
-        init;
+        set;
     }
 
     public required DateOnly FimPeriodo
     {
         get;
-        init;
+        set;
     }
 
     public required DateTimeOffset RegistradoEm
@@ -51,13 +51,58 @@ public sealed class LancamentoReceita : IEntidadeDaEmpresa
         init;
     }
 
+    /// <summary>Descrição informada para receita sem nota ou faturamento anterior.</summary>
+    public string? Descricao
+    {
+        get;
+        set;
+    }
+
+    /// <summary>Tipo de cliente da receita sem nota.</summary>
+    public TipoClienteReceita? TipoCliente
+    {
+        get;
+        set;
+    }
+
+    /// <summary>Nota emitida em mês diferente do serviço: o lançamento aguarda revisão da operação.</summary>
+    public bool RevisaoPendente
+    {
+        get;
+        set;
+    }
+
+    public DateTimeOffset? RevisadoEm
+    {
+        get;
+        set;
+    }
+
+    /// <summary>Data de emissão da nota, no horário de Brasília, quando o lançamento vem de nota.</summary>
+    public DateOnly? DataEmissaoNota
+    {
+        get;
+        init;
+    }
+
+    /// <summary>Preenchido quando a nota de origem é cancelada: o valor deixa de contar no faturamento.</summary>
+    public DateTimeOffset? EstornadoEm
+    {
+        get;
+        set;
+    }
+
+    public bool PeriodoEmUmAno => InicioPeriodo.Year == FimPeriodo.Year;
+
     /// <summary>
-    /// Registra a nota autorizada no faturamento pela data da prestação do serviço, critério de competência
-    /// aprovado para o limite do MEI.
+    /// Registra a nota autorizada no faturamento na data definida por
+    /// <see cref="Regras.RegrasFiscais.DefinirCompetenciaReceita"/>: emissão ou prestação, conforme o mês.
     /// </summary>
     public static LancamentoReceita DaNotaAutorizada(
         NotaFiscal nota,
         PedidoNotaFiscal pedido,
+        Regras.CompetenciaReceita competencia,
+        DateOnly dataEmissao,
         DateTimeOffset registradoEm) => new()
         {
             Id = Guid.NewGuid(),
@@ -65,9 +110,11 @@ public sealed class LancamentoReceita : IEntidadeDaEmpresa
             NotaFiscalId = nota.Id,
             Origem = OrigemReceita.NotaFiscal,
             Valor = pedido.Valor,
-            InicioPeriodo = pedido.DataPrestacao,
-            FimPeriodo = pedido.DataPrestacao,
-            RegistradoEm = registradoEm
+            InicioPeriodo = competencia.Data,
+            FimPeriodo = competencia.Data,
+            RegistradoEm = registradoEm,
+            DataEmissaoNota = dataEmissao,
+            RevisaoPendente = competencia.RequerRevisao
         };
 }
 
@@ -77,4 +124,11 @@ public enum OrigemReceita
     NotaFiscal,
     FaturamentoAnterior,
     ReceitaExterna
+}
+
+/// <summary>Tipo de cliente informado na receita sem nota.</summary>
+public enum TipoClienteReceita
+{
+    PessoaFisica,
+    PessoaJuridica
 }

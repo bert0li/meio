@@ -1,5 +1,8 @@
 import { prepararJanelaFormulario } from "./janelas-painel.js";
-import { avisar, confirmarAcao, elemento, lidar, moeda, requisitar, tabela } from "./recursos-painel.js";
+import { prepararDeclaracaoAnual, prepararReceitas } from "./receitas-titular.js";
+import {
+    avisar, cnpjFormatado, confirmarAcao, elemento, lidar, moeda, numeroCurto, requisitar, tabela
+} from "./recursos-painel.js";
 
 const estados = {
     Rascunho: "Rascunho", NaFila: "Na fila", Autorizado: "Autorizada", Rejeitado: "Rejeitada",
@@ -9,7 +12,8 @@ const estados = {
     Resolvido: "Resolvido", NotaFiscal: "Nota fiscal", FaturamentoAnterior: "Faturamento anterior",
     ReceitaExterna: "Receita externa", EmissaoNotaFiscal: "Emissão de NFS-e",
     ConsultaPagamentoDas: "Consulta de pagamento do DAS", Autorizacao: "Autorização",
-    Cancelamento: "Cancelamento", Substituicao: "Substituição"
+    Cancelamento: "Cancelamento", Substituicao: "Substituição", Cancelado: "Cancelada",
+    Informativo: "Informativo", Atencao: "Atenção", Critico: "Crítico"
 };
 
 const formatador = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" });
@@ -35,14 +39,14 @@ export function descrever(destino, pares) {
     destino.append(lista);
 }
 
-function botaoAcao(destino, titulo, acao) {
+export function botaoAcao(destino, titulo, acao) {
     const botao = elemento("button", titulo, "botao botao-contorno");
     botao.type = "button";
     botao.addEventListener("click", lidar(acao));
     destino.append(botao);
 }
 
-function listar(chave, caminho, cabecalhos, projetar, abrir) {
+export function listar(chave, caminho, cabecalhos, projetar, abrir) {
     const { lista, detalhe } = elementosConsulta(chave);
     let geracao = 0;
     const carregar = async (pagina = 1, manterDetalhe = false) => {
@@ -158,14 +162,17 @@ export function prepararAreasTitular(rota, conta, editarAgendamento) {
     const carregarNotas = listar("notas", () => {
         const situacao = porId("filtro-notas").value;
         return rota("painel/notas" + (situacao ? `?situacao=${encodeURIComponent(situacao)}` : ""));
-    }, ["Prestação", "Tomador", "Número", "Valor", "Situação"],
-    item => [dataPainel(item.prestacao), item.tomador, item.numero, moeda.format(item.valor),
-        rotulo(item.situacao) + (item.simulada ? " · teste" : "")],
+    }, ["Emissão", "Prestação", "Tomador", "Número", "Valor", "Situação"],
+    item => [dataPainel(item.emitidaEm), dataPainel(item.prestacao), item.tomador, numeroCurto(item.numero),
+        moeda.format(item.valor), rotulo(item.situacao) + (item.simulada ? " · teste" : "")],
     async (item, destino, atualizar) => {
         descrever(destino, [["Número", item.numero], ["Tomador", item.tomador], ["Descrição", item.descricao],
-            ["Valor", moeda.format(item.valor)], ["Prestação", dataPainel(item.prestacao)],
-            ["Solicitação", dataPainel(item.solicitadoEm)],
-            [item.simulada ? "Identificador de teste" : "Chave de acesso", item.chaveAcesso]]);
+            ["Valor", moeda.format(item.valor)], ["Emissão", dataPainel(item.emitidaEm)],
+            ["Prestação", dataPainel(item.prestacao)], ["Solicitação", dataPainel(item.solicitadoEm)],
+            [item.simulada ? "Identificador de teste" : "Chave de acesso", item.chaveAcesso],
+            ...(item.motivoRejeicao ? [["Motivo da rejeição", item.motivoRejeicao]] : []),
+            ...(item.canceladaEm ? [["Cancelada em", dataPainel(item.canceladaEm)],
+                ["Motivo do cancelamento", item.motivoCancelamento]] : [])]);
         if (item.simulada) {
             destino.append(elemento("p", "Emissão simulada, sem validade fiscal."));
         }
@@ -184,7 +191,16 @@ export function prepararAreasTitular(rota, conta, editarAgendamento) {
         }
     });
     const carregarAvisos = listar("avisos", () => rota(`painel/avisos?resolvidos=${porId("filtro-avisos").value === "resolvidos"}`),
-        ["Data", "Aviso"], item => [dataPainel(item.geradoEm), item.mensagem]);
+        ["Data", "Importância", "Aviso"], item => [dataPainel(item.geradoEm), rotulo(item.gravidade), item.mensagem],
+        (item, destino) => {
+            descrever(destino, [["Data", dataPainel(item.geradoEm)], ["Importância", rotulo(item.gravidade)],
+                ["Aviso", item.mensagem]]);
+            const aba = item.atalho && document.querySelector(`[data-aba="${item.atalho}"]`);
+            if (aba) {
+                botaoAcao(destino, "Abrir tela relacionada", () => aba.click());
+            }
+        });
+    const receitas = prepararReceitas(rota);
     porId("filtro-notas").addEventListener("change", lidar(() => carregarNotas()));
     porId("filtro-avisos").addEventListener("change", lidar(() => carregarAvisos()));
     descrever(porId("resumo-conta"), [["Nome", conta.nome], ["E-mail", conta.email]]);
@@ -252,8 +268,7 @@ export function prepararAreasTitular(rota, conta, editarAgendamento) {
         procuracoes: listar("procuracoes", () => rota("procuracoes"), ["Finalidade", "Confirmada", "Validade", "Revogada"],
             item => [rotulo(item.finalidade), dataPainel(item.confirmadaEm), dataPainel(item.validaAte), dataPainel(item.revogadaEm)]),
         notas: carregarNotas,
-        receitas: listar("receitas", () => rota("receitas"), ["Início", "Fim", "Origem", "Valor"],
-            item => [dataPainel(item.inicioPeriodo), dataPainel(item.fimPeriodo), rotulo(item.origem), moeda.format(item.valor)]),
+        receitas: receitas.carregar,
         documentos: listar("documentos", () => rota("documentos"), ["Documento", "Guardado em"],
             item => [item.nomeArquivo, dataPainel(item.guardadoEm)],
             (item, destino) => {
@@ -262,11 +277,7 @@ export function prepararAreasTitular(rota, conta, editarAgendamento) {
                 botaoAcao(destino, "Baixar arquivo", () => baixarDocumento(rota(`documentos/${item.id}/arquivo`)));
             }),
         avisos: carregarAvisos,
-        "declaracoes-anuais": listar("declaracoes-anuais", () => rota("declaracoes-anuais"),
-            ["Ano", "Faturamento", "Teve empregado", "Entregue em"], item => [
-                item.anoReferencia, moeda.format(item.faturamentoDeclarado), item.teveEmpregado ? "Sim" : "Não",
-                dataPainel(item.transmitidaEm)
-            ]),
+        "declaracoes-anuais": prepararDeclaracaoAnual(rota, baixarDocumento),
         conta: () => Promise.all([agendamentos(), assinaturas(), cobrancas()]),
         chamados: carregarChamados
     };
@@ -277,26 +288,50 @@ export function prepararAreasOperacao(atualizarPermissoes) {
     const buscar = porId("buscar-clientes");
     let busca = "";
     const carregarClientes = listar("clientes", () => prefixo + `clientes?busca=${encodeURIComponent(busca)}`,
-        ["Empresa", "CNPJ", "Titular", "E-mail"], item => [item.razaoSocial, item.cnpj, item.titular, item.email],
-        async (item, destino) => {
-            const ficha = await requisitar(prefixo + "clientes/" + item.id);
-            descrever(destino, [["Empresa", ficha.cliente.razaoSocial], ["CNPJ", ficha.cliente.cnpj],
-                ["Titular", ficha.cliente.titular], ["Abertura", dataPainel(ficha.cliente.dataAbertura)],
-                ["Notas autorizadas", ficha.notas], ["Avisos pendentes", ficha.avisosPendentes],
-                ["Registros de autorização", ficha.autorizacoes], ["Chamados", ficha.chamados]]);
-        });
+        ["Empresa", "CNPJ", "Titular", "E-mail"],
+        item => [item.razaoSocial, cnpjFormatado(item.cnpj), item.titular, item.email],
+        (item, destino) => exibirFicha(prefixo, item.id, destino));
     buscar.addEventListener("submit", lidar(async () => {
         busca = buscar.elements.busca.value.trim();
         await carregarClientes();
     }));
+    const abrirFicha = (item, destino) => exibirFicha(prefixo, item.empresaId, destino);
+    const alertas = listar("alertas", () => prefixo + `carteira-alertas?tipo=${porId("filtro-alertas").value}`,
+        ["Empresa", "CNPJ", "Situação"], item => [item.empresa, cnpjFormatado(item.cnpj), item.detalhe], abrirFicha);
+    porId("filtro-alertas").addEventListener("change", lidar(() => alertas()));
+    const revisao = listar("receitas-revisao", () => prefixo + "receitas-revisao",
+        ["Empresa", "CNPJ", "Tomador", "Prestação", "Emissão", "Valor"],
+        item => [item.empresa, cnpjFormatado(item.cnpj), item.tomador, dataPainel(item.dataPrestacao),
+            dataPainel(item.dataEmissaoNota), moeda.format(item.valor)],
+        (item, destino, atualizar) => {
+            descrever(destino, [["Empresa", item.empresa], ["CNPJ", cnpjFormatado(item.cnpj)],
+                ["Tomador", item.tomador], ["Prestação do serviço", dataPainel(item.dataPrestacao)],
+                ["Emissão da nota", dataPainel(item.dataEmissaoNota)],
+                ["Mês em que conta no faturamento", dataPainel(item.dataReceita)], ["Valor", moeda.format(item.valor)]]);
+            botaoAcao(destino, "Concluir revisão", () => confirmarAcao("Concluir revisão",
+                "A revisão fica registrada e o aviso do cliente é encerrado.", "Concluir",
+                () => requisitar(prefixo + `clientes/${item.empresaId}/receitas/${item.id}/revisao`, "POST"),
+                async () => {
+                    await atualizar();
+                    avisar("Revisão registrada.");
+                }));
+        });
+    const entreAnos = listar("receitas-entre-anos", () => prefixo + "receitas-entre-anos",
+        ["Empresa", "CNPJ", "Origem", "Período", "Valor"],
+        item => [item.empresa, cnpjFormatado(item.cnpj), rotulo(item.origem),
+            `${dataPainel(item.inicioPeriodo)} a ${dataPainel(item.fimPeriodo)}`, moeda.format(item.valor)]);
     return {
         clientes: carregarClientes,
+        alertas,
+        "receitas-revisao": () => Promise.all([revisao(), entreAnos()]),
         "das-atrasado": listar("das-atrasado", () => prefixo + "das-atrasado",
-            ["Empresa", "CNPJ", "Competência", "Vencimento", "Valor"],
-            item => [item.empresa, item.cnpj, dataPainel(item.competencia), dataPainel(item.vencimento), moeda.format(item.valor)]),
+            ["Empresa", "CNPJ", "Competência", "Vencimento", "Dias de atraso", "Valor"],
+            item => [item.empresa, cnpjFormatado(item.cnpj), competenciaPorExtenso(item.competencia),
+                dataPainel(item.vencimento), item.diasAtraso, moeda.format(item.valor)]),
         "notas-rejeitadas": listar("notas-rejeitadas", () => prefixo + "notas-rejeitadas",
-            ["Empresa", "CNPJ", "Tomador", "Prestação", "Valor"],
-            item => [item.empresa, item.cnpj, item.tomador, dataPainel(item.prestacao), moeda.format(item.valor)]),
+            ["Empresa", "CNPJ", "Tomador", "Prestação", "Valor", "Motivo"],
+            item => [item.empresa, cnpjFormatado(item.cnpj), item.tomador, dataPainel(item.prestacao),
+                moeda.format(item.valor), item.motivo]),
         chamados: chamados(() => prefixo + "chamados", true),
         encaminhamentos: listar("encaminhamentos", () => prefixo + "encaminhamentos",
             ["Nome", "Contato", "Motivo", "Registrado", "Consentimento"],
@@ -410,6 +445,28 @@ function acoesNotaSimulada(item, destino, atualizar, rota) {
         });
     }
 
+    if (item.simulada && item.situacao === "Autorizado") {
+        const formulario = elemento("form");
+        const rotuloMotivo = elemento("label", "Motivo do cancelamento");
+        const motivo = elemento("textarea");
+        motivo.required = true;
+        motivo.maxLength = 500;
+        rotuloMotivo.append(motivo);
+        const enviar = elemento("button", "Cancelar nota simulada", "botao");
+        enviar.type = "submit";
+        formulario.append(elemento("p", "A nota sai do faturamento do mês da emissão. O histórico continua "
+            + "disponível. Esta ação vale só para a simulação."), rotuloMotivo, enviar);
+        formulario.addEventListener("submit", lidar(async () => {
+            await requisitar(caminho + "/cancelamento", "POST", { motivo: motivo.value.trim() });
+            formulario.closest("dialog").close();
+            await atualizar();
+            avisar("Nota cancelada na simulação.");
+        }));
+        botaoAcao(destino, "Cancelar nota", () => {
+            prepararJanelaFormulario("Cancelar nota", formulario, null, { temporaria: true }).abrir({ foco: motivo });
+        });
+    }
+
     if (item.situacao === "Rascunho" || item.simulada && (item.situacao === "AguardandoAutorizacao"
         || item.situacao === "RevisarPrestacao" && item.dataPrestacaoCorrigida)) {
         botaoAcao(destino, "Confirmar envio simulado", () => {
@@ -420,4 +477,116 @@ function acoesNotaSimulada(item, destino, atualizar, rota) {
                 });
         });
     }
+}
+
+const formatoCompetencia = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** Competência por extenso, por exemplo "outubro de 2026". */
+export const competenciaPorExtenso = (valor) => !valor ? "—"
+    : formatoCompetencia.format(new Date(valor.slice(0, 7) + "-01T00:00:00Z"));
+
+const faixas = {
+    BelowWarning: "Abaixo de 80%", Warning: "Atenção (80% ou mais)", AboveLimit: "Acima do limite",
+    AboveExcessThreshold: "Acima de 120% do limite"
+};
+const situacoesDas = {
+    AwaitingOfficialGuide: "Aguardando guia oficial", Open: "Em aberto", DueToday: "Vence hoje",
+    PastDueWithoutConfirmation: "Vencido sem pagamento confirmado", PaymentConfirmed: "Pago"
+};
+
+/** Ficha do cliente: faturamento, DAS, procurações, empregados, avisos e ações da operação. */
+async function exibirFicha(prefixo, empresaId, destino) {
+    const base = prefixo + "clientes/" + empresaId;
+    const ficha = await requisitar(base);
+    const faturamento = ficha.faturamento;
+    destino.replaceChildren();
+    descrever(destino, [["Empresa", ficha.cliente.razaoSocial], ["CNPJ", cnpjFormatado(ficha.cliente.cnpj)],
+        ["Titular", ficha.cliente.titular], ["Abertura", dataPainel(ficha.cliente.dataAbertura)],
+        ...(faturamento ? [[`Faturado em ${faturamento.ano}`, moeda.format(faturamento.faturado)],
+            ["Limite do ano", faturamento.limite == null ? "—" : moeda.format(faturamento.limite)],
+            ["Percentual do limite", faturamento.percentual == null ? "—"
+                : `${faturamento.percentual.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`],
+            ["Faixa", faixas[faturamento.faixa] ?? faturamento.faixa ?? "—"]] : []),
+        ["Empregados declarados", ficha.empregadosDeclarados ?? "—"],
+        ["Notas autorizadas", ficha.notas], ["Avisos pendentes", ficha.avisosPendentes],
+        ["Chamados", ficha.chamados],
+        ...(ficha.dataBaixa ? [["Baixa do CNPJ", dataPainel(ficha.dataBaixa)]] : []),
+        ...(ficha.dataSaidaMei ? [["Saída do MEI", dataPainel(ficha.dataSaidaMei)]] : [])]);
+
+    const das = ficha.dasEmAberto ?? [];
+    destino.append(elemento("h3", "DAS em aberto"));
+    const quadroDas = elemento("div");
+    tabela(quadroDas, ["Competência", "Vencimento", "Situação", "Valor"], das,
+        item => [competenciaPorExtenso(item.competencia), dataPainel(item.vencimento), situacoesDas[item.situacao] ?? item.situacao,
+            item.valor == null ? "—" : moeda.format(item.valor)], null, "", 1, null, Infinity);
+    destino.append(quadroDas);
+
+    destino.append(elemento("h3", "Procurações"));
+    const quadroProcuracoes = elemento("div");
+    tabela(quadroProcuracoes, ["Finalidade", "Confirmada", "Validade", "Revogada", "Referência"],
+        ficha.procuracoes ?? [], item => [rotulo(item.finalidade), dataPainel(item.confirmadaEm),
+            dataPainel(item.validaAte), dataPainel(item.revogadaEm), item.referencia],
+        (item) => confirmarAcao("Revogar procuração",
+            "A emissão automática de notas fica suspensa até o registro de uma procuração válida.", "Revogar",
+            () => requisitar(`${base}/procuracoes/${item.id}/revogacao`, "POST"), async () => {
+                await exibirFicha(prefixo, empresaId, destino);
+                avisar("Revogação registrada.");
+            }), "Revogar", 1, null, Infinity);
+    for (const linha of quadroProcuracoes.querySelectorAll("tbody tr")) {
+        if ((ficha.procuracoes ?? [])[linha.sectionRowIndex]?.revogadaEm) {
+            linha.querySelector(".meio-coluna-acoes")?.replaceChildren();
+        }
+    }
+    destino.append(quadroProcuracoes);
+    botaoAcao(destino, "Registrar procuração", () => {
+        const formulario = porId("modelo-procuracao").content.firstElementChild.cloneNode(true);
+        const janela = prepararJanelaFormulario("Registrar procuração", formulario, null, { temporaria: true });
+        formulario.elements.confirmadaEm.max = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" })
+            .format(new Date());
+        formulario.addEventListener("submit", lidar(async () => {
+            const campos = formulario.elements;
+            await requisitar(base + "/procuracoes", "POST", {
+                finalidade: campos.finalidade.value, confirmadaEm: campos.confirmadaEm.value,
+                validaAte: campos.validaAte.value || null, referencia: campos.referencia.value.trim()
+            });
+            janela.fechar();
+            await exibirFicha(prefixo, empresaId, destino);
+            avisar("Procuração registrada.");
+        }));
+        janela.abrir({ foco: formulario.elements.finalidade });
+    });
+    botaoAcao(destino, "Registrar baixa ou saída do MEI", () => {
+        const formulario = porId("modelo-situacao-mei").content.firstElementChild.cloneNode(true);
+        formulario.elements.dataBaixa.value = ficha.dataBaixa ?? "";
+        formulario.elements.dataSaidaMei.value = ficha.dataSaidaMei ?? "";
+        const janela = prepararJanelaFormulario("Baixa ou saída do MEI", formulario, null, { temporaria: true });
+        formulario.addEventListener("submit", lidar(async () => {
+            await requisitar(base + "/situacao-mei", "PATCH", {
+                dataBaixa: formulario.elements.dataBaixa.value || null,
+                dataSaidaMei: formulario.elements.dataSaidaMei.value || null
+            });
+            janela.fechar();
+            await exibirFicha(prefixo, empresaId, destino);
+            avisar("Situação registrada.");
+        }));
+        janela.abrir({ foco: formulario.elements.dataBaixa });
+    });
+
+    destino.append(elemento("h3", "Avisos pendentes"));
+    const quadroAvisos = elemento("div");
+    const encerraveis = ["tomador-unico", "transicao-2026", "declaracao-retificacao", "nota-mes-diferente",
+        "contribuicao-patronal"];
+    tabela(quadroAvisos, ["Data", "Importância", "Aviso"], ficha.avisos ?? [],
+        item => [dataPainel(item.geradoEm), rotulo(item.gravidade), item.mensagem],
+        (item) => confirmarAcao("Encerrar aviso", "O aviso sai do painel do cliente.", "Encerrar",
+            () => requisitar(`${base}/avisos/${item.id}/encerramento`, "POST"), async () => {
+                await exibirFicha(prefixo, empresaId, destino);
+                avisar("Aviso encerrado.");
+            }), "Encerrar", 1, null, Infinity);
+    for (const linha of quadroAvisos.querySelectorAll("tbody tr")) {
+        if (!encerraveis.includes((ficha.avisos ?? [])[linha.sectionRowIndex]?.codigo)) {
+            linha.querySelector(".meio-coluna-acoes")?.replaceChildren();
+        }
+    }
+    destino.append(quadroAvisos);
 }

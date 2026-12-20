@@ -44,6 +44,33 @@ public sealed class RegrasFiscais(ConjuntoRegrasNegocio regras)
             pendencias.Add(PendenciaElegibilidade.MultiplosEstabelecimentos);
         }
 
+        if (empresa.Startup)
+        {
+            pendencias.Add(PendenciaElegibilidade.ConstituidaComoStartup);
+        }
+
+        if (empresa.CessaoOuLocacaoMaoDeObra)
+        {
+            pendencias.Add(PendenciaElegibilidade.CessaoOuLocacaoDeMaoDeObra);
+        }
+
+        if (empresa.SubordinacaoClienteUnico)
+        {
+            pendencias.Add(PendenciaElegibilidade.SubordinacaoAUmUnicoCliente);
+        }
+
+        if (empresa.Empregados > 0 && empresa.EmpregadosSoPisoOuMinimo == false)
+        {
+            pendencias.Add(PendenciaElegibilidade.RemuneracaoDeEmpregadoRequerRevisao);
+        }
+
+        if (empresa.ReceitaAnoAnterior is { } receitaAnterior
+            && AvaliarReceitaAnoAnterior(empresa.DataAvaliacao.Year, empresa.DataAbertura, receitaAnterior)
+                .GeraPendencia)
+        {
+            pendencias.Add(PendenciaElegibilidade.ReceitaAnoAnteriorRequerRevisao);
+        }
+
         decimal? limiteFaturamento = null;
         if (regras.AnosFiscais.TryGetValue(empresa.DataAvaliacao.Year, out var anoFiscal))
         {
@@ -82,7 +109,8 @@ public sealed class RegrasFiscais(ConjuntoRegrasNegocio regras)
 
         decimal limite = anoFiscal.ObterLimiteFaturamento(dataAbertura, ano);
         decimal percentual = faturamentoRegistrado / limite * 100;
-        return new(faturamentoRegistrado, coberturaCompleta, limite, percentual, ClassificarFaixa(percentual));
+        return new(faturamentoRegistrado, coberturaCompleta, limite, percentual, ClassificarFaixa(percentual),
+            AvaliarExcesso(ano, dataAbertura, faturamentoRegistrado));
     }
 
     /// <summary>
@@ -183,8 +211,7 @@ public sealed class RegrasFiscais(ConjuntoRegrasNegocio regras)
         DateOnly? vencimentoOficial,
         DateOnly? pagamentoOficial)
     {
-        var mesSeguinte = competencia.AddMonths(1);
-        var vencimentoNominal = new DateOnly(mesSeguinte.Year, mesSeguinte.Month, regras.DiaVencimentoDas);
+        var vencimentoNominal = ObterVencimentoDas(competencia);
 
         var situacao = (pagamentoOficial, vencimentoOficial) switch
         {
@@ -198,8 +225,173 @@ public sealed class RegrasFiscais(ConjuntoRegrasNegocio regras)
         return new(vencimentoNominal, vencimentoOficial, situacao);
     }
 
+    /// <summary>
+    /// Vencimento único do DAS quando não há guia oficial: dia 20 do mês seguinte ao da competência, levado ao
+    /// primeiro dia com expediente bancário (Resolução CGSN 140/2018, art. 40, § 3º). Havendo guia oficial, vale o
+    /// vencimento impresso nela.
+    /// </summary>
+    public DateOnly ObterVencimentoDas(DateOnly competencia)
+    {
+        var mesSeguinte = competencia.AddMonths(1);
+        var dia20 = new DateOnly(mesSeguinte.Year, mesSeguinte.Month, regras.DiaVencimentoDas);
+        return regras.DiasSemExpedienteBancario.PrimeiroDiaComExpediente(dia20);
+    }
+
     public DateOnly ObterVencimentoOrdinarioDeclaracao(int anoReferencia) =>
         new(anoReferencia + 1, regras.MesVencimentoDeclaracaoAnual, regras.DiaVencimentoDeclaracaoAnual);
+
+    /// <summary>
+    /// Prazo da declaração anual. Comum: último dia de maio do ano seguinte, sem prorrogação. Baixa entre janeiro e
+    /// abril: último dia de junho do ano da baixa. Baixa nos demais meses: último dia do mês seguinte ao da baixa
+    /// (Resolução CGSN 140/2018, art. 109, conforme o documento de ajustes).
+    /// </summary>
+    public DateOnly ObterPrazoDeclaracao(int anoReferencia, DateOnly? dataBaixa)
+    {
+        if (dataBaixa is not { } baixa || baixa.Year != anoReferencia)
+        {
+            return ObterVencimentoOrdinarioDeclaracao(anoReferencia);
+        }
+
+        var mesPrazo = baixa.Month <= 4 ? new DateOnly(baixa.Year, 6, 1) : new DateOnly(baixa.Year, baixa.Month, 1)
+            .AddMonths(1);
+        return mesPrazo.AddMonths(1).AddDays(-1);
+    }
+
+    /// <summary>
+    /// Data em que a receita da nota conta para o limite. Notas emitidas antes do início da regra contam pela
+    /// prestação. Depois dela, a nota emitida no mesmo mês do serviço conta pela emissão; emitida em mês posterior,
+    /// conta pela prestação e fica marcada para revisão. Critério provisório do documento de ajustes, enquanto a
+    /// norma não definir o que é emissão fora do prazo para o MEI. Este é o único ponto a trocar.
+    /// </summary>
+    public CompetenciaReceita DefinirCompetenciaReceita(DateOnly prestacao, DateOnly emissao)
+    {
+        if (emissao < regras.InicioRegraDataEmissao)
+        {
+            return new(prestacao, false);
+        }
+
+        var mesmoMes = emissao.Year == prestacao.Year && emissao.Month == prestacao.Month;
+        return mesmoMes ? new(emissao, false) : new(prestacao, emissao > prestacao);
+    }
+
+    /// <summary>
+    /// Classifica o excesso sobre o limite do ano (LC 123/2006, art. 18-A, §§ 7º e 10, conforme o documento de
+    /// ajustes). O Meio só informa: não desenquadra, não calcula a diferença e não bloqueia a emissão.
+    /// </summary>
+    public SituacaoExcessoLimite AvaliarExcesso(int ano, DateOnly dataAbertura, decimal faturamento)
+    {
+        if (!regras.AnosFiscais.TryGetValue(ano, out var anoFiscal))
+        {
+            return SituacaoExcessoLimite.SemExcesso;
+        }
+
+        var limite = anoFiscal.ObterLimiteFaturamento(dataAbertura, ano);
+        if (faturamento <= limite)
+        {
+            return SituacaoExcessoLimite.SemExcesso;
+        }
+
+        if (faturamento <= limite * regras.PercentualExcessoFaturamento / 100)
+        {
+            return SituacaoExcessoLimite.AteVintePorCento;
+        }
+
+        return dataAbertura.Year == ano
+            ? SituacaoExcessoLimite.AcimaDeVintePorCentoNoAnoDeAbertura
+            : SituacaoExcessoLimite.AcimaDeVintePorCento;
+    }
+
+    /// <summary>
+    /// Situação em 2027 conforme a receita de 2026 (Resolução CGSN 140/2018, art. 144-G, conforme o documento de
+    /// ajustes). As faixas saem dos parâmetros: limite de 2026, limite de 2026 mais 20% e limite de 2027.
+    /// </summary>
+    public SituacaoTransicao2027? AvaliarTransicao2027(decimal receita2026)
+    {
+        if (!regras.AnosFiscais.TryGetValue(2026, out var ano2026) || !regras.AnosFiscais.TryGetValue(2027, out var ano2027))
+        {
+            return null;
+        }
+
+        var limite2026 = ano2026.LimiteAnualFaturamento;
+        return receita2026 switch
+        {
+            _ when receita2026 <= limite2026 => SituacaoTransicao2027.ContinuaMei,
+            _ when receita2026 <= limite2026 * regras.PercentualExcessoFaturamento / 100 =>
+                SituacaoTransicao2027.ContinuaMeiSemPedido,
+            _ when receita2026 <= ano2027.LimiteAnualFaturamento => SituacaoTransicao2027.PodePedirNovaOpcao,
+            _ => SituacaoTransicao2027.NaoPodeOptar
+        };
+    }
+
+    /// <summary>
+    /// Indica pendência da receita do ano anterior na triagem. Em 2027 usa a tabela de transição de 2026 (sem
+    /// pendência até a faixa "continua MEI sem pedido"); a partir de 2028 compara com o limite do ano anterior,
+    /// proporcional quando a empresa abriu naquele ano.
+    /// </summary>
+    public AvaliacaoReceitaAnoAnterior AvaliarReceitaAnoAnterior(int anoAvaliacao, DateOnly dataAbertura,
+        decimal receitaAnoAnterior)
+    {
+        var anoAnterior = anoAvaliacao - 1;
+        if (dataAbertura.Year > anoAnterior)
+        {
+            return new(null, false, null);
+        }
+
+        if (anoAvaliacao == 2027 && AvaliarTransicao2027(receitaAnoAnterior) is { } transicao)
+        {
+            var limiteTransicao = regras.AnosFiscais[2026].LimiteAnualFaturamento
+                * regras.PercentualExcessoFaturamento / 100;
+            return new(limiteTransicao, transicao is SituacaoTransicao2027.PodePedirNovaOpcao
+                or SituacaoTransicao2027.NaoPodeOptar, transicao);
+        }
+
+        if (!regras.AnosFiscais.TryGetValue(anoAnterior, out var anoFiscal))
+        {
+            return new(null, true, null);
+        }
+
+        var limite = anoFiscal.ObterLimiteFaturamento(dataAbertura, anoAnterior);
+        return new(limite, receitaAnoAnterior > limite, null);
+    }
+}
+
+/// <summary>Data em que a receita da nota conta e se o lançamento precisa de revisão da operação.</summary>
+public sealed record CompetenciaReceita(DateOnly Data, bool RequerRevisao);
+
+/// <summary>Resultado da conferência da receita do ano anterior na triagem.</summary>
+public sealed record AvaliacaoReceitaAnoAnterior(decimal? LimiteReferencia, bool GeraPendencia,
+    SituacaoTransicao2027? Transicao);
+
+/// <summary>Efeito do excesso sobre o limite do MEI, para escolher o texto exibido.</summary>
+public enum SituacaoExcessoLimite
+{
+    [JsonStringEnumMemberName("NoExcess")]
+    SemExcesso,
+
+    [JsonStringEnumMemberName("UpToTwentyPercent")]
+    AteVintePorCento,
+
+    [JsonStringEnumMemberName("AboveTwentyPercent")]
+    AcimaDeVintePorCento,
+
+    [JsonStringEnumMemberName("AboveTwentyPercentOpeningYear")]
+    AcimaDeVintePorCentoNoAnoDeAbertura
+}
+
+/// <summary>Situação em 2027 de quem era MEI em 2026, pela receita de 2026.</summary>
+public enum SituacaoTransicao2027
+{
+    [JsonStringEnumMemberName("RemainsMei")]
+    ContinuaMei,
+
+    [JsonStringEnumMemberName("RemainsMeiWithoutRequest")]
+    ContinuaMeiSemPedido,
+
+    [JsonStringEnumMemberName("MayRequestNewOption")]
+    PodePedirNovaOpcao,
+
+    [JsonStringEnumMemberName("CannotOpt")]
+    NaoPodeOptar
 }
 
 public sealed record DadosEmpresa(
@@ -213,7 +405,13 @@ public sealed record DadosEmpresa(
     bool ParticipaDeOutraEmpresa,
     int Estabelecimentos,
     int Empregados,
-    decimal FaturamentoProjetado);
+    decimal FaturamentoProjetado,
+    bool Startup = false,
+    bool CessaoOuLocacaoMaoDeObra = false,
+    bool SubordinacaoClienteUnico = false,
+    bool? EmpregadosSoPisoOuMinimo = null,
+    decimal? ReceitaAnoAnterior = null,
+    decimal[]? FaturamentoMensalAno = null);
 
 public sealed record AvaliacaoElegibilidade(
     decimal? LimiteFaturamento,
@@ -249,7 +447,22 @@ public enum PendenciaElegibilidade
     EmpregadosRequeremRevisao,
 
     [JsonStringEnumMemberName("FiscalYearNotConfigured")]
-    AnoFiscalNaoConfigurado
+    AnoFiscalNaoConfigurado,
+
+    [JsonStringEnumMemberName("IncorporatedAsStartup")]
+    ConstituidaComoStartup,
+
+    [JsonStringEnumMemberName("LaborSupplyService")]
+    CessaoOuLocacaoDeMaoDeObra,
+
+    [JsonStringEnumMemberName("SingleClientSubordination")]
+    SubordinacaoAUmUnicoCliente,
+
+    [JsonStringEnumMemberName("EmployeePayRequiresReview")]
+    RemuneracaoDeEmpregadoRequerRevisao,
+
+    [JsonStringEnumMemberName("PreviousYearRevenueRequiresReview")]
+    ReceitaAnoAnteriorRequerRevisao
 }
 
 public sealed record AvaliacaoFaturamento(
@@ -257,7 +470,8 @@ public sealed record AvaliacaoFaturamento(
     bool CoberturaCompleta,
     decimal? Limite,
     decimal? Percentual,
-    FaixaFaturamento? FaixaIndicativa);
+    FaixaFaturamento? FaixaIndicativa,
+    SituacaoExcessoLimite Excesso = SituacaoExcessoLimite.SemExcesso);
 
 /// <summary>Projeção do ano e folga em reais até as faixas de aviso, limite e excesso.</summary>
 public sealed record ProjecaoFaturamento(
@@ -290,6 +504,9 @@ public enum FaixaFaturamento
     AcimaDaFaixaDeExcesso
 }
 
+/// <summary>
+/// Situação da guia. <see cref="VencimentoNominal"/> é o dia 20 já levado ao primeiro dia com expediente bancário.
+/// </summary>
 public sealed record AvaliacaoDas(
     DateOnly VencimentoNominal,
     DateOnly? VencimentoOficial,

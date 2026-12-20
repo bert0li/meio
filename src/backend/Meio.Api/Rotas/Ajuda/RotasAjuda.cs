@@ -36,7 +36,8 @@ internal static class RotasAjuda
                 {
                     IncluirAtivos(aplicacao, publicos);
                 }
-                else if (asaas.Value is { Habilitado: true } configuracao)
+                else if (asaas.Value is { Habilitado: true } configuracao
+                    && (!configuracao.Sandbox || FerramentasDeTeste(aplicacao)))
                 {
                     publicos.Add(configuracao.Sandbox ? "asaas-teste" : "asaas");
                 }
@@ -48,9 +49,21 @@ internal static class RotasAjuda
             .WithSummary("Lista os manuais e testes disponíveis para a empresa vinculada.");
     }
 
+    /// <summary>
+    /// Manuais e botões marcados "Somente para teste" só aparecem com <c>Painel:FerramentasDeTeste=true</c>
+    /// (item 6.3 do documento de ajustes).
+    /// </summary>
+    private static bool FerramentasDeTeste(WebApplication aplicacao) =>
+        aplicacao.Configuration.GetValue<bool>("Painel:FerramentasDeTeste");
+
     private static void IncluirAtivos(WebApplication aplicacao, List<string> publicos)
     {
         publicos.Add("ativo");
+        if (!FerramentasDeTeste(aplicacao))
+        {
+            return;
+        }
+
         if (RotasNfseSimulada.Habilitada(aplicacao.Environment, aplicacao.Configuration))
         {
             publicos.Add("nfse-teste");

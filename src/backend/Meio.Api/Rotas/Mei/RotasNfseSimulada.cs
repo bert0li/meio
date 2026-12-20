@@ -30,6 +30,13 @@ internal static class RotasNfseSimulada
             .WithSummary("Salva a data corrigida de uma ocorrência simulada.")
             .Produces(204).ProducesProblem(400).Produces(404).ProducesProblem(409);
 
+        grupo.MapPost("/pedidos/{id:guid}/cancelamento", (
+            Guid empresaId, Guid id, CancelarNotaSimulada dados, ClaimsPrincipal usuario,
+            ServicoNfseSimulada servico, CancellationToken ct) =>
+            servico.CancelarNotaAsync(empresaId, IdUsuario(usuario), id, dados.Motivo, ct))
+            .WithSummary("Cancela a nota simulada e estorna a receita no mês em que ela entrou.")
+            .Produces(204).ProducesProblem(400).Produces(404).ProducesProblem(409);
+
         grupo.MapPost("/agendamentos/{id:guid}", (
             Guid empresaId, Guid id, DadosAgendaSimulada dados, ClaimsPrincipal usuario,
             ServicoNfseSimulada servico, CancellationToken ct) =>
@@ -61,4 +68,6 @@ internal static class RotasNfseSimulada
     private sealed record CorrigirPrestacaoSimulada(DateOnly DataPrestacao);
 
     private sealed record AutorizarAgendaSimulada(Guid Revisao);
+
+    private sealed record CancelarNotaSimulada(string? Motivo);
 }

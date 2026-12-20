@@ -23,4 +23,9 @@ export async function carregarIndicadoresOperacao() {
     preencher("op-chamados", dados.chamadosAguardandoEquipe,
         plural(dados.chamadosAguardandoCliente, "aguardando o cliente", "aguardando o cliente"));
     preencher("op-encaminhamentos", dados.encaminhamentosAutorizados, "Com contato autorizado pelo cliente");
+    preencher("op-limite80", dados.clientesAPartirDe80PorCento, "Faturamento registrado no ano");
+    preencher("op-acima-limite", dados.clientesAcimaDoLimite, "Faturamento acima do limite do ano");
+    preencher("op-procuracoes", dados.procuracoesVencidasOuPerto, "Clientes com procuração a conferir");
+    preencher("op-declaracao", dados.declaracaoAnualPendente, "Declaração do ano anterior sem entrega");
+    preencher("op-revisao", dados.receitasEmRevisao, "Lançamentos aguardando revisão");
 }

@@ -61,6 +61,30 @@ public sealed partial class TestesIdentidadeMeio
 
             using var isolado = await operador.PostAsync(fiscal + $"/pedidos/{avulsaId}/confirmar", null);
             Assert.AreEqual(HttpStatusCode.Forbidden, isolado.StatusCode);
+
+            var rotaProcuracoes = $"/api/operacao/mei/clientes/{empresa}/procuracoes";
+            using var vencida = await operador.PostAsJsonAsync(rotaProcuracoes, new
+            {
+                finalidade = "EmissaoNotaFiscal",
+                confirmadaEm = hoje.AddDays(-60),
+                validaAte = hoje.AddDays(-1),
+                referencia = "PROC-VENCIDA"
+            });
+            await LerRespostaAsync(vencida, HttpStatusCode.Created);
+            using var semProcuracao = await titular.PostAsync(fiscal + $"/pedidos/{avulsaId}/confirmar", null);
+            await LerRespostaAsync(semProcuracao, HttpStatusCode.Accepted);
+            await AguardarSituacaoAsync(banco, avulsaId, SituacaoPedidoNotaFiscal.AguardandoAutorizacao);
+            Assert.IsTrue(await banco.Set<Aviso>().AnyAsync(item => item.EmpresaId == empresa
+                && item.Codigo == "nota-retida" && item.ResolvidoEm == null));
+
+            using var valida = await operador.PostAsJsonAsync(rotaProcuracoes, new
+            {
+                finalidade = "EmissaoNotaFiscal",
+                confirmadaEm = hoje,
+                validaAte = hoje.AddYears(1),
+                referencia = "PROC-VALIDA"
+            });
+            await LerRespostaAsync(valida, HttpStatusCode.Created);
             using var confirmar = await titular.PostAsync(fiscal + $"/pedidos/{avulsaId}/confirmar", null);
             await LerRespostaAsync(confirmar, HttpStatusCode.Accepted);
             using var confirmarNovamente = await titular.PostAsync(fiscal + $"/pedidos/{avulsaId}/confirmar", null);
@@ -136,6 +160,30 @@ public sealed partial class TestesIdentidadeMeio
 
             var autorizadas = await banco.Set<NotaFiscal>().CountAsync(item => item.EmpresaId == empresa && item.Simulada);
             Assert.AreEqual(3, autorizadas);
+            Assert.IsFalse(await banco.Set<Aviso>().AnyAsync(item => item.EmpresaId == empresa
+                && item.Codigo == "nota-retida" && item.Referencia == avulsaId.ToString("N") && item.ResolvidoEm == null));
+
+            var totalAntes = (await titular.GetFromJsonAsync<JsonElement>(rota + $"/receitas/total?ano={hoje.Year}"))
+                .GetProperty("total").GetDecimal();
+            using var semMotivo = await titular.PostAsJsonAsync(fiscal + $"/pedidos/{avulsaId}/cancelamento",
+                new
+                {
+                    motivo = ""
+                });
+            Assert.AreEqual(HttpStatusCode.BadRequest, semMotivo.StatusCode);
+            using var cancelar = await titular.PostAsJsonAsync(fiscal + $"/pedidos/{avulsaId}/cancelamento",
+                new
+                {
+                    motivo = "Serviço não prestado."
+                });
+            Assert.AreEqual(HttpStatusCode.NoContent, cancelar.StatusCode);
+            var totalDepois = (await titular.GetFromJsonAsync<JsonElement>(rota + $"/receitas/total?ano={hoje.Year}"))
+                .GetProperty("total").GetDecimal();
+            Assert.AreEqual(totalAntes - 120m, totalDepois);
+            var cancelada = await titular.GetFromJsonAsync<JsonElement>(rota + $"/pedidos-nota/{avulsaId}");
+            Assert.AreEqual("Cancelado", cancelada.GetProperty("situacao").GetString());
+            var eventos = await titular.GetFromJsonAsync<JsonElement>(rota + $"/painel/notas/{avulsaId}/eventos");
+            Assert.AreEqual("Cancelamento", eventos[0].GetProperty("tipo").GetString());
         }
         finally
         {
@@ -149,6 +197,23 @@ public sealed partial class TestesIdentidadeMeio
         Assert.AreEqual(esperado, resposta.StatusCode, corpo);
         using var json = JsonDocument.Parse(corpo);
         return json.RootElement.Clone();
+    }
+
+    private static async Task AguardarSituacaoAsync(ContextoBancoMeio banco, Guid pedidoId,
+        SituacaoPedidoNotaFiscal esperada)
+    {
+        using var tempo = new CancellationTokenSource(TimeSpan.FromSeconds(18));
+        using var intervalo = new PeriodicTimer(TimeSpan.FromMilliseconds(400));
+        do
+        {
+            var situacao = await banco.Set<PedidoNotaFiscal>().AsNoTracking().Where(item => item.Id == pedidoId)
+                .Select(item => item.Situacao).SingleAsync(tempo.Token);
+            if (situacao == esperada)
+            {
+                return;
+            }
+        }
+        while (await intervalo.WaitForNextTickAsync(tempo.Token));
     }
 
     private static async Task<Guid> BuscarRevisaoAgendaAsync(HttpClient titular, string rota, Guid id)

@@ -36,7 +36,8 @@ public sealed record RequisicaoPedidoNotaMei(
     [Required, StringLength(1000)] string Descricao,
     decimal Valor,
     DateOnly DataPrestacao,
-    [Required, StringLength(100)] string ChaveIdempotencia);
+    [Required, StringLength(100)] string ChaveIdempotencia,
+    bool ConfirmaMesAnterior = false);
 
 /// <summary>Dados da programação mensal de NFS-e.</summary>
 public sealed record RequisicaoAgendamentoMei(
@@ -146,7 +147,9 @@ public sealed record AvisoMeiDto(
     string Codigo,
     string Mensagem,
     DateTimeOffset GeradoEm,
-    DateTimeOffset? ResolvidoEm);
+    DateTimeOffset? ResolvidoEm,
+    GravidadeAviso Gravidade = GravidadeAviso.Informativo,
+    string? Atalho = null);
 
 /// <summary>Lançamento que compõe a apuração de receitas.</summary>
 public sealed record ReceitaMeiDto(

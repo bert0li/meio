@@ -447,7 +447,7 @@
       "tela": "das",
       "tema": "Fiscal e documentos",
       "titulo": "Consultar a demonstração do Serpro",
-      "objetivo": "Experimente os dados fictícios devolvidos pelo Trial na T6.",
+      "objetivo": "Experimente os dados fictícios devolvidos pelo Trial do Serpro.",
       "passos": [
         "Na tela DAS, localize Trial do Serpro.",
         "Use Gerar guia no Trial ou Atualizar guia no Trial e confira o arquivo retornado.",

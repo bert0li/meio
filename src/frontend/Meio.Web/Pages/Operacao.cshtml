@@ -72,6 +72,56 @@
                     </span>
                 </span>
             </button>
+            <button type="button" class="card meio-stat" data-ir="alertas" data-alerta="limite-80">
+                <span class="stat">
+                    <span class="stat-icon yellow" aria-hidden="true">%</span>
+                    <span class="stat-content">
+                        <span class="stat-label">Clientes a partir de 80% do limite</span>
+                        <span class="stat-value" id="op-limite80">—</span>
+                        <span class="stat-subtext" id="op-limite80-detalhe"></span>
+                    </span>
+                </span>
+            </button>
+            <button type="button" class="card meio-stat" data-ir="alertas" data-alerta="acima-limite">
+                <span class="stat">
+                    <span class="stat-icon red" aria-hidden="true">▲</span>
+                    <span class="stat-content">
+                        <span class="stat-label">Clientes acima do limite</span>
+                        <span class="stat-value" id="op-acima-limite">—</span>
+                        <span class="stat-subtext" id="op-acima-limite-detalhe"></span>
+                    </span>
+                </span>
+            </button>
+            <button type="button" class="card meio-stat" data-ir="alertas" data-alerta="procuracoes">
+                <span class="stat">
+                    <span class="stat-icon purple" aria-hidden="true">⚿</span>
+                    <span class="stat-content">
+                        <span class="stat-label">Procurações vencidas ou perto</span>
+                        <span class="stat-value" id="op-procuracoes">—</span>
+                        <span class="stat-subtext" id="op-procuracoes-detalhe"></span>
+                    </span>
+                </span>
+            </button>
+            <button type="button" class="card meio-stat" data-ir="alertas" data-alerta="declaracao">
+                <span class="stat">
+                    <span class="stat-icon blue" aria-hidden="true">▤</span>
+                    <span class="stat-content">
+                        <span class="stat-label">Declaração anual pendente</span>
+                        <span class="stat-value" id="op-declaracao">—</span>
+                        <span class="stat-subtext" id="op-declaracao-detalhe"></span>
+                    </span>
+                </span>
+            </button>
+            <button type="button" class="card meio-stat" data-ir="receitas-revisao">
+                <span class="stat">
+                    <span class="stat-icon teal" aria-hidden="true">↺</span>
+                    <span class="stat-content">
+                        <span class="stat-label">Notas em mês diferente do serviço</span>
+                        <span class="stat-value" id="op-revisao">—</span>
+                        <span class="stat-subtext" id="op-revisao-detalhe"></span>
+                    </span>
+                </span>
+            </button>
     </div>
 </section>
 <article class="card meio-cartao" id="fila-operacao" hidden>
@@ -93,6 +143,8 @@
     </div>
     <dl id="dados-solicitacao" class="dados"></dl>
     <ul id="pendencias-operador" hidden></ul>
+    <h3>Respostas e limites da triagem</h3>
+    <dl id="triagem-operador" class="dados"></dl>
     <button class="botao" type="button" id="abrir-decisao" hidden>Analisar solicitação</button>
     <form id="formulario-decisao" method="post" hidden>
         <div class="campos">
@@ -105,6 +157,12 @@
             </label>
             <label id="campo-referencia">Referência da verificação de titularidade
                 <input name="referenciaVerificacao" maxlength="255">
+            </label>
+            <label data-anexo-aprovacao>Comprovante de inscrição do CNPJ (PDF ou imagem)
+                <input name="comprovanteInscricaoCnpj" type="file" accept="application/pdf,image/png,image/jpeg">
+            </label>
+            <label data-anexo-aprovacao>Consulta de optante pelo Simei (PDF ou imagem)
+                <input name="consultaOptante" type="file" accept="application/pdf,image/png,image/jpeg">
             </label>
             <label id="campo-motivo" hidden>Motivo para o titular
                 <textarea name="motivo" maxlength="500"></textarea>

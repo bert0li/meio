@@ -5,13 +5,15 @@ namespace Meio.Application.Dtos.Mei;
 
 /// <summary>Autorização fiscal já registrada para a empresa.</summary>
 public sealed record ProcuracaoPainelDto(
-    FinalidadeAutorizacaoFiscal Finalidade, DateTimeOffset ConfirmadaEm, DateOnly? ValidaAte, DateTimeOffset? RevogadaEm);
+    FinalidadeAutorizacaoFiscal Finalidade, DateTimeOffset ConfirmadaEm, DateOnly? ValidaAte, DateTimeOffset? RevogadaEm,
+    Guid? Id = null, string? Referencia = null);
 
 /// <summary>Informações de consulta de um pedido e da nota resultante, quando disponível.</summary>
 public sealed record NotaPainelDto(
     Guid Id, string Tomador, string Descricao, decimal Valor, DateOnly Prestacao, SituacaoPedidoNotaFiscal Situacao,
     DateTimeOffset SolicitadoEm, string? Numero, string? ChaveAcesso, Guid? DocumentoPdfId, Guid? DocumentoXmlId,
-    bool Simulada, bool DataPrestacaoCorrigida);
+    bool Simulada, bool DataPrestacaoCorrigida, DateTimeOffset? EmitidaEm = null, DateTimeOffset? CanceladaEm = null,
+    string? MotivoCancelamento = null, string? MotivoRejeicao = null);
 
 /// <summary>Evento fiscal armazenado para consulta.</summary>
 public sealed record EventoNotaPainelDto(TipoEventoNotaFiscal Tipo, DateTimeOffset RegistradoEm, string? Motivo);
@@ -22,14 +24,33 @@ public sealed record ClientePainelDto(Guid Id, string Cnpj, string RazaoSocial, 
 
 /// <summary>Identificação da empresa e informações disponíveis no painel interno.</summary>
 public sealed record FichaClientePainelDto(ClientePainelDto Cliente, int Notas, int AvisosPendentes,
-    int Autorizacoes, int Chamados);
+    int Autorizacoes, int Chamados, FaturamentoClientePainelDto? Faturamento = null,
+    IReadOnlyList<DasEmAbertoPainelDto>? DasEmAberto = null,
+    IReadOnlyList<ProcuracaoPainelDto>? Procuracoes = null, int? EmpregadosDeclarados = null,
+    IReadOnlyList<AvisoFichaPainelDto>? Avisos = null, DateOnly? DataBaixa = null, DateOnly? DataSaidaMei = null);
+
+/// <summary>Faturado no ano, limite, percentual e faixa do cliente.</summary>
+public sealed record FaturamentoClientePainelDto(int Ano, decimal Faturado, decimal? Limite, decimal? Percentual,
+    FaixaFaturamento? Faixa);
+
+/// <summary>Competência do DAS sem pagamento confirmado.</summary>
+public sealed record DasEmAbertoPainelDto(DateOnly Competencia, DateOnly Vencimento, SituacaoDas Situacao,
+    decimal? Valor);
+
+/// <summary>Aviso pendente exibido na ficha do cliente.</summary>
+public sealed record AvisoFichaPainelDto(Guid Id, string Codigo, string Mensagem, DateTimeOffset GeradoEm,
+    GravidadeAviso Gravidade);
+
+/// <summary>Cliente que aparece em uma fila de alerta da carteira.</summary>
+public sealed record AlertaCarteiraPainelDto(Guid EmpresaId, string Empresa, string Cnpj, string Detalhe);
 
 /// <summary>Guia vencida, já registrada e sem pagamento oficial identificado.</summary>
 public sealed record DasAtrasadoPainelDto(string Empresa, string Cnpj, DateOnly Competencia, DateOnly Vencimento,
-    decimal Valor);
+    decimal Valor, int DiasAtraso = 0);
 
 /// <summary>Resumo de um pedido rejeitado pelo emissor.</summary>
-public sealed record RejeicaoPainelDto(string Empresa, string Cnpj, string Tomador, DateOnly Prestacao, decimal Valor);
+public sealed record RejeicaoPainelDto(string Empresa, string Cnpj, string Tomador, DateOnly Prestacao, decimal Valor,
+    string? Motivo = null);
 
 /// <summary>Encaminhamento para atendimento contábil com registro de consentimento.</summary>
 public sealed record EncaminhamentoPainelDto(string Nome, string? Email, string Motivo, DateTimeOffset RegistradoEm,
@@ -61,7 +82,8 @@ public sealed record ConversaChamadoMeiDto(ChamadoMeiDto Chamado, IReadOnlyList<
 /// <summary>Foto dos dados já disponíveis para o ano e para o cadastro da empresa.</summary>
 public sealed record ResumoPainelDto(int Ano, decimal ReceitaRegistrada, decimal? Limite, int AvisosPendentes,
     int Servicos, int ProcuracoesValidas, IReadOnlyList<NotaPainelDto> UltimasNotas, decimal? Percentual = null,
-    FaixaFaturamento? Faixa = null, bool CoberturaCompleta = false, ProjecaoFaturamento? Projecao = null);
+    FaixaFaturamento? Faixa = null, bool CoberturaCompleta = false, ProjecaoFaturamento? Projecao = null,
+    string? MensagemExcesso = null);
 
 /// <summary>Faturamento de um mês do ano, separado entre notas e demais receitas.</summary>
 public sealed record FaturamentoMesDto(int Mes, decimal Notas, decimal OutrasReceitas);
@@ -101,7 +123,8 @@ public sealed record IndicadoresTitularDto(DasMesPainelDto Das, DeclaracaoPainel
 public sealed record IndicadoresOperacaoDto(int ClientesNaCarteira, int SolicitacoesEmAnalise,
     int SolicitacoesComAjuste, int? DiasSolicitacaoMaisAntiga, int ClientesComDasVencido, int GuiasVencidas,
     int ClientesComNotaRejeitada, int NotasRejeitadas, int ChamadosAguardandoEquipe, int ChamadosAguardandoCliente,
-    int EncaminhamentosAutorizados);
+    int EncaminhamentosAutorizados, int ClientesAPartirDe80PorCento = 0, int ClientesAcimaDoLimite = 0,
+    int ProcuracoesVencidasOuPerto = 0, int DeclaracaoAnualPendente = 0, int ReceitasEmRevisao = 0);
 
 /// <summary>Consentimento para pedir contato da equipe contábil.</summary>
 public sealed record PedirEncaminhamentoMei(string Motivo, bool AutorizaContato);

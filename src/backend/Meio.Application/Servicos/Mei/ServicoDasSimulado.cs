@@ -315,16 +315,7 @@ public sealed class ServicoDasSimulado(
         return new(mes, hoje, avaliacao.Situacao, verificacao, ultimaConsulta?.OcorridoEm, pago, banco is not null, guias);
     }
 
-    private DateOnly VencimentoSimulado(DateOnly mes, DateOnly hoje)
-    {
-        var vencimento = regras.AvaliarDas(mes, hoje, null, null).VencimentoNominal;
-        while (vencimento.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday)
-        {
-            vencimento = vencimento.AddDays(1);
-        }
-
-        return vencimento;
-    }
+    private DateOnly VencimentoSimulado(DateOnly mes, DateOnly hoje) => regras.ObterVencimentoDas(mes);
 
     private static DateOnly InicioDoMes(DateOnly data) => new(data.Year, data.Month, 1);
 

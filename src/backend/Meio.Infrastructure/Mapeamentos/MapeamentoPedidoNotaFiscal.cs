@@ -30,6 +30,7 @@ internal sealed class MapeamentoPedidoNotaFiscal : IEntityTypeConfiguration<Pedi
 
         entidade.Property(item => item.ChaveIdempotencia).HasMaxLength(100).UseCollation("utf8mb4_bin");
         entidade.Property(item => item.DescricaoServicoNaEmissao).HasMaxLength(1000);
+        entidade.Property(item => item.MotivoRejeicao).HasMaxLength(1000);
         entidade.Property(item => item.CodigoMunicipio).HasMaxLength(7);
         entidade.Property(item => item.CodigoTributacaoNacional).HasMaxLength(6);
         entidade.Property(item => item.DocumentoTomadorNaEmissao).HasMaxLength(14);
