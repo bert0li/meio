@@ -7,9 +7,11 @@
     <title>@ViewData["Titulo"] · Meio</title>
     @if (ViewData["Painel"] is true)
     {
-        <link rel="stylesheet" href="/_content/Meio.Web/gentelella/gentelella-4.0.1.css">
+        <link rel="stylesheet" href="/_content/Meio.Web/gentelella/gentelella-4.2.2.css">
     }
     <link rel="stylesheet" href="/_content/Meio.Web/css/meio.css" asp-append-version="true">
+    @* Sem defer: aplica o tema salvo antes da primeira pintura e evita o clarão ao abrir no modo escuro. *@
+    <script src="/_content/Meio.Web/js/tema.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </head>
 <body class="@(ViewData["Painel"] is true ? "meio-painel" : "meio-publico")">

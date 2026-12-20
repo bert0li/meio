@@ -13,19 +13,19 @@
     <aside class="sidebar meio-menu" id="menu" aria-label="Menu do painel">
         <div class="sidebar-brand">
             <partial name="_Marca" />
-            <button id="fechar-menu-movel" class="meio-fechar-menu" type="button" aria-label="Fechar menu">×</button>
+            <button id="fechar-menu-movel" class="meio-fechar-menu" type="button" aria-label="Fechar menu">@Icones.Svg("fechar", 20)</button>
         </div>
         <nav class="sidebar-nav" id="navegacao-painel">
             @if (operacao)
             {
                 <button class="meio-atalho-menu nav-link active" type="button" data-operacao="visao-geral"
                         data-busca="indicadores painel inicio resumo" aria-current="page" title="Visão geral">
-                    <span class="meio-icone-menu" aria-hidden="true">⌂</span>
+                    <span class="meio-icone-menu">@Icones.Svg("painel")</span>
                     <span class="meio-rotulo-menu">Visão geral</span>
                 </button>
                 <details class="meio-grupo-menu" data-grupo-menu>
                     <summary title="Empresas">
-                        <span class="meio-icone-menu" aria-hidden="true">▦</span>
+                        <span class="meio-icone-menu">@Icones.Svg("empresas")</span>
                         <span class="meio-rotulo-menu">Empresas</span>
                     </summary>
                     <button class="nav-link" type="button" data-operacao="solicitacoes">Solicitações de empresa</button>
@@ -34,7 +34,7 @@
                 </details>
                 <details class="meio-grupo-menu" data-grupo-menu>
                     <summary title="Fiscal">
-                        <span class="meio-icone-menu" aria-hidden="true">▤</span>
+                        <span class="meio-icone-menu">@Icones.Svg("fiscal")</span>
                         <span class="meio-rotulo-menu">Fiscal</span>
                     </summary>
                     <button class="nav-link" type="button" data-operacao="das-atrasado">DAS em atraso</button>
@@ -43,7 +43,7 @@
                 </details>
                 <details class="meio-grupo-menu" data-grupo-menu>
                     <summary title="Atendimento">
-                        <span class="meio-icone-menu" aria-hidden="true">▱</span>
+                        <span class="meio-icone-menu">@Icones.Svg("atendimento")</span>
                         <span class="meio-rotulo-menu">Atendimento</span>
                     </summary>
                     <button class="nav-link" type="button" data-operacao="chamados">Chamados</button>
@@ -51,7 +51,7 @@
                 </details>
                 <details class="meio-grupo-menu" data-grupo-menu>
                     <summary title="Administração">
-                        <span class="meio-icone-menu" aria-hidden="true">⚙</span>
+                        <span class="meio-icone-menu">@Icones.Svg("administracao")</span>
                         <span class="meio-rotulo-menu">Administração</span>
                     </summary>
                     <button class="nav-link" type="button" data-operacao="regras" data-administracao hidden>Regras</button>
@@ -61,12 +61,12 @@
             else
             {
                 <button class="meio-atalho-menu nav-link active" type="button" data-aba="empresa" aria-current="page" title="Minha empresa">
-                    <span class="meio-icone-menu" aria-hidden="true">⌂</span>
+                    <span class="meio-icone-menu">@Icones.Svg("painel")</span>
                     <span class="meio-rotulo-menu">Minha empresa</span>
                 </button>
                 <details class="meio-grupo-menu" data-grupo-menu>
                     <summary title="Cadastros">
-                        <span class="meio-icone-menu" aria-hidden="true">▦</span>
+                        <span class="meio-icone-menu">@Icones.Svg("cadastros")</span>
                         <span class="meio-rotulo-menu">Cadastros</span>
                     </summary>
                     <button class="nav-link" type="button" data-aba="tomadores" data-busca="clientes cnpj" data-ativo hidden>Tomadores</button>
@@ -74,7 +74,7 @@
                 </details>
                 <details class="meio-grupo-menu" data-grupo-menu>
                     <summary title="Fiscal e documentos">
-                        <span class="meio-icone-menu" aria-hidden="true">▤</span>
+                        <span class="meio-icone-menu">@Icones.Svg("fiscal")</span>
                         <span class="meio-rotulo-menu">Fiscal e documentos</span>
                     </summary>
                     <button class="nav-link" type="button" data-aba="procuracoes" data-ativo hidden>Procurações</button>
@@ -92,37 +92,38 @@
                 </details>
                 <details class="meio-grupo-menu" data-grupo-menu>
                     <summary title="Acompanhamento">
-                        <span class="meio-icone-menu" aria-hidden="true">▱</span>
+                        <span class="meio-icone-menu">@Icones.Svg("acompanhamento")</span>
                         <span class="meio-rotulo-menu">Acompanhamento</span>
                     </summary>
                     <button class="nav-link" type="button" data-aba="avisos" data-ativo hidden>Avisos</button>
                     <button class="nav-link" type="button" data-aba="chamados" data-ativo hidden>Chamados</button>
                 </details>
                 <button class="meio-atalho-menu nav-link" type="button" data-aba="conta" data-busca="senha pagamento assinatura mensalidade" data-ativo hidden title="Conta">
-                    <span class="meio-icone-menu" aria-hidden="true">☷</span>
+                    <span class="meio-icone-menu">@Icones.Svg("conta")</span>
                     <span class="meio-rotulo-menu">Conta</span>
                 </button>
             }
             <button class="meio-atalho-menu nav-link" type="button"
                     data-aba="@(!operacao ? "ajuda" : null)" data-operacao="@(operacao ? "ajuda" : null)"
                     title="Central de ajuda">
-                <span class="meio-icone-menu" aria-hidden="true">?</span>
+                <span class="meio-icone-menu">@Icones.Svg("ajuda")</span>
                 <span class="meio-rotulo-menu">Central de ajuda</span>
             </button>
         </nav>
         <div class="sidebar-footer">
             <button class="meio-atalho-menu" type="button" data-abrir-perfil aria-haspopup="dialog" title="Minha conta">
-                <span class="meio-icone-menu" aria-hidden="true">◉</span><span class="meio-rotulo-menu">Minha conta</span>
+                <span class="meio-icone-menu">@Icones.Svg("perfil")</span><span class="meio-rotulo-menu">Minha conta</span>
             </button>
         </div>
     </aside>
     <div class="meio-fundo-menu" id="fundo-menu" hidden></div>
     <div class="meio-corpo">
         <header class="topbar meio-topo">
-            <button id="alternar-menu" type="button" class="botao botao-contorno"
-                    aria-controls="menu" aria-expanded="true" aria-label="Recolher menu">☰</button>
+            <button id="alternar-menu" type="button" class="tb-btn meio-botao-topo"
+                    aria-controls="menu" aria-expanded="true" aria-label="Recolher menu">@Icones.Svg("menu", 20)</button>
             <span class="topo-titulo">@(operacao ? "Operação do Meio" : "Painel do titular")</span>
             <partial name="_BuscaTelas" />
+            @Html.Raw(Icones.BotaoTema("tb-btn theme-toggle meio-botao-topo"))
             <button id="conta-menu" class="tb-avatar meio-avatar" type="button" data-abrir-perfil
                     aria-haspopup="dialog" aria-label="Minha conta" title="Minha conta">
                 <span data-iniciais-conta aria-hidden="true"></span>
@@ -202,7 +203,7 @@
     <dialog class="meio-janela">
         <header class="meio-janela-topo">
             <h2 data-titulo-janela></h2>
-            <button type="button" class="meio-fechar-janela" data-fechar-janela aria-label="Fechar janela">×</button>
+            <button type="button" class="meio-fechar-janela" data-fechar-janela aria-label="Fechar janela">@Icones.Svg("fechar", 20)</button>
         </header>
         <div class="meio-janela-conteudo meio-cartao">
             <p class="aviso" data-aviso-janela role="alert" hidden></p>

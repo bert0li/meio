@@ -39,6 +39,6 @@ Após aprovar a segunda empresa, entre como titular, escolha o plano mensal e co
 
 ## Marca e recursos visuais
 
-A interface aplica a direção A do estudo de identidade do Meio, com marinho, Azul Meio, Céu e Névoa, fontes locais Manrope e Inter e o selo de confirmação. A página inicial tem composição própria. O painel usa a folha de estilos do Gentelella 4.0.1, servida localmente com sua licença MIT, sem o código de demonstração. [Gentelella](https://github.com/colorlibhq/gentelella)
+A interface aplica a direção A do estudo de identidade do Meio, com marinho, Azul Meio, Céu e Névoa, fontes locais Manrope e Inter e o selo de confirmação. A página inicial tem composição própria. O painel usa a folha de estilos do Gentelella (4.2.2 desde 20/12/2026, ver [tema-visual.md](tema-visual.md)), servida localmente com sua licença MIT, sem o código de demonstração. [Gentelella](https://github.com/colorlibhq/gentelella)
 
 Geração de DAS e emissão de NFS-e seguem para o fim da implementação. [Plano da primeira entrega](planejamento-frontend-primeira-entrega.md)

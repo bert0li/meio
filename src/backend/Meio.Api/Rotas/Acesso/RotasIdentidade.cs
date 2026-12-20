@@ -1,6 +1,7 @@
 using System.Net;
 using Meio.Api.Ajuda;
 using Meio.Api.Servicos.Acesso;
+using Meio.Web;
 using Microsoft.AspNetCore.Antiforgery;
 
 namespace Meio.Api.Rotas.Acesso;
@@ -234,8 +235,9 @@ internal static class RotasIdentidade
         <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{titulo} · Meio</title>
         <link rel="stylesheet" href="/_content/Meio.Web/css/meio.css">
+        <script src="/_content/Meio.Web/js/tema.js"></script>
         {AjudaPublica.Script}</head>
-        <body class="meio-auth"><main class="auth-card">
+        <body class="meio-auth">{Icones.BotaoTema("meio-botao-tema meio-tema-flutuante theme-toggle")}<main class="auth-card">
             <a class="marca" href="/" aria-label="Meio — página inicial">
                 <span aria-hidden="true">Mei<span class="marca-selo"></span></span>
             </a>

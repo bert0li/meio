@@ -6,13 +6,22 @@ const percentual = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 const compacto = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
 const nomesMeses = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
-const cores = {
-    notas: "#1b5bb5",
-    outras: "#12a38c",
-    referencia: "#626d7d",
-    grade: "#eff0f3",
-    texto: "#626d7d"
-};
+// As cores do gráfico vêm dos tokens de meio.css, para acompanhar o tema claro ou escuro.
+function coresGrafico() {
+    const estilo = getComputedStyle(document.documentElement);
+    const token = (nome) => estilo.getPropertyValue(nome).trim();
+    return {
+        notas: token("--grafico-notas"),
+        outras: token("--grafico-outras"),
+        referencia: token("--grafico-texto"),
+        grade: token("--grafico-grade"),
+        texto: token("--grafico-texto"),
+        borda: token("--grafico-borda"),
+        superficie: token("--superficie"),
+        linha: token("--linha-forte"),
+        textoForte: token("--texto")
+    };
+}
 
 const faixas = {
     BelowWarning: {
@@ -55,6 +64,13 @@ let graficoAtual;
 let rotaAtual;
 let mesesAtividade = 12;
 let observadorTamanho;
+let ultimoGrafico;
+
+window.addEventListener("meio-tema", () => {
+    if (graficoAtual && ultimoGrafico) {
+        graficoAtual.setOption(opcoesGrafico(...ultimoGrafico), true);
+    }
+});
 
 /** Preenche os indicadores do titular a partir do resumo do painel. */
 export async function carregarIndicadoresTitular(rota, resumo) {
@@ -157,6 +173,7 @@ async function carregarGrafico(ano) {
         + (referencia == null ? "" : `, limite mensal médio de ${moeda.format(referencia)}`));
 
     graficoAtual ??= echarts.init(alvo, null, { renderer: "canvas" });
+    ultimoGrafico = [notas, outras, referencia];
     graficoAtual.setOption(opcoesGrafico(notas, outras, referencia), true);
     observadorTamanho ??= new ResizeObserver(() => graficoAtual?.resize());
     observadorTamanho.observe(alvo);
@@ -173,13 +190,14 @@ async function carregarGrafico(ano) {
 }
 
 function opcoesGrafico(notas, outras, referencia) {
+    const cores = coresGrafico();
     const serieBarra = (nome, dados, cor) => ({
         name: nome,
         type: "bar",
         stack: "faturamento",
         data: dados,
         barMaxWidth: 28,
-        itemStyle: { color: cor, borderColor: "#fff", borderWidth: 1, borderRadius: [2, 2, 0, 0] },
+        itemStyle: { color: cor, borderColor: cores.borda, borderWidth: 1, borderRadius: [2, 2, 0, 0] },
         emphasis: { focus: "series" }
     });
     const series = [serieBarra("Notas", notas, cores.notas), serieBarra("Outras receitas", outras, cores.outras)];
@@ -201,6 +219,9 @@ function opcoesGrafico(notas, outras, referencia) {
         tooltip: {
             // O modo richText desenha a dica no canvas e respeita a CSP sem estilos inline.
             renderMode: "richText",
+            backgroundColor: cores.superficie,
+            borderColor: cores.linha,
+            textStyle: { color: cores.textoForte },
             trigger: "axis",
             axisPointer: { type: "shadow" },
             valueFormatter: (valor) => moeda.format(valor ?? 0)

@@ -6,6 +6,7 @@ using Meio.Api.Servicos.Acesso;
 using Meio.Application.Dtos.Acesso;
 using Meio.Application.Interfaces.Persistencia;
 using Meio.Domain.Entidade;
+using Meio.Web;
 
 namespace Meio.Api.Rotas.Acesso;
 
@@ -137,11 +138,13 @@ internal static class RotasAcesso
                 <meta name="viewport" content="width=device-width, initial-scale=1">
                 <title>Acesso ao Meio</title>
                 <link rel="stylesheet" href="/_content/Meio.Web/css/meio.css">
+                <script src="/_content/Meio.Web/js/tema.js"></script>
                 <script src="/acesso/sessao.js" defer></script>
                 <script src="/acesso/pagina.js" defer></script>
                 {AjudaPublica.Script}
             </head>
             <body class="meio-auth">
+                {Icones.BotaoTema("meio-botao-tema meio-tema-flutuante theme-toggle")}
                 <main class="auth-card">
                     <a class="marca" href="/" aria-label="Meio — página inicial">
                         <span aria-hidden="true">Mei<span class="marca-selo"></span></span>
